@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.chevstrap.rbx.extensions.ResourceManagerEx
+import com.chevstrap.rbx.extensions.applySystemBarInsets
 import com.chevstrap.rbx.models.persistable.ConfigData
 import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.ui.views.settings.pages.AboutOneFragment
@@ -42,6 +43,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.settings)
+        applySystemBarInsets()
 
         App.savedSettingsActivity = this
 

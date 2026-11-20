@@ -8,6 +8,7 @@ import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.appDirectories.RobloxAccessMode
 import com.chevstrap.rbx.appDirectories.RobloxClientData
 import com.chevstrap.rbx.extensions.ResourceManagerEx
+import com.chevstrap.rbx.extensions.applySystemBarInsets
 import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.ui.views.main.MainMenuScreen
 import com.chevstrap.rbx.ui.viewModels.main.MainMenuScreenViewModel
@@ -26,6 +27,7 @@ class MainActivity : AppCompatActivity() {
 
         try {
             setContentView(R.layout.main)
+            applySystemBarInsets()
             App.savedMainActivity = this
 
             ui = MainMenuScreen(

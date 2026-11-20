@@ -75,22 +75,21 @@ object ButtonBuilder {
             nameView.width = 450
             descView.width = 450
         } else {
-            container.orientation = LinearLayout.VERTICAL
+            container.orientation = LinearLayout.HORIZONTAL
 
-            params.height = 0
-            params.width =
-                LinearLayout.LayoutParams.MATCH_PARENT
+            params.height = LinearLayout.LayoutParams.WRAP_CONTENT
+            params.width = LinearLayout.LayoutParams.WRAP_CONTENT
+            params.weight = 0f
 
+            paramsInfo.width = 0
+            paramsInfo.weight = 1f
             paramsInfo.marginEnd = 5
 
-            nameView.gravity = Gravity.CENTER
-            descView.gravity = Gravity.CENTER
+            nameView.gravity = Gravity.START
+            descView.gravity = Gravity.START
 
-            nameView.layoutParams.width =
-                ViewGroup.LayoutParams.MATCH_PARENT
-
-            descView.layoutParams.width =
-                ViewGroup.LayoutParams.MATCH_PARENT
+            nameView.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+            descView.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
         }
 
         linearOfButton.layoutParams = params
@@ -103,18 +102,14 @@ object ButtonBuilder {
         if (description.isNullOrEmpty()) {
             descView.visibility = View.GONE
 
-            paramsInfo.gravity = if (!isSmallMode) {
-                Gravity.CENTER_VERTICAL
-            } else {
-                Gravity.CENTER
-            }
+            paramsInfo.gravity = Gravity.CENTER_VERTICAL
         } else {
             descView.visibility = View.VISIBLE
 
             paramsInfo.gravity = if (!isSmallMode) {
                 Gravity.TOP or Gravity.START
             } else {
-                Gravity.CENTER
+                Gravity.CENTER_VERTICAL
             }
         }
 

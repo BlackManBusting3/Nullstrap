@@ -118,8 +118,8 @@ class LoadingFragment : DialogFragment() {
 
         val displayMetrics = resources.displayMetrics
         val density = displayMetrics.density
-        val maxWidth = (400f * density).toInt()
-        val screenWidth = displayMetrics.widthPixels
+        val maxWidth = (420f * density).toInt()
+        val screenWidth = displayMetrics.widthPixels - (32f * density).toInt()
         val finalWidth = min(screenWidth, maxWidth)
 
         val params = window.attributes
