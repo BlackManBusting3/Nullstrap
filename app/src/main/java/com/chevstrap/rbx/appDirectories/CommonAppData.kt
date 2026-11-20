@@ -139,30 +139,8 @@ abstract class CommonAppData {
         return RobloxAccessMode.NONE
     }
 
-    fun executablePathForPackage(packageName: String): String? {
-        return try {
-            val robloxDir = getDataDirForPackage(packageName, includeFiles = true) ?: return null
-            File(robloxDir, "appData").absolutePath
-        } catch (e: Exception) {
-            App.logger.writeException("CommonAppData::executablePathForPackage", e)
-            null
-        }
-    }
-
-    fun findWorkingPackage(): String? {
-        for (pkg in KNOWN_ROBLOX_PACKAGES) {
-            val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
-            if (isDirectDirReadable(dir)) return pkg
-        }
-        for (pkg in KNOWN_ROBLOX_PACKAGES) {
-            val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
-            if (isRootDirReadable(dir)) return pkg
-        }
-        return try {
-            executablePackage
-        } catch (_: Exception) {
-            null
-        }
+    fun logDirsForAllPackages(): List<String> = KNOWN_ROBLOX_PACKAGES.mapNotNull { pkg ->
+        getDataDirForPackage(pkg, includeFiles = true)?.let { File(it, "appData/logs").absolutePath }
     }
 
     fun isAccessible(): Boolean = getAccessMode() != RobloxAccessMode.NONE

@@ -135,16 +135,20 @@ object RootShell {
         return CommandResult(bytes.exitCode, String(bytes.stdout, Charsets.UTF_8), String(bytes.stderr, Charsets.UTF_8))
     }
 
+    private fun suArgv(command: String): Array<String> = when (detectSuMode()) {
+        SuMode.MM -> arrayOf("su", "-mm", "-c", command)
+        SuMode.NSENTER -> arrayOf("su", "-c", "nsenter -t 1 -m sh -c ${esc(command)}")
+        SuMode.PLAIN -> arrayOf("su", "-c", command)
+    }
+
+    @JvmStatic
+    fun startProcess(command: String): Process = Runtime.getRuntime().exec(suArgv(command))
+
     @JvmStatic
     fun execAsRootBytes(command: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): RawResult {
         var process: Process? = null
         try {
-            val argv = when (detectSuMode()) {
-                SuMode.MM -> arrayOf("su", "-mm", "-c", command)
-                SuMode.NSENTER -> arrayOf("su", "-c", "nsenter -t 1 -m sh -c ${esc(command)}")
-                SuMode.PLAIN -> arrayOf("su", "-c", command)
-            }
-            val p = Runtime.getRuntime().exec(argv)
+            val p = Runtime.getRuntime().exec(suArgv(command))
             process = p
             var stdout = ByteArray(0)
             var stderr = ByteArray(0)
@@ -273,51 +277,14 @@ object RootShell {
     }
 
     @JvmStatic
-    fun listFileNames(dir: String): List<String> {
+    fun latestFile(dirs: List<String>, pattern: String): String? {
+        if (dirs.isEmpty()) return null
         return try {
-            val res = execAsRoot("ls -1 ${esc(dir)} 2>/dev/null", 8_000L)
-            if (res.exitCode != 0) return emptyList()
-            res.stdout.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+            val globs = dirs.joinToString(" ") { "${esc(it)}/$pattern" }
+            execAsRoot("ls -1t $globs 2>/dev/null | head -n 1", 8_000L).stdout.trim().takeIf { it.isNotEmpty() }
         } catch (e: Exception) {
-            App.logger.writeException("$TAG::listFileNames", e)
-            emptyList()
-        }
-    }
-
-    @JvmStatic
-    fun latestFileName(dir: String): String? {
-        return try {
-            val name = execAsRoot("ls -1t ${esc(dir)} 2>/dev/null | head -n 1", 8_000L).stdout.trim()
-            if (name.isEmpty()) null else name.substringAfterLast('\n').trim().takeIf { it.isNotEmpty() }
-        } catch (e: Exception) {
-            App.logger.writeException("$TAG::latestFileName", e)
+            App.logger.writeException("$TAG::latestFile", e)
             null
-        }
-    }
-
-    @JvmStatic
-    fun fileLength(path: String): Long {
-        try {
-            var res = execAsRoot("stat -c %s ${esc(path)} 2>/dev/null", 8_000L)
-            res.stdout.trim().toLongOrNull()?.let { return it }
-
-            res = execAsRoot("wc -c < ${esc(path)} 2>/dev/null", 8_000L)
-            res.stdout.trim().split(Regex("\\s+")).firstOrNull()?.toLongOrNull()?.let { return it }
-        } catch (e: Exception) {
-            App.logger.writeException("$TAG::fileLength", e)
-        }
-        return -1L
-    }
-
-    @JvmStatic
-    fun readFromOffset(path: String, offset: Long): ByteArray {
-        return try {
-            val command = if (offset <= 0L) "cat ${esc(path)} 2>/dev/null" else "tail -c +${offset + 1} ${esc(path)} 2>/dev/null"
-            val res = execAsRootBytes(command, 15_000L)
-            if (res.exitCode != 0) ByteArray(0) else res.stdout
-        } catch (e: Exception) {
-            App.logger.writeException("$TAG::readFromOffset", e)
-            ByteArray(0)
         }
     }
 }
