@@ -8,6 +8,7 @@ import com.chevstrap.rbx.enums.ServerType
 import com.chevstrap.rbx.models.apis.roblox.ThumbnailRequest
 import com.chevstrap.rbx.models.chevstrapRPC.Activity
 import com.chevstrap.rbx.models.chevstrapRPC.Assets
+import com.chevstrap.rbx.models.chevstrapRPC.Buttons
 import com.chevstrap.rbx.models.chevstrapRPC.Metadata
 import com.chevstrap.rbx.models.chevstrapRPC.Timestamps
 import com.chevstrap.rbx.models.entities.ActivityData
@@ -20,283 +21,945 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentMap
+import kotlin.time.Duration.Companion.milliseconds
 
 class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
+    private val externalAssetFetcher =
+        ExternalAssetFetcher()
 
-    private data class BasePresence(
-        val session: ActivityData,
-        val details: String,
-        val creatorLabel: String,
-        val creatorVerified: Boolean,
-        val largeImage: String?,
-        val largeText: String?,
-        val smallImage: String?,
-        val smallText: String?
+    private var discordRichPresence: DiscordWsManager? =
+        DiscordWsManager()
+
+    private val presenceScope =
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.IO
+        )
+
+    private val visibilityScope =
+        CoroutineScope(
+            SupervisorJob() + Dispatchers.IO
+        )
+
+    private var presenceJob: Job? = null
+    private var visibilityJob: Job? = null
+
+    private var isDisposed = false
+    private var isVisible = true
+    private var discordReady = false
+
+    private var currentPresence: String? = null
+    private var currentGameStartTime: Long? = null
+
+    @Volatile
+    private var cachedIcons: Pair<ActivityData, PresenceImages>? = null
+    private val assetUrlCache = ConcurrentHashMap<String, String>()
+
+    private val rpcLock = Any()
+    private val messageQueue = ArrayDeque<JSONObject>()
+
+    private var overrideDetails: String? = null
+    private var overrideState: String? = null
+    private var overrideSmallImage: String? = null
+    private var overrideSmallText: String? = null
+    private var overrideLargeImage: String? = null
+    private var overrideLargeText: String? = null
+    private var overrideTimestampStart: Long? = null
+    private var overrideTimestampEnd: Long? = null
+
+    private val thumbnailCache:
+            ConcurrentMap<String, String> =
+        ConcurrentHashMap()
+
+    private val lastRPCSignatures =
+        HashMap<String, String>()
+
+    private val jsonFormatter =
+        Json {
+            encodeDefaults = true
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+        }
+
+    companion object {
+        const val APPLICATION_ID =
+            "1530730297967120534"
+
+        private const val MAX_THUMBNAIL_CACHE_SIZE =
+            100
+
+        private const val MAX_TEXT_LENGTH =
+            128
+
+        private const val RESET_VALUE =
+            "<reset>"
+    }
+
+    data class PresenceImages(
+        val large: String? = null,
+        val small: String? = null
     )
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val externalAssetFetcher = ExternalAssetFetcher()
-    private val assetImageCache = ConcurrentHashMap<Long, String>()
-    private val mediaProxyCache = ConcurrentHashMap<String, String>()
-    private val assetFetchesInFlight = ConcurrentHashMap.newKeySet<Long>()
-    private val jsonFormatter = Json { encodeDefaults = true; ignoreUnknownKeys = true; coerceInputValues = true }
+    private data class CustomPresence(
+        val details: String? = null,
+        val state: String? = null,
+        val smallImage: String? = null,
+        val smallText: String? = null,
+        val largeImage: String? = null,
+        val largeText: String? = null,
+        val timestampStart: Long? = null,
+        val timestampEnd: Long? = null
+    )
 
-    private var gateway: DiscordWsManager? = DiscordWsManager()
-    private var baseJob: Job? = null
+    private data class ButtonResult(
+        val buttons: Buttons? = null,
+        val metadata: Metadata? = null
+    )
 
-    @Volatile private var isDisposed = false
-    @Volatile private var isVisible = true
+    fun isVisibleState(): Boolean =
+        isVisible
 
-    private var base: BasePresence? = null
-    private var overrides = BloxstrapPresenceOverrides()
-    private var overridesSession: ActivityData? = null
+    private fun registerListener() {
+        discordRichPresence?.setListener(
+            object :
+                DiscordWsImplementation.DiscordWsListener {
 
-    init {
-        gateway?.setSession(PrefsManager.getToken(), PrefsManager.getStatus())
-        gateway?.setListener(object : DiscordWsImplementation.DiscordWsListener {
-            override fun onReady(user: JSONObject?) = App.logger.writeLine("RobloxDiscordRPC::onReady", "Received ready from user ${user?.optString("username")}")
-            override fun onPresenceUpdate() {}
-            override fun onError(message: String, throwable: Throwable?) {
-                App.logger.writeLine("RobloxDiscordRPC::onError", "An RPC error occurred - $message")
-                (throwable as? Exception)?.let { App.logger.writeException("RobloxDiscordRPC::onError", it) }
-            }
-            override fun onConnectionEstablished() {}
-            override fun onConnectionFailed() {}
-            override fun onClose(reason: String, code: Int) = App.logger.writeLine("RobloxDiscordRPC::onClose", "Gateway closed: $reason ($code)")
-        })
-    }
+                override fun onReady(
+                    user: JSONObject?
+                ) {
+                    discordReady = true
 
-    fun isVisibleState(): Boolean = isVisible
+                    App.logger.writeLine(
+                        "RobloxDiscordRPC::onReady",
+                        "Received ready from user ${user?.optString("username")}"
+                    )
 
-    fun setVisibility(visible: Boolean) {
-        if (isDisposed) return
-        isVisible = visible
-        render()
-    }
-
-    fun onSessionChanged() {
-        if (isDisposed || !App.config.data.showGameActivity) return
-
-        baseJob?.cancel()
-        val session = activityWatcher.getActivityData()?.takeIf { activityWatcher.isInExperienceState() }
-
-        synchronized(this) {
-            base = null
-            if (overridesSession !== session) resetOverrides(session)
-        }
-
-        if (session == null) {
-            render()
-            return
-        }
-
-        baseJob = scope.launch {
-            try {
-                val built = buildBase(session)
-                synchronized(this@RobloxDiscordRPC) {
-                    if (activityWatcher.getActivityData() !== session) return@launch
-                    base = built
+                    updatePresence()
                 }
-                App.logger.writeLine("RobloxDiscordRPC::onSessionChanged", "Base presence ready for placeId=${session.placeId}")
-                requestMissingAssets()
-                render()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                App.logger.writeException("RobloxDiscordRPC::onSessionChanged", e)
-            }
-        }
-    }
 
-    fun onRpcMessage(raw: String) {
-        if (isDisposed) return
-        val tag = "RobloxDiscordRPC::onRpcMessage"
-
-        val message = runCatching { JSONObject(raw) }.getOrElse {
-            App.logger.writeLine(tag, "Failed to parse message! (JSON deserialization threw an exception)")
-            return
-        }
-        val command = message.optString("command")
-        App.logger.writeLine(tag, "Received RPC command: '$command'")
-
-        val session = activityWatcher.getActivityData() ?: return
-        when (command) {
-            "SetRichPresence" -> {
-                if (!App.config.data.discordAllowCustomPresence) {
-                    App.logger.writeLine(tag, "Custom presence is disabled in settings, ignoring")
-                    return
+                override fun onPresenceUpdate() {
                 }
-                val data = message.optJSONObject("data") ?: return
-                synchronized(this) {
-                    if (overridesSession !== session) resetOverrides(session)
-                    overrides = overrides.merge(data, allowSmallImage = !App.config.data.showRobloxAccount)
-                }
-                requestMissingAssets()
-            }
-            "SetLaunchData" -> {
-                val data = message.optString("data")
-                if (data.length > MAX_LAUNCH_DATA_LENGTH) {
-                    App.logger.writeLine(tag, "Data cannot be longer than $MAX_LAUNCH_DATA_LENGTH characters")
-                    return
-                }
-                session.rpcLaunchData = data
-            }
-            else -> return
-        }
-        render()
-    }
 
-    private fun resetOverrides(session: ActivityData?) {
-        overrides = BloxstrapPresenceOverrides()
-        overridesSession = session
-    }
+                override fun onError(
+                    message: String,
+                    throwable: Throwable?
+                ) {
+                    App.logger.writeLine(
+                        "RobloxDiscordRPC::onError",
+                        "An RPC error occurred - $message"
+                    )
 
-    private fun requestMissingAssets() {
-        val current = synchronized(this) { overrides }
-        listOfNotNull(current.smallImage?.assetId, current.largeImage?.assetId)
-            .filter { !assetImageCache.containsKey(it) && assetFetchesInFlight.add(it) }
-            .forEach { assetId ->
-                scope.launch {
-                    try {
-                        val url = Thumbnails.getThumbnailUrl(ThumbnailRequest(targetId = assetId, type = "Asset", size = "512x512", isCircular = false))
-                        url?.let { mediaProxy(it) }?.let { assetImageCache[assetId] = it }
-                        render()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        App.logger.writeException("RobloxDiscordRPC::requestMissingAssets", e)
-                    } finally {
-                        assetFetchesInFlight.remove(assetId)
+                    throwable?.let {
+                        App.logger.writeException(
+                            "Discord RPC error",
+                            it as Exception?
+                        )
                     }
                 }
+
+                override fun onConnectionEstablished() {
+                    discordReady = false
+                }
+
+                override fun onConnectionFailed() {
+                    discordReady = false
+                }
+
+                override fun onClose(
+                    reason: String,
+                    code: Int
+                ) {
+                    discordReady = false
+                }
             }
-    }
-
-    private suspend fun buildBase(session: ActivityData): BasePresence {
-        val details = session.universeDetails?.data
-        val gameName = details?.name.orEmpty().ifBlank { "Playing Roblox" }
-        val creatorName = details?.creator?.name?.takeIf { it.isNotBlank() } ?: "N/A"
-        val verified = details?.creator?.hasVerifiedBadge == true
-        val creatorLabel = "By $creatorName${if (verified) " ☑️" else ""}"
-
-        val icon = Thumbnails.getThumbnailUrl(ThumbnailRequest(targetId = session.universeId, type = "GameIcon", size = "512x512", isCircular = false))?.let { mediaProxy(it) }
-
-        var smallImage: String? = null
-        var smallText: String? = null
-        if (App.config.data.showRobloxAccount) {
-            runCatching { UserDetails.fetch(session.userId) }.getOrNull()?.let { user ->
-                val displayName = user.data?.displayName
-                val userName = user.data?.name
-                smallImage = user.thumbnail?.imageUrl?.let { mediaProxy(it) }
-                smallText = if (displayName.isNullOrBlank() || displayName == userName) "Playing on @$userName" else "Playing on $displayName @$userName"
-            }
-        }
-
-        return BasePresence(session, gameName, creatorLabel, verified, icon, details?.name, smallImage, smallText)
-    }
-
-    private suspend fun mediaProxy(url: String): String? {
-        mediaProxyCache[url]?.let { return it }
-        val result = externalAssetFetcher.fetchMPOfUrl(APPLICATION_ID, url)?.takeIf { it.isNotBlank() } ?: return null
-        if (mediaProxyCache.size >= MAX_MEDIA_PROXY_CACHE_SIZE) mediaProxyCache.clear()
-        mediaProxyCache[url] = result
-        return result
-    }
-
-    private fun render() {
-        if (isDisposed) return
-        val presence = synchronized(this) { base?.let { composeActivity(it) } }
-
-        if (presence == null || !isVisible) {
-            gateway?.clearRPC()
-            return
-        }
-
-        val encoded = jsonFormatter.encodeToString(Activity.serializer(), presence)
-        App.logger.writeLine("RobloxDiscordRPC::render", "Sending Rich Presence: $encoded")
-        gateway?.setRPC(encoded)
-    }
-
-    private fun composeActivity(base: BasePresence): Activity {
-        val session = base.session
-        val customAllowed = App.config.data.discordAllowCustomPresence && (!App.config.data.discordVerifiedCustomPresenceOnly || base.creatorVerified)
-        val custom = if (customAllowed && overridesSession === session) overrides else BloxstrapPresenceOverrides()
-
-        val start = when (val override = custom.timeStart) {
-            null -> session.timeJoined?.time ?: System.currentTimeMillis()
-            TimeOverride.Cleared -> null
-            is TimeOverride.At -> override.unixMillis
-        }
-        val end = (custom.timeEnd as? TimeOverride.At)?.unixMillis
-
-        val (buttons, urls) = buttonsFor(session)
-        val baseState = if (isHiddenReserved(session)) "In a Reserved server" else base.creatorLabel
-
-        return Activity(
-            name = "Roblox",
-            type = 0,
-            applicationId = APPLICATION_ID,
-            details = custom.details ?: base.details,
-            state = custom.state ?: baseState,
-            timestamps = if (start == null && end == null) null else Timestamps(start, end),
-            assets = Assets(
-                largeImage = resolveImage(custom.largeImage, base.largeImage),
-                largeText = custom.largeImage?.hoverText ?: base.largeText,
-                smallImage = resolveImage(custom.smallImage, base.smallImage),
-                smallText = custom.smallImage?.hoverText ?: base.smallText
-            ),
-            buttons = buttons.ifEmpty { null },
-            metadata = if (urls.isEmpty()) null else Metadata(urls)
         )
     }
 
-    private fun resolveImage(override: ImageOverride?, original: String?): String? = when {
-        override == null -> original
-        override.cleared -> null
-        else -> override.assetId?.let { assetImageCache[it] } ?: original
+    init {
+        discordRichPresence?.setSession(
+            PrefsManager.getToken(),
+            PrefsManager.getStatus()
+        )
+
+        registerListener()
     }
 
-    private fun isHiddenReserved(session: ActivityData): Boolean = session.serverType == ServerType.RESERVED && session.rpcLaunchData.isNullOrEmpty()
-
-    private fun buttonsFor(session: ActivityData): Pair<List<String>, List<String>> {
-        if (!App.config.data.allowActivityJoining) return emptyList<String>() to emptyList()
-
-        val labels = mutableListOf<String>()
-        val urls = mutableListOf<String>()
-        if (!isHiddenReserved(session)) {
-            labels += "Join Server"
-            urls += session.getInviteDeeplink("")
+    fun setCurrentGame() {
+        if (
+            isDisposed ||
+            !App.config.data.showGameActivity
+        ) {
+            return
         }
-        labels += "See game page"
-        urls += "https://www.roblox.com/games/${session.rootPlaceId.takeIf { it != 0L } ?: session.placeId}"
-        return labels to urls
+
+        if (!activityWatcher.isInExperienceState()) {
+            presenceJob?.cancel()
+            presenceJob = null
+            resetCustomPresence()
+            currentPresence = null
+            currentGameStartTime = null
+            cachedIcons = null
+            updatePresence()
+            return
+        }
+
+        presenceJob?.cancel()
+
+        presenceJob =
+            presenceScope.launch {
+                try {
+                    ensureActive()
+
+                    val activityData =
+                        activityWatcher.getActivityData()
+                            ?: return@launch
+
+                    drainMessageQueue()
+
+                    val custom = snapshotCustomPresence()
+
+                    val detailsData =
+                        activityData.universeDetails?.data
+
+                    val gameName =
+                        detailsData?.name.orEmpty()
+
+                    val details =
+                        custom.details
+                            ?: gameName.ifBlank {
+                                "Playing Roblox"
+                            }
+
+                    val icons = cachedIcons?.takeIf { it.first === activityData }?.second ?: updatePresenceIconsAsync(activityData).also { cachedIcons = activityData to it }
+
+                    ensureActive()
+
+                    val smallImage: String?
+                    val smallText: String?
+
+                    if (
+                        App.config.data.showRobloxAccount
+                    ) {
+                        val userDetails =
+                            UserDetails.fetch(
+                                activityData.userId
+                            )
+
+                        val displayName =
+                            userDetails.data?.displayName
+
+                        val userName =
+                            userDetails.data?.name
+
+                        smallImage =
+                            icons.small
+
+                        smallText =
+                            if (
+                                displayName.isNullOrBlank() ||
+                                displayName == userName
+                            ) {
+                                "Playing on @$userName"
+                            } else {
+                                "Playing on $displayName @$userName"
+                            }
+                    } else {
+                        smallImage =
+                            resolveOverrideImage(custom.smallImage, icons.small)
+
+                        smallText =
+                            custom.smallText
+                    }
+
+                    val largeImage =
+                        resolveOverrideImage(custom.largeImage, icons.large)
+
+                    val assets =
+                        Assets(
+                            largeImage =
+                                largeImage,
+                            largeText =
+                                custom.largeText,
+                            smallImage =
+                                smallImage,
+                            smallText =
+                                smallText
+                        )
+
+                    val creatorName =
+                        detailsData?.creator?.name
+                            ?.takeIf {
+                                it.isNotBlank()
+                            }
+                            ?: "N/A"
+
+                    val verifiedSuffix =
+                        if (
+                            detailsData?.creator
+                                ?.hasVerifiedBadge == true
+                        ) {
+                            " ☑️"
+                        } else {
+                            ""
+                        }
+
+                    val reserved =
+                        activityData.serverType ==
+                                ServerType.RESERVED &&
+                                activityData.rpcLaunchData
+                                    .isNullOrEmpty()
+
+                    val state =
+                        custom.state
+                            ?: if (reserved) {
+                                "In a Reserved server"
+                            } else {
+                                "By $creatorName$verifiedSuffix"
+                            }
+
+                    if (currentGameStartTime == null) {
+                        currentGameStartTime =
+                            System.currentTimeMillis() / 1000L
+                    }
+
+                    val timestampStart = when (custom.timestampStart) {
+                        null -> currentGameStartTime!! * 1000L
+                        0L -> null
+                        else -> custom.timestampStart
+                    }
+
+                    val timestampEnd = custom.timestampEnd?.takeIf { it != 0L }
+
+                    val timestamps =
+                        if (timestampStart == null && timestampEnd == null) {
+                            null
+                        } else {
+                            Timestamps(
+                                start = timestampStart,
+                                end = timestampEnd
+                            )
+                        }
+
+                    val buttons =
+                        getButtonsInfo(
+                            activityData
+                        )
+
+                    val presence =
+                        Activity(
+                            name = "Roblox",
+                            type = 0,
+                            applicationId =
+                                APPLICATION_ID,
+                            createdAt =
+                                System.currentTimeMillis(),
+                            details =
+                                details,
+                            state =
+                                state,
+                            timestamps =
+                                timestamps,
+                            assets =
+                                assets,
+                            buttons =
+                                buttons.buttons?.items,
+                            metadata =
+                                buttons.metadata
+                        )
+
+                    ensureActive()
+
+                    currentPresence =
+                        jsonFormatter.encodeToString(
+                            presence
+                        )
+
+                    App.logger.writeLine(
+                        "RobloxDiscordRPC::setCurrentGame",
+                        "Prepared Rich Presence: $currentPresence"
+                    )
+
+                    updatePresence()
+                } catch (
+                    e: CancellationException
+                ) {
+                    throw e
+                } catch (
+                    e: Exception
+                ) {
+                    App.logger.writeException(
+                        "Failed to update Discord presence",
+                        e
+                    )
+                }
+            }
+    }
+
+    private suspend fun resolveOverrideImage(override: String?, original: String?): String? {
+        if (override == null) return original
+        if (override.isEmpty()) return null
+        val url = if (override.all { it.isDigit() }) resolveAssetThumbnail(override) else override
+        return url?.let { fetchCachedThumbnail(it) } ?: original
+    }
+
+    private fun resolveAssetThumbnail(assetId: String): String? {
+        assetUrlCache[assetId]?.let { return it }
+        return try {
+            Thumbnails.getThumbnailUrl(ThumbnailRequest(targetId = assetId.toLong(), type = "Asset", size = "512x512", isCircular = false))?.also { assetUrlCache[assetId] = it }
+        } catch (e: Exception) {
+            App.logger.writeException("RobloxDiscordRPC::resolveAssetThumbnail", e)
+            null
+        }
+    }
+
+    private fun snapshotCustomPresence(): CustomPresence {
+        synchronized(rpcLock) {
+            return CustomPresence(
+                details = overrideDetails,
+                state = overrideState,
+                smallImage = overrideSmallImage,
+                smallText = overrideSmallText,
+                largeImage = overrideLargeImage,
+                largeText = overrideLargeText,
+                timestampStart = overrideTimestampStart,
+                timestampEnd = overrideTimestampEnd
+            )
+        }
+    }
+
+    private fun resetCustomPresence() {
+        synchronized(rpcLock) {
+            messageQueue.clear()
+            lastRPCSignatures.clear()
+            overrideDetails = null
+            overrideState = null
+            overrideSmallImage = null
+            overrideSmallText = null
+            overrideLargeImage = null
+            overrideLargeText = null
+            overrideTimestampStart = null
+            overrideTimestampEnd = null
+        }
+    }
+
+    private fun drainMessageQueue() {
+        val pending = synchronized(rpcLock) {
+            val items = messageQueue.toList()
+            messageQueue.clear()
+            items
+        }
+
+        if (pending.isEmpty()) {
+            return
+        }
+
+        App.logger.writeLine(
+            "RobloxDiscordRPC::drainMessageQueue",
+            "Processing ${pending.size} queued RPC message(s)"
+        )
+
+        for (message in pending) {
+            applyRichPresence(message)
+        }
+    }
+
+    private fun resolveAsset(assetId: String): String {
+        val value = assetId.trim()
+        if (value.isBlank() || value == "null") {
+            return value
+        }
+        if (value.startsWith("http://") || value.startsWith("https://")) {
+            return value
+        }
+        val id = value.removePrefix("rbxassetid://").removePrefix("asset:")
+        return if (id.isNotEmpty() && id.all { it.isDigit() }) id else value
+    }
+
+    private suspend fun updatePresenceIconsAsync(
+        activityData: ActivityData
+    ): PresenceImages {
+        currentCoroutineContext().ensureActive()
+
+        val gameThumbnail =
+            Thumbnails.getThumbnailUrl(
+                ThumbnailRequest(
+                    targetId =
+                        activityData.universeId,
+                    type =
+                        "GameIcon",
+                    size =
+                        "512x512",
+                    isCircular =
+                        false
+                )
+            )
+
+        val profileThumbnail =
+            if (
+                App.config.data.showRobloxAccount
+            ) {
+                try {
+                    val userDetails =
+                        UserDetails.fetch(
+                            activityData.userId
+                        )
+
+                    userDetails.thumbnail
+                        ?.imageUrl
+                        ?.let {
+                            fetchCachedThumbnail(it)
+                        }
+                } catch (
+                    e: CancellationException
+                ) {
+                    throw e
+                } catch (
+                    _: Exception
+                ) {
+                    null
+                }
+            } else {
+                null
+            }
+
+        val large =
+            gameThumbnail?.let {
+                fetchCachedThumbnail(it)
+            }
+
+        return PresenceImages(
+            large =
+                large,
+            small =
+                profileThumbnail
+        )
+    }
+
+    private fun getButtonsInfo(
+        activityData: ActivityData
+    ): ButtonResult {
+        if (
+            !App.config.data.allowActivityJoining
+        ) {
+            return ButtonResult()
+        }
+
+        val reserved =
+            activityData.serverType ==
+                    ServerType.RESERVED
+
+        val hideJoin =
+            reserved &&
+                    activityData.rpcLaunchData
+                        .isNullOrEmpty()
+
+        val buttons =
+            mutableListOf<String>()
+
+        val urls =
+            mutableListOf<String>()
+
+        if (!hideJoin) {
+            buttons += "Join Server"
+
+            urls +=
+                activityData.getInviteDeeplink("")
+        }
+
+        buttons += "See game page"
+
+        urls +=
+            "https://www.roblox.com/games/" +
+                    activityData.rootPlaceId
+
+        return ButtonResult(
+            buttons =
+                Buttons(buttons),
+            metadata =
+                Metadata(urls)
+        )
+    }
+
+    fun processRPCMessage(
+        message: JSONObject
+    ) {
+        if (isDisposed) {
+            return
+        }
+
+        val command =
+            message.optString("command")
+
+        App.logger.writeLine(
+            "RobloxDiscordRPC::processRPCMessage",
+            "Received RPC command: '$command'"
+        )
+
+        when (command) {
+            "SetRichPresence" ->
+                processSetRichPresence(message)
+
+            "SetLaunchData" ->
+                processSetLaunchData(message)
+        }
+    }
+
+    private fun processSetRichPresence(
+        message: JSONObject
+    ) {
+        if (
+            isDisposed ||
+            !App.config.data.discordAllowCustomPresence
+        ) {
+            return
+        }
+
+        val data =
+            message.optJSONObject("data")
+                ?: return
+
+        if (isDuplicateMessage("SetRichPresence", data)) {
+            return
+        }
+
+        val queued = synchronized(rpcLock) {
+            if (activityWatcher.getActivityData()?.universeDetails?.data == null) {
+                messageQueue.addLast(message)
+                true
+            } else {
+                false
+            }
+        }
+
+        if (queued) {
+            App.logger.writeLine(
+                "RobloxDiscordRPC::processSetRichPresence",
+                "Presence is not set, enqueuing message"
+            )
+            return
+        }
+
+        if (!applyRichPresence(message)) {
+            return
+        }
+
+        if (
+            activityWatcher.isInExperienceState()
+        ) {
+            setCurrentGame()
+        }
+    }
+
+    private fun applyRichPresence(
+        message: JSONObject
+    ): Boolean {
+        val tag = "RobloxDiscordRPC::applyRichPresence"
+
+        if (!App.config.data.discordAllowCustomPresence) {
+            return false
+        }
+
+        val data =
+            message.optJSONObject("data")
+                ?: return false
+
+        val creator =
+            activityWatcher.getActivityData()
+                ?.universeDetails
+                ?.data
+                ?.creator
+
+        if (
+            App.config.data
+                .discordVerifiedCustomPresenceOnly &&
+            creator?.hasVerifiedBadge != true
+        ) {
+            App.logger.writeLine(tag, "Creator is not verified, ignoring custom presence")
+            return false
+        }
+
+        synchronized(rpcLock) {
+            readText(data, "details")?.let {
+                overrideDetails = if (it == RESET_VALUE) null else it
+            }
+
+            readText(data, "state")?.let {
+                overrideState = if (it == RESET_VALUE) null else it
+            }
+
+            readTimestamp(data, "timeStart", "timestampStart")?.let { overrideTimestampStart = if (it == 0L) 0L else it * 1000L }
+            readTimestamp(data, "timeEnd", "timestampEnd")?.let { overrideTimestampEnd = if (it == 0L) 0L else it * 1000L }
+
+            if (!App.config.data.showRobloxAccount) {
+                data.optJSONObject("smallImage")?.let { image ->
+                    when {
+                        image.optBoolean("clear") -> overrideSmallImage = ""
+                        image.optBoolean("reset") -> {
+                            overrideSmallImage = null
+                            overrideSmallText = null
+                        }
+                        else -> {
+                            readAssetId(image)?.let { overrideSmallImage = it }
+                            readText(image, "hoverText")?.let { overrideSmallText = it }
+                        }
+                    }
+                }
+            }
+
+            data.optJSONObject("largeImage")?.let { image ->
+                when {
+                    image.optBoolean("clear") -> overrideLargeImage = ""
+                    image.optBoolean("reset") -> {
+                        overrideLargeImage = null
+                        overrideLargeText = null
+                    }
+                    else -> {
+                        readAssetId(image)?.let { overrideLargeImage = it }
+                        readText(image, "hoverText")?.let { overrideLargeText = it }
+                    }
+                }
+            }
+        }
+
+        App.logger.writeLine(tag, "Applied custom Rich Presence: $data")
+        return true
+    }
+
+    private fun readTimestamp(data: JSONObject, vararg keys: String): Long? {
+        val key = keys.firstOrNull { data.has(it) && !data.isNull(it) } ?: return null
+        return data.optLong(key)
+    }
+
+    private fun readText(
+        data: JSONObject,
+        key: String
+    ): String? {
+        if (!data.has(key) || data.isNull(key)) {
+            return null
+        }
+
+        val value =
+            data.optString(key)
+
+        if (value.length > MAX_TEXT_LENGTH) {
+            App.logger.writeLine(
+                "RobloxDiscordRPC::readText",
+                "Value for '$key' cannot be longer than $MAX_TEXT_LENGTH characters"
+            )
+            return null
+        }
+
+        return value
+    }
+
+    private fun readAssetId(
+        image: JSONObject
+    ): String? {
+        if (!image.has("assetId") || image.isNull("assetId")) {
+            return null
+        }
+
+        return image.optString("assetId")
+            .takeIf {
+                it.isNotBlank() &&
+                        it != "null"
+            }
+            ?.let(::resolveAsset)
+    }
+
+    private fun processSetLaunchData(
+        message: JSONObject
+    ) {
+        if (isDisposed) {
+            return
+        }
+
+        val data =
+            message.optString("data")
+                .takeIf {
+                    it.isNotBlank()
+                }
+                ?: return
+
+        if (data.length > 200) {
+            return
+        }
+
+        activityWatcher.getActivityData()
+            ?.rpcLaunchData = data
+
+        if (
+            activityWatcher.isInExperienceState()
+        ) {
+            setCurrentGame()
+        }
+    }
+
+    private suspend fun fetchCachedThumbnail(
+        url: String
+    ): String? {
+        thumbnailCache[url]?.let {
+            return it
+        }
+
+        currentCoroutineContext().ensureActive()
+
+        val result =
+            externalAssetFetcher.fetchMPOfUrl(
+                APPLICATION_ID,
+                url
+            )
+
+        if (!result.isNullOrBlank()) {
+            addToThumbnailCache(
+                url,
+                result
+            )
+        }
+
+        return result
+    }
+
+    private fun isDuplicateMessage(
+        command: String,
+        data: JSONObject
+    ): Boolean {
+        synchronized(rpcLock) {
+            val signature =
+                data.toString()
+
+            if (
+                lastRPCSignatures[command] ==
+                signature
+            ) {
+                return true
+            }
+
+            lastRPCSignatures[command] =
+                signature
+
+            return false
+        }
+    }
+
+    fun setVisibility(
+        visible: Boolean
+    ) {
+        if (isDisposed) {
+            return
+        }
+
+        visibilityJob?.cancel()
+
+        visibilityJob =
+            visibilityScope.launch {
+                delay(1000.milliseconds)
+
+                if (isDisposed) {
+                    return@launch
+                }
+
+                isVisible =
+                    visible
+
+                if (visible) {
+                    setCurrentGame()
+                } else {
+                    clearRPC()
+                }
+            }
+    }
+
+    private fun updatePresence() {
+        if (
+            isDisposed ||
+            !isVisible
+        ) {
+            return
+        }
+
+        if (
+            currentPresence.isNullOrEmpty() ||
+            !activityWatcher.isInExperienceState()
+        ) {
+            clearRPC()
+            return
+        }
+
+        val presence =
+            currentPresence
+                ?: return
+
+        App.logger.writeLine(
+            "RobloxDiscordRPC::updatePresence",
+            "Sending Rich Presence: $presence"
+        )
+
+        discordRichPresence?.setRPC(
+            presence
+        )
+    }
+
+    private fun clearRPC() {
+        currentPresence = null
+        discordRichPresence?.clearRPC()
+    }
+
+    private fun addToThumbnailCache(
+        key: String,
+        value: String
+    ) {
+        synchronized(thumbnailCache) {
+            if (
+                thumbnailCache.size >=
+                MAX_THUMBNAIL_CACHE_SIZE
+            ) {
+                thumbnailCache.keys
+                    .firstOrNull()
+                    ?.let {
+                        if (it != key) {
+                            thumbnailCache.remove(it)
+                        }
+                    }
+            }
+
+            thumbnailCache[key] =
+                value
+        }
     }
 
     fun dispose() {
-        if (isDisposed) return
+        if (isDisposed) {
+            return
+        }
+
         isDisposed = true
         isVisible = false
+        discordReady = false
 
-        baseJob?.cancel()
-        synchronized(this) {
-            base = null
-            resetOverrides(null)
-        }
-        assetImageCache.clear()
-        mediaProxyCache.clear()
+        currentPresence = null
+        currentGameStartTime = null
+        resetCustomPresence()
 
-        gateway?.stopRPC()
-        gateway = null
-        scope.cancel()
-    }
+        presenceJob?.cancel()
+        visibilityJob?.cancel()
 
-    companion object {
-        const val APPLICATION_ID = "1530730297967120534"
-        private const val MAX_LAUNCH_DATA_LENGTH = 200
-        private const val MAX_MEDIA_PROXY_CACHE_SIZE = 100
+        presenceJob = null
+        visibilityJob = null
+
+        thumbnailCache.clear()
+
+        discordRichPresence?.stopRPC()
+        discordRichPresence = null
+
+        presenceScope.cancel()
+        visibilityScope.cancel()
     }
 }

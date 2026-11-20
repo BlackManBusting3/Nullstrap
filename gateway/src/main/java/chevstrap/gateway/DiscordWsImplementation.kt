@@ -4,7 +4,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -84,13 +86,10 @@ class DiscordWsImplementation {
     private var connectionMode = ConnectionMode.RPC
 
     @Volatile
-    private var desiredActivity: String? = null
+    private var presencePending = false
 
     @Volatile
-    private var lastPresenceSentAt = 0L
-
-    private var flushJob: Job? = null
-    private val flushLock = Any()
+    private var pendingActivityRPC: String? = null
 
     @Volatile
     private var _token: String? = null
@@ -165,48 +164,66 @@ class DiscordWsImplementation {
     }
 
     fun clearPresence() {
-        if (connectionMode != ConnectionMode.RPC) return
-        desiredActivity = null
-        scheduleFlush()
+        if (connectionMode != ConnectionMode.RPC) {
+            return
+        }
+
+        synchronized(connectionLock) {
+            presencePending = false
+            pendingActivityRPC = null
+        }
+
+        scope.launch {
+            waitUntilReady()
+
+            if (
+                !isRunning ||
+                isStopping ||
+                !isReady
+            ) {
+                return@launch
+            }
+
+            sendClearPresenceNow()
+        }
     }
 
     fun setPresence(activityRPC: String) {
-        if (connectionMode != ConnectionMode.RPC || activityRPC.isBlank()) return
+        if (connectionMode != ConnectionMode.RPC) {
+            return
+        }
+
+        if (activityRPC.isBlank()) {
+            return
+        }
 
         synchronized(connectionLock) {
-            if (isStopping) return
-            desiredActivity = activityRPC
+            if (isStopping) {
+                return
+            }
+
+            pendingActivityRPC = activityRPC
+            presencePending = true
+
             if (!isRunning) {
                 startConnection()
                 return
             }
         }
 
-        scheduleFlush()
-    }
+        scope.launch {
+            waitUntilReady()
 
-    private fun scheduleFlush() {
-        synchronized(flushLock) {
-            if (flushJob?.isActive == true) return
-            val wait = (lastPresenceSentAt + MIN_PRESENCE_INTERVAL - System.currentTimeMillis()).coerceAtLeast(0L)
-            flushJob = scope.launch {
-                delay(wait.milliseconds)
-                flush()
+            if (
+                !isRunning ||
+                isStopping ||
+                !isReady
+            ) {
+                return@launch
             }
+
+            sendPendingPresence()
         }
-    }
-
-    private fun flush() {
-        synchronized(flushLock) { flushJob = null }
-
-        val socket = synchronized(connectionLock) {
-            if (isStopping || !isRunning || !isReady) return
-            webSocket
-        } ?: return
-
-        val activity = desiredActivity
-        lastPresenceSentAt = System.currentTimeMillis()
-        if (activity == null) sendClearPresence(socket) else sendPresence(socket, activity)
     }
 
     private fun startConnection() {
@@ -298,7 +315,8 @@ class DiscordWsImplementation {
             reconnectRequested = false
             reconnectScheduled = false
 
-            desiredActivity = null
+            presencePending = false
+            pendingActivityRPC = null
 
             if (webSocket === socket) {
                 webSocket = null
@@ -335,8 +353,61 @@ class DiscordWsImplementation {
         }
     }
 
-    private fun sendPresence(socket: WebSocket, activityRPC: String) {
-        if (connectionMode != ConnectionMode.RPC) return
+    private suspend fun waitUntilReady() {
+        while (
+            currentCoroutineContext().isActive &&
+            isRunning &&
+            !isStopping &&
+            !isReady
+        ) {
+            delay(10.milliseconds)
+        }
+    }
+
+    private fun sendPendingPresence() {
+        val activityRPC =
+            synchronized(connectionLock) {
+                if (
+                    !presencePending ||
+                    isStopping ||
+                    !isRunning ||
+                    !isReady
+                ) {
+                    return
+                }
+
+                presencePending = false
+
+                pendingActivityRPC.also {
+                    pendingActivityRPC = null
+                }
+            }
+
+        if (activityRPC.isNullOrBlank()) {
+            return
+        }
+
+        sendPresenceNow(activityRPC)
+    }
+
+    private fun sendPresenceNow(activityRPC: String) {
+        if (connectionMode != ConnectionMode.RPC) {
+            return
+        }
+
+        if (
+            activityRPC.isBlank() ||
+            isStopping ||
+            !isRunning ||
+            !isReady
+        ) {
+            return
+        }
+
+        val socket =
+            synchronized(connectionLock) {
+                webSocket
+            } ?: return
 
         runCatching {
             JSONObject()
@@ -441,6 +512,23 @@ class DiscordWsImplementation {
                 )
             }
             .getOrDefault(false)
+    }
+
+    private fun sendClearPresenceNow(): Boolean {
+        val socket =
+            synchronized(connectionLock) {
+                if (
+                    isStopping ||
+                    !isRunning ||
+                    !isReady
+                ) {
+                    return false
+                }
+
+                webSocket
+            } ?: return false
+
+        return sendClearPresence(socket)
     }
 
     private fun connectWebSocket() {
@@ -1023,7 +1111,7 @@ class DiscordWsImplementation {
                 getUserInfo()
             )
 
-            flush()
+            sendPendingPresence()
         }
 
         private fun resumed() {
@@ -1057,7 +1145,7 @@ class DiscordWsImplementation {
                 return
             }
 
-            flush()
+            sendPendingPresence()
         }
 
         override fun onFailure(
@@ -1178,7 +1266,5 @@ class DiscordWsImplementation {
 
         private const val INVALID_SESSION_DELAY =
             150L
-
-        private const val MIN_PRESENCE_INTERVAL = 1_000L
     }
 }
