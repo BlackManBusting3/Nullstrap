@@ -12,9 +12,6 @@ import com.chevstrap.rbx.enums.LaunchMode
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.ui.IBootstrapperDialog
-import com.chevstrap.rbx.ui.viewModels.GlobalViewModel
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 class Bootstrapper(
@@ -77,10 +74,7 @@ class Bootstrapper(
 
             simulateProgress(0, 20)
 
-            if (checkLauncherUpdate(context) ||
-                cancelled.get() ||
-                !checkRobloxInstalled(context)
-            ) return
+            if (cancelled.get() || !checkRobloxInstalled(context)) return
 
             if (cancelled.get()) return cleanup()
 
@@ -133,110 +127,6 @@ class Bootstrapper(
                 current.setProgress("0%")
             }
         }
-    }
-
-    private fun checkLauncherUpdate(context: Context): Boolean {
-        if (!App.config.data.manualUpdateBootstrapper || cancelled.get()) {
-            return false
-        }
-
-        val current = runCatching {
-            App.getCurrentVersion(context)
-        }.getOrNull()
-
-        if (current.isNullOrEmpty()) {
-            App.logger.writeLine(
-                "Bootstrapper::checkLauncherUpdate",
-                "Failed to get current launcher version"
-            )
-            return false
-        }
-
-        return checkLatestLauncherVersion(context, current)
-    }
-
-    private fun checkLatestLauncherVersion(
-        context: Context,
-        currentVersion: String
-    ): Boolean {
-        val log = "Bootstrapper::checkLatestLauncherVersion"
-        val latch = CountDownLatch(1)
-        var updateAvailable = false
-
-        App.getLatestReleaseAsync(
-            object : App.ReleaseCallback {
-
-                override fun onSuccess(version: String?) {
-                    try {
-                        if (!cancelled.get() && version != null) {
-                            val current = currentVersion.removePrefix("v").trim()
-                            val latest = version.removePrefix("v").trim()
-
-                            App.logger.writeLine(
-                                log,
-                                "Current version: $current | Latest version: $latest"
-                            )
-
-                            updateAvailable = current != latest
-
-                            if (updateAvailable) {
-                                App.logger.writeLine(
-                                    log,
-                                    "Launcher update available: $current -> $latest"
-                                )
-                            } else {
-                                App.logger.writeLine(
-                                    log,
-                                    "Launcher is up to date"
-                                )
-                            }
-                        }
-                    } finally {
-                        latch.countDown()
-                    }
-                }
-
-                override fun onError(e: Exception?) {
-                    App.logger.writeLine(
-                        log,
-                        "Failed to get latest release"
-                    )
-
-                    e?.let {
-                        App.logger.writeException(log, it)
-                    }
-
-                    latch.countDown()
-                }
-            }
-        )
-
-        try {
-            latch.await(10, TimeUnit.SECONDS)
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-            return false
-        }
-
-        if (cancelled.get() || !updateAvailable) return false
-
-        handler.post {
-            if (cancelled.get()) return@post
-
-            GlobalViewModel.openWebpage(
-                context,
-                App.PROJECT_DOWNLOAD_LINK
-            )
-
-            updateStatus(
-                R.string.bootstrapper_status_upgrading_chevstrap,
-                "20%"
-            )
-
-            cancel()
-        }
-
-        return true
     }
 
     private fun checkRobloxInstalled(context: Context): Boolean {
