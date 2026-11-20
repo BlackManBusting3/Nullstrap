@@ -360,7 +360,7 @@ class Bootstrapper(
 
                 closeDialog()
 
-                if (App.config.data.serverLocationIndicatorEnabled) {
+                if (CustomWatcher.isWatchingEnabled()) {
                     try {
                         App.logger.writeLine(
                             log,

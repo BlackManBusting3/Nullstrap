@@ -497,9 +497,9 @@ class SettingsActivity : AppCompatActivity() {
 
         settingsScreen.clear()
 
-        CustomWatcher
-            .getInstance()
-            .dispose()
+        if (!isChangingConfigurations && !CustomWatcher.isWatchingEnabled()) {
+            CustomWatcher.getInstance().dispose()
+        }
 
         super.onDestroy()
     }
