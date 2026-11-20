@@ -19,6 +19,7 @@ class CustomWatcher private constructor() {
         private set
 
     private var running = false
+    private var lastRestartAt = 0L
 
     init {
         createWatcher()
@@ -95,6 +96,23 @@ class CustomWatcher private constructor() {
         }
     }
 
+    @Synchronized
+    fun ensureRunning(): Boolean {
+        if (isDisposed) return false
+
+        val watcher = activityWatcher
+        if (running && watcher != null && !watcher.isStopMonitoring && watcher.isLoopRunning) return false
+
+        val now = System.currentTimeMillis()
+        if (now - lastRestartAt < RESTART_COOLDOWN_MS) return false
+        lastRestartAt = now
+
+        App.logger.writeLine(LOG_IDENTIFIER, "Watcher is not running, restarting it")
+        running = false
+        run()
+        return true
+    }
+
      val allHistoryServer: MutableCollection<ActivityData>
         get() = activityWatcher?.history
             ?.filterNotNull()
@@ -103,8 +121,15 @@ class CustomWatcher private constructor() {
 
     companion object {
         private const val LOG_IDENTIFIER = "CustomWatcher"
+        private const val RESTART_COOLDOWN_MS = 30_000L
 
         private var instance: CustomWatcher? = null
+
+        @JvmStatic
+        fun isWatchingEnabled(): Boolean {
+            val data = App.config.data
+            return data.showGameActivity || data.serverLocationIndicatorEnabled || data.activityTrackerEnabled
+        }
 
         @JvmStatic
         fun getInstance(): CustomWatcher {

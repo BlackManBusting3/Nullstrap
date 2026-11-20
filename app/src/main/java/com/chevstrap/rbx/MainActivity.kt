@@ -94,6 +94,10 @@ class MainActivity : AppCompatActivity() {
         PrefsManager.initialize(applicationContext)
         setupSmallModeListener()
         checkFirst()
+
+        if (CustomWatcher.isWatchingEnabled()) {
+            WatcherService.start(applicationContext)
+        }
     }
 
     private fun checkFirst() {

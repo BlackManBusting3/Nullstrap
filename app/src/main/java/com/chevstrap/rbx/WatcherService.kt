@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -16,6 +18,15 @@ class WatcherService : Service() {
 
     @Volatile
     private var fgStarted = false
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val watchdog = object : Runnable {
+        override fun run() {
+            checkWatcher()
+            handler.postDelayed(this, WATCHDOG_INTERVAL_MS)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -26,13 +37,36 @@ class WatcherService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startFg()
-        return START_NOT_STICKY
+        handler.removeCallbacks(watchdog)
+        handler.postDelayed(watchdog, if (intent == null) 0L else WATCHDOG_INTERVAL_MS)
+        return START_STICKY
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(watchdog)
         fgStarted = false
         runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
         super.onDestroy()
+    }
+
+    private fun checkWatcher() {
+        try {
+            if (!CustomWatcher.isWatchingEnabled()) {
+                App.logger.writeLine(TAG, "Watching is disabled in settings, stopping service")
+                stopSelf()
+                return
+            }
+
+            Thread {
+                try {
+                    CustomWatcher.getInstance().ensureRunning()
+                } catch (e: Exception) {
+                    App.logger.writeException(TAG, e)
+                }
+            }.start()
+        } catch (e: Exception) {
+            App.logger.writeException(TAG, e)
+        }
     }
 
     private fun startFg() {
@@ -69,6 +103,7 @@ class WatcherService : Service() {
         private const val NOTIFICATION_ID = 1000
         private const val CHANNEL_ID = "chevstrap_watcher"
         private const val CHANNEL_NAME = "Activity Watcher"
+        private const val WATCHDOG_INTERVAL_MS = 5_000L
 
         @JvmStatic
         fun start(context: Context?) {

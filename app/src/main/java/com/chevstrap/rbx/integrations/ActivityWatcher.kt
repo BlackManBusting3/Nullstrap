@@ -1,7 +1,5 @@
 package com.chevstrap.rbx.integrations
 
-import android.app.ActivityManager
-import android.content.Context
 import chevstrap.extensions.FileTool
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.CustomWatcher
@@ -33,6 +31,10 @@ class ActivityWatcher {
         private set
 
     @Volatile
+    var isLoopRunning = false
+        private set
+
+    @Volatile
     var isInExperience = false
 
     @Volatile
@@ -43,7 +45,9 @@ class ActivityWatcher {
     var data: ActivityData? = null
 
     companion object {
-        private const val PROCESS_CHECK_MISSES = 2
+        private const val PROCESS_CHECK_INTERVAL_MS = 3_000L
+        private const val PROCESS_GONE_TIMEOUT_MS = 15_000L
+        private const val IDLE_POLL_MS = 2_000L
     }
 
     private fun start() {
@@ -69,7 +73,6 @@ class ActivityWatcher {
         if (execPath.isNullOrEmpty()) {
             App.logger.writeLine(tag, "Executable path is null or empty")
             App.isLastLogFoundOrMaybeNot = true
-            WatcherService.stop(App.appContext)
             return
         }
 
@@ -84,7 +87,6 @@ class ActivityWatcher {
         if (accessMode == RobloxAccessMode.NONE) {
             App.logger.writeLine(tag, "No readable Roblox directory (need Virtual Space or root). Executable path: $execPath")
             App.isLastLogFoundOrMaybeNot = true
-            WatcherService.stop(App.appContext)
             return
         }
 
@@ -105,7 +107,6 @@ class ActivityWatcher {
 
         var randomAccessFile: RandomAccessFile? = null
         var currentLogPath: String? = null
-        var processMisses = 0
 
         try {
             App.isLastLogFoundOrMaybeNot = true
@@ -140,6 +141,10 @@ class ActivityWatcher {
                         tag,
                         "Detected new Roblox log: ${latestLog.name}"
                     )
+
+                    if (currentLogPath != null && isInExperience) {
+                        endRobloxSession("New Roblox log detected")
+                    }
 
                     try {
                         randomAccessFile?.close()
@@ -214,15 +219,6 @@ class ActivityWatcher {
                 }
 
                 if (!hasReadData) {
-                    if (workingPkg != null) {
-                        if (isProcessAlive(workingPkg, false)) {
-                            processMisses = 0
-                        } else if (++processMisses >= PROCESS_CHECK_MISSES) {
-                            App.logger.writeLine(tag, "Roblox process $workingPkg exited. Stopping watcher.")
-                            dispose()
-                            return
-                        }
-                    }
                     Thread.sleep(500)
                 }
             }
@@ -259,27 +255,6 @@ class ActivityWatcher {
         }
     }
 
-    private fun isRobloxProcessRunning(packageName: String): Boolean {
-        return try {
-            val ctx = App.appContext ?: return true
-            val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return true
-            val processes = am.runningAppProcesses ?: return true
-            val ownPkg = ctx.packageName
-            if (processes.all { it.pkgList?.contains(ownPkg) == true }) return true
-            processes.any { it.pkgList?.contains(packageName) == true }
-        } catch (_: Exception) {
-            true
-        }
-    }
-
-    private fun isProcessAlive(packageName: String, isRoot: Boolean): Boolean {
-        return try {
-            if (isRoot) RootShell.isProcessRunning(packageName) else isRobloxProcessRunning(packageName)
-        } catch (_: Exception) {
-            true
-        }
-    }
-
     private fun startViaRoot(execPath: String, packageName: String?) {
         val tag = "ActivityWatcher::startViaRoot"
         val remoteLogDir = "$execPath/logs"
@@ -290,7 +265,8 @@ class ActivityWatcher {
         var currentRemoteLog: String? = null
         var offset = 0L
         var leftover = ""
-        var processMisses = 0
+        var lastProcessCheck = 0L
+        var lastSeenAlive = System.currentTimeMillis()
 
         try {
             val initial = RootShell.latestFileName(remoteLogDir)
@@ -305,13 +281,16 @@ class ActivityWatcher {
             while (!isStopMonitoring) {
                 val latest = RootShell.latestFileName(remoteLogDir)
                 if (latest == null) {
-                    Thread.sleep(500)
+                    Thread.sleep(IDLE_POLL_MS)
                     continue
                 }
 
                 val remotePath = "$remoteLogDir/$latest"
                 if (currentRemoteLog != remotePath) {
                     App.logger.writeLine(tag, "Detected new Roblox log: $latest")
+                    if (currentRemoteLog != null && isInExperience) {
+                        endRobloxSession("New Roblox log detected")
+                    }
                     currentRemoteLog = remotePath
                     offset = 0L
                     leftover = ""
@@ -320,13 +299,15 @@ class ActivityWatcher {
                 val chunk = RootShell.readFromOffset(remotePath, offset)
 
                 if (chunk.isEmpty()) {
-                    if (packageName != null) {
-                        if (isProcessAlive(packageName, true)) {
-                            processMisses = 0
-                        } else if (++processMisses >= PROCESS_CHECK_MISSES) {
-                            App.logger.writeLine(tag, "Roblox process $packageName exited. Stopping watcher.")
-                            dispose()
-                            return
+                    val now = System.currentTimeMillis()
+                    if (!isInExperience) {
+                        lastSeenAlive = now
+                    } else if (packageName != null && now - lastProcessCheck >= PROCESS_CHECK_INTERVAL_MS) {
+                        lastProcessCheck = now
+                        if (RootShell.isProcessRunning(packageName)) {
+                            lastSeenAlive = now
+                        } else if (now - lastSeenAlive >= PROCESS_GONE_TIMEOUT_MS) {
+                            endRobloxSession("Roblox process $packageName has not been running for ${PROCESS_GONE_TIMEOUT_MS}ms")
                         }
                     }
 
@@ -346,11 +327,11 @@ class ActivityWatcher {
                             }
                         }
                     }
-                    Thread.sleep(500)
+                    Thread.sleep(if (isInExperience) 500L else IDLE_POLL_MS)
                     continue
                 }
 
-                processMisses = 0
+                lastSeenAlive = System.currentTimeMillis()
                 offset += chunk.size
 
                 val text = leftover + String(chunk, Charsets.UTF_8)
@@ -520,8 +501,7 @@ class ActivityWatcher {
 
         try {
             if (line.contains(leavingRoblox)) {
-                finishActiveActivity()
-                dispose()
+                endRobloxSession("Roblox closed")
                 return
             }
 
@@ -781,6 +761,22 @@ class ActivityWatcher {
         }
     }
 
+    private fun endRobloxSession(reason: String) {
+        App.logger.writeLine("ActivityWatcher::endRobloxSession", "$reason. Waiting for Roblox to start again.")
+
+        finishActiveActivity()
+        isInExperience = false
+        data = ActivityData("")
+
+        App.appContext?.let {
+            NotifyIconWrapper.hideConnectionNotification(it)
+            NotifyIconWrapper.hideDiscordRpcVisibilityNotification(it)
+        }
+
+        isEnableRPC = App.config.data.showGameActivity
+        discordRPC?.setCurrentGame()
+    }
+
     internal fun isInExperienceState(): Boolean = isInExperience
 
     internal fun getActivityData(): ActivityData? = data
@@ -799,8 +795,6 @@ class ActivityWatcher {
             tag,
             "Disposing activity watcher session"
         )
-
-        runCatching { WatcherService.stop(App.appContext) }
 
         try {
             if (isEnableRPC) {
@@ -852,12 +846,19 @@ class ActivityWatcher {
         )
 
         try {
+            isLoopRunning = true
             WatcherService.start(App.appContext)
 
             executor.submit {
-                start()
+                try {
+                    start()
+                } finally {
+                    isLoopRunning = false
+                    App.logger.writeLine(tag, "Activity watcher loop ended")
+                }
             }
         } catch (e: Exception) {
+            isLoopRunning = false
             App.logger.writeLine(
                 tag,
                 "Failed to submit activity watcher task."

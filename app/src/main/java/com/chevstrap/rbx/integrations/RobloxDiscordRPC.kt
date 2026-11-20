@@ -196,6 +196,8 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
         }
 
         if (!activityWatcher.isInExperienceState()) {
+            presenceJob?.cancel()
+            presenceJob = null
             resetCustomPresence()
             currentPresence = null
             currentGameStartTime = null
