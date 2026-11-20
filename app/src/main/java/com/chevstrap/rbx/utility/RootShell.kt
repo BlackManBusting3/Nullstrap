@@ -296,6 +296,18 @@ object RootShell {
     }
 
     @JvmStatic
+    fun latestLogPath(dirs: List<String>): String? {
+        if (dirs.isEmpty()) return null
+        return try {
+            val globs = dirs.joinToString(" ") { "${esc(it)}/*.log" }
+            execAsRoot("ls -1t $globs 2>/dev/null | head -n 1", 8_000L).stdout.trim().takeIf { it.isNotEmpty() }
+        } catch (e: Exception) {
+            App.logger.writeException("$TAG::latestLogPath", e)
+            null
+        }
+    }
+
+    @JvmStatic
     fun fileLength(path: String): Long {
         try {
             var res = execAsRoot("stat -c %s ${esc(path)} 2>/dev/null", 8_000L)

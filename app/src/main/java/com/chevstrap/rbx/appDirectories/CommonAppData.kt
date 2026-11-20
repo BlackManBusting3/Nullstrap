@@ -149,14 +149,14 @@ abstract class CommonAppData {
         }
     }
 
+    fun logDirsForAllPackages(): List<String> = KNOWN_ROBLOX_PACKAGES.mapNotNull { pkg -> executablePathForPackage(pkg)?.let { "$it/logs" } }
+
     fun findWorkingPackage(): String? {
-        val preferred = runCatching { executablePackage }.getOrNull()
-        val candidates = (listOfNotNull(preferred) + KNOWN_ROBLOX_PACKAGES).distinct()
-        for (pkg in candidates) {
+        for (pkg in KNOWN_ROBLOX_PACKAGES) {
             val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
             if (isDirectDirReadable(dir)) return pkg
         }
-        for (pkg in candidates) {
+        for (pkg in KNOWN_ROBLOX_PACKAGES) {
             val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
             if (isRootDirReadable(dir)) return pkg
         }

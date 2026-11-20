@@ -80,7 +80,7 @@ class ActivityWatcher {
         discordRPC = CustomWatcher.getInstance().robloxDiscordRPC
 
         if (accessMode == RobloxAccessMode.ROOT) {
-            startViaRoot(execPath, workingPkg)
+            startViaRoot(clientData.logDirsForAllPackages())
             return
         }
 
@@ -255,11 +255,10 @@ class ActivityWatcher {
         }
     }
 
-    private fun startViaRoot(execPath: String, packageName: String?) {
+    private fun startViaRoot(logDirs: List<String>) {
         val tag = "ActivityWatcher::startViaRoot"
-        val remoteLogDir = "$execPath/logs"
 
-        App.logger.writeLine(tag, "Watching logs via root from $remoteLogDir")
+        App.logger.writeLine(tag, "Watching logs via root from $logDirs")
         App.isLastLogFoundOrMaybeNot = true
 
         var currentRemoteLog: String? = null
@@ -269,25 +268,25 @@ class ActivityWatcher {
         var lastSeenAlive = System.currentTimeMillis()
 
         try {
-            val initial = RootShell.latestFileName(remoteLogDir)
+            val initial = RootShell.latestLogPath(logDirs)
             if (initial != null) {
-                currentRemoteLog = "$remoteLogDir/$initial"
-                offset = RootShell.fileLength(currentRemoteLog).coerceAtLeast(0L)
+                currentRemoteLog = initial
+                offset = RootShell.fileLength(initial).coerceAtLeast(0L)
                 App.logger.writeLine(tag, "Starting from EOF: $initial ($offset bytes)")
             } else {
                 App.logger.writeLine(tag, "No existing Roblox log found. Waiting for a new log...")
             }
 
             while (!isStopMonitoring) {
-                val latest = RootShell.latestFileName(remoteLogDir)
-                if (latest == null) {
+                val remotePath = RootShell.latestLogPath(logDirs)
+                if (remotePath == null) {
                     Thread.sleep(IDLE_POLL_MS)
                     continue
                 }
 
-                val remotePath = "$remoteLogDir/$latest"
+                val packageName = Regex("""/(com\.roblox[^/]*)/""").find(remotePath)?.groupValues?.get(1)
                 if (currentRemoteLog != remotePath) {
-                    App.logger.writeLine(tag, "Detected new Roblox log: $latest")
+                    App.logger.writeLine(tag, "Detected new Roblox log: $remotePath")
                     if (currentRemoteLog != null && isInExperience) {
                         endRobloxSession("New Roblox log detected")
                     }
