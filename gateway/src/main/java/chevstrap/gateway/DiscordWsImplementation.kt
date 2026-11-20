@@ -853,7 +853,10 @@ class DiscordWsImplementation {
                         }
                     }
 
-                    9 -> invalidSession()
+                    9 -> {
+                        listener?.onError("Invalid session: ${json.opt("d")}")
+                        invalidSession()
+                    }
 
                     10 -> {
                         val interval =
@@ -1045,6 +1048,7 @@ class DiscordWsImplementation {
             ) {
                 "READY" -> ready(json)
                 "RESUMED" -> resumed()
+                "SESSIONS_REPLACE" -> listener?.onError("SESSIONS_REPLACE ${json.opt("d")}")
             }
         }
 

@@ -169,6 +169,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                 }
 
                 override fun onConnectionFailed() {
+                    App.logger.writeLine("RobloxDiscordRPC::onConnectionFailed", "Gateway connection failed")
                     discordReady = false
                 }
 
@@ -176,6 +177,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                     reason: String,
                     code: Int
                 ) {
+                    App.logger.writeLine("RobloxDiscordRPC::onClose", "Gateway closed: code=$code, reason=$reason")
                     discordReady = false
                 }
             }

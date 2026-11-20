@@ -307,10 +307,25 @@ object RootShell {
         }
     }
 
+    data class LogTarget(val readPath: String, val name: String)
+
+    @JvmStatic
+    fun activeLogTarget(packages: List<String>, dirs: List<String>): LogTarget? {
+        try {
+            val pids = packages.joinToString(" ") { esc(it) }
+            val cmd = "for p in \$(pidof $pids 2>/dev/null); do ls -l /proc/\$p/fd 2>/dev/null | sed -n 's#.* \\([0-9]*\\) -> \\(.*/appData/logs/[^ ]*\\.log\\).*#/proc/'\$p'/fd/\\1|\\2#p'; done | head -n 1"
+            val line = execAsRoot(cmd, 8_000L).stdout.trim()
+            if (line.contains('|')) return LogTarget(line.substringBefore('|'), line.substringAfter('|'))
+        } catch (e: Exception) {
+            App.logger.writeException("$TAG::activeLogTarget", e)
+        }
+        return latestLogPath(dirs)?.let { LogTarget(it, it) }
+    }
+
     @JvmStatic
     fun fileLength(path: String): Long {
         try {
-            var res = execAsRoot("stat -c %s ${esc(path)} 2>/dev/null", 8_000L)
+            var res = execAsRoot("stat -L -c %s ${esc(path)} 2>/dev/null", 8_000L)
             res.stdout.trim().toLongOrNull()?.let { return it }
 
             res = execAsRoot("wc -c < ${esc(path)} 2>/dev/null", 8_000L)

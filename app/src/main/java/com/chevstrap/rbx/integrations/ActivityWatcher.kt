@@ -4,6 +4,7 @@ import chevstrap.extensions.FileTool
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.CustomWatcher
 import com.chevstrap.rbx.WatcherService
+import com.chevstrap.rbx.appDirectories.CommonAppData
 import com.chevstrap.rbx.appDirectories.RobloxAccessMode
 import com.chevstrap.rbx.appDirectories.RobloxClientData
 import com.chevstrap.rbx.enums.ServerType
@@ -268,29 +269,35 @@ class ActivityWatcher {
         var lastSeenAlive = System.currentTimeMillis()
 
         try {
-            val initial = RootShell.latestLogPath(logDirs)
+            val packages = CommonAppData.KNOWN_ROBLOX_PACKAGES
+            val initial = RootShell.activeLogTarget(packages, logDirs)
             if (initial != null) {
-                currentRemoteLog = initial
-                offset = RootShell.fileLength(initial).coerceAtLeast(0L)
-                App.logger.writeLine(tag, "Starting from EOF: $initial ($offset bytes)")
+                currentRemoteLog = initial.name.substringAfterLast('/')
+                offset = RootShell.fileLength(initial.readPath).coerceAtLeast(0L)
+                App.logger.writeLine(tag, "Starting from EOF: ${initial.name} ($offset bytes)")
             } else {
                 App.logger.writeLine(tag, "No existing Roblox log found. Waiting for a new log...")
             }
 
             while (!isStopMonitoring) {
-                val remotePath = RootShell.latestLogPath(logDirs)
-                if (remotePath == null) {
+                val target = RootShell.activeLogTarget(packages, logDirs)
+                if (target == null) {
+                    if (isInExperience && System.currentTimeMillis() - lastSeenAlive >= PROCESS_GONE_TIMEOUT_MS) {
+                        endRobloxSession("Roblox log is no longer available")
+                    }
                     Thread.sleep(IDLE_POLL_MS)
                     continue
                 }
 
-                val packageName = Regex("""/(com\.roblox[^/]*)/""").find(remotePath)?.groupValues?.get(1)
-                if (currentRemoteLog != remotePath) {
-                    App.logger.writeLine(tag, "Detected new Roblox log: $remotePath")
+                val remotePath = target.readPath
+                val logName = target.name.substringAfterLast('/')
+                val packageName = Regex("""/(com\.roblox[^/]*)/""").find(target.name)?.groupValues?.get(1)
+                if (currentRemoteLog != logName) {
+                    App.logger.writeLine(tag, "Detected new Roblox log: ${target.name} (reading via $remotePath)")
                     if (currentRemoteLog != null && isInExperience) {
                         endRobloxSession("New Roblox log detected")
                     }
-                    currentRemoteLog = remotePath
+                    currentRemoteLog = logName
                     offset = 0L
                     leftover = ""
                 }
