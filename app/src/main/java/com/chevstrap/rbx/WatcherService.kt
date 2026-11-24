@@ -84,7 +84,7 @@ class WatcherService : Service() {
             }
 
             val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.chevstrap_icon)
+                .setSmallIcon(R.drawable.ic_stat_chevstrap)
                 .setContentTitle(getString(R.string.notification_watcher_title))
                 .setContentText(getString(R.string.notification_watcher_running))
                 .setOngoing(true)

@@ -37,7 +37,7 @@
 					android:textSize="12sp"
 					android:textColor="#FFFFFF"
 					android:inputType="textMultiLine"
-					android:textColorHint="#607D8B"
+					android:textColorHint="#7A6691"
 					android:focusable="true"
 					android:focusableInTouchMode="true"
 					android:cursorVisible="false"

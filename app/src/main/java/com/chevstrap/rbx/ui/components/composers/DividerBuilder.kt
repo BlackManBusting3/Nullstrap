@@ -29,7 +29,7 @@ object DividerBuilder {
             if (dark)
                 "#181818".toColorInt()
             else
-                "#E3E8EC".toColorInt()
+                "#E8DDF5".toColorInt()
         )
 
         return DividerResult(divider)

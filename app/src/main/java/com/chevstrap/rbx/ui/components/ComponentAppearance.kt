@@ -36,11 +36,11 @@ object ComponentAppearance {
             }
         } else {
             if (useTransparent) {
-                drawable.setColor("#66F0F3F5".toColorInt())
-                drawable.setStroke(2, "#19EAEDEF".toColorInt())
+                drawable.setColor("#66F5EBFF".toColorInt())
+                drawable.setStroke(2, "#19EFE0FA".toColorInt())
             } else {
-                drawable.setColor("#F0F3F5".toColorInt())
-                drawable.setStroke(2, "#EAEDEF".toColorInt())
+                drawable.setColor("#F5EBFF".toColorInt())
+                drawable.setStroke(2, "#EFE0FA".toColorInt())
             }
         }
 
@@ -61,7 +61,7 @@ object ComponentAppearance {
                 normal.setStroke(2, "#19202020".toColorInt())
             } else {
                 normal.setColor("#19FFFFFF".toColorInt())
-                normal.setStroke(2, "#66DFDFDF".toColorInt())
+                normal.setStroke(2, "#66E8DDF5".toColorInt())
             }
         } else {
             if (App.config.data.appThemeInApp == "dark") {

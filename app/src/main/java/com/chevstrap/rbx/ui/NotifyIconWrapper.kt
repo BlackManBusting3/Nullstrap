@@ -200,7 +200,7 @@ object NotifyIconWrapper {
         ).ifEmpty { "Set the visibility of your Discord Rich Presence." }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.chevstrap_icon)
+            .setSmallIcon(R.drawable.ic_stat_chevstrap)
             .setLargeIcon(bigIcon)
             .setContentTitle(titleText)
             .setContentText(descText)

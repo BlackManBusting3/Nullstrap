@@ -336,12 +336,12 @@ class LogExplorerFragment : DialogFragment() {
                 cornerRadius = 30f
 
                 setColor(
-                    "#38A181".toColorInt()
+                    "#9B4BE0".toColorInt()
                 )
 
                 setStroke(
                     1,
-                    "#38A181".toColorInt()
+                    "#9B4BE0".toColorInt()
                 )
             }
 
@@ -391,21 +391,21 @@ class LogExplorerFragment : DialogFragment() {
                 } else {
                     if (useTransparent) {
                         setColor(
-                            "#66F0F3F5".toColorInt()
+                            "#66F5EBFF".toColorInt()
                         )
 
                         setStroke(
                             2,
-                            "#19EAEDEF".toColorInt()
+                            "#19EFE0FA".toColorInt()
                         )
                     } else {
                         setColor(
-                            "#F0F3F5".toColorInt()
+                            "#F5EBFF".toColorInt()
                         )
 
                         setStroke(
                             2,
-                            "#EAEDEF".toColorInt()
+                            "#EFE0FA".toColorInt()
                         )
                     }
                 }

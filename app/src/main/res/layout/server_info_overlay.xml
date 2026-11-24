@@ -38,7 +38,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="#D2DDE3"
+            android:textColor="#DED0F0"
             android:textSize="13sp" />
 
     </LinearLayout>

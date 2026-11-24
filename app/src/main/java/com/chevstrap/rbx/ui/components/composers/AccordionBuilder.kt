@@ -139,9 +139,9 @@ object AccordionBuilder {
         } else {
             drawable.setColor(
                 if (useTransparent) {
-                    "#9969757E".toColorInt()
+                    "#997A6691".toColorInt()
                 } else {
-                    "#69757E".toColorInt()
+                    "#7A6691".toColorInt()
                 }
             )
         }

@@ -59,8 +59,8 @@ class LogViewerFragment : Fragment() {
             drawable.setStroke(2, "#070707".toColorInt())
             editText.setTextColor(0xFFFFFFFF.toInt())
         } else {
-            drawable.setColor("#F0F3F5".toColorInt())
-            drawable.setStroke(2, "#EAEDEF".toColorInt())
+            drawable.setColor("#F5EBFF".toColorInt())
+            drawable.setStroke(2, "#EFE0FA".toColorInt())
             editText.setTextColor(0xFF000000.toInt())
         }
 

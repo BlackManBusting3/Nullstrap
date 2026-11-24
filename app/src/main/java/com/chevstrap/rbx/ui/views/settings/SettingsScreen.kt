@@ -641,9 +641,9 @@ class SettingsScreen(
             } else {
 
                 if (useTransparent) {
-                    "#19E3E8EC".toColorInt()
+                    "#19E8DDF5".toColorInt()
                 } else {
-                    "#E3E8EC".toColorInt()
+                    "#E8DDF5".toColorInt()
                 }
             }
 
@@ -658,14 +658,14 @@ class SettingsScreen(
             if (isDark) {
                 "#060606".toColorInt()
             } else {
-                "#E3E8EC".toColorInt()
+                "#E8DDF5".toColorInt()
             }
 
         val menuDividerColor =
             if (isDark) {
                 "#323232".toColorInt()
             } else {
-                "#BCC9D3".toColorInt()
+                "#C9B3DE".toColorInt()
             }
 
         val oldDrawable =
@@ -692,7 +692,7 @@ class SettingsScreen(
 
         val startMenuDivider =
             if (isDark) {
-                "#BCC9D3".toColorInt()
+                "#C9B3DE".toColorInt()
             } else {
                 "#323232".toColorInt()
             }
@@ -724,7 +724,7 @@ class SettingsScreen(
                         ArgbEvaluator().evaluate(
                             fraction,
                             if (isDark) {
-                                "#E3E8EC"
+                                "#E8DDF5"
                                     .toColorInt()
                             } else {
                                 "#080808"
@@ -744,7 +744,7 @@ class SettingsScreen(
                         ArgbEvaluator().evaluate(
                             fraction,
                             if (isDark) {
-                                "#E3E8EC"
+                                "#E8DDF5"
                                     .toColorInt()
                             } else {
                                 "#060606"
@@ -924,8 +924,8 @@ class SettingsScreen(
             GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    "#37997D".toColorInt(),
-                    "#2B6F5A".toColorInt()
+                    "#8A3FD1".toColorInt(),
+                    "#6A1FB0".toColorInt()
                 )
             ).apply {
 
@@ -1008,7 +1008,7 @@ class SettingsScreen(
                 App.config.data.appThemeInApp ==
                 "light"
             ) {
-                "#BCC9D3".toColorInt()
+                "#C9B3DE".toColorInt()
             } else {
                 "#323232".toColorInt()
             }

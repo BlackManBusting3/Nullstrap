@@ -57,7 +57,7 @@
 			android:id="@+id/spinnercustom"
 			android:layout_width="180dp"
 			android:layout_height="35dp"
-			android:background="#263238"
+			android:background="#2A2138"
 			android:padding="5dp"
 			android:gravity="end"
 			android:dropDownVerticalOffset="35dp"
