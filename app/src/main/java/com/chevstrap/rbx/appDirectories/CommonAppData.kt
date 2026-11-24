@@ -96,14 +96,6 @@ abstract class CommonAppData {
                 App.logger.writeLine("CommonAppData::isRootAccessAvailable", "disabled by config")
                 return false
             }
-            val visiblePackage = rootVisibleRobloxPackage()
-            if (visiblePackage != null) {
-                App.logger.writeLine(
-                    "CommonAppData::isRootAccessAvailable",
-                    "ROOT via installed package $visiblePackage"
-                )
-                return true
-            }
             val path = getRobloxDirectory(false) ?: run {
                 App.logger.writeLine("CommonAppData::isRootAccessAvailable", "null path")
                 return false
@@ -119,29 +111,20 @@ abstract class CommonAppData {
     }
 
     fun getAccessMode(): RobloxAccessMode {
+        var rootCandidate: String? = null
         for (pkg in KNOWN_ROBLOX_PACKAGES) {
             val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
             if (isDirectDirReadable(dir)) {
                 App.logger.writeLine("CommonAppData::getAccessMode", "DIRECT via $pkg ($dir)")
                 return RobloxAccessMode.DIRECT
             }
-        }
-
-        val rootVisiblePackage = rootVisibleRobloxPackage()
-        if (rootVisiblePackage != null) {
-            App.logger.writeLine(
-                "CommonAppData::getAccessMode",
-                "ROOT via installed package $rootVisiblePackage"
-            )
-            return RobloxAccessMode.ROOT
-        }
-
-        for (pkg in KNOWN_ROBLOX_PACKAGES) {
-            val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
-            if (isRootDirReadable(dir)) {
-                App.logger.writeLine("CommonAppData::getAccessMode", "ROOT via $pkg ($dir)")
-                return RobloxAccessMode.ROOT
+            if (rootCandidate == null && isRootDirReadable(dir)) {
+                rootCandidate = pkg
             }
+        }
+        if (rootCandidate != null) {
+            App.logger.writeLine("CommonAppData::getAccessMode", "ROOT via $rootCandidate")
+            return RobloxAccessMode.ROOT
         }
 
         if (isDirectAccessAvailable()) return RobloxAccessMode.DIRECT
@@ -173,7 +156,6 @@ abstract class CommonAppData {
             val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
             if (isDirectDirReadable(dir)) return pkg
         }
-        rootVisibleRobloxPackage()?.let { return it }
         for (pkg in KNOWN_ROBLOX_PACKAGES) {
             val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
             if (isRootDirReadable(dir)) return pkg
@@ -228,32 +210,6 @@ abstract class CommonAppData {
             RootShell.isRootGranted() && RootShell.exists(dataDir)
         } catch (_: Exception) {
             false
-        }
-    }
-
-    private fun rootVisibleRobloxPackage(): String? {
-        return try {
-            if (!isRootAccessEnabledByConfig()) return null
-            if (!RootShell.isRootGranted()) return null
-
-            val installed = RootShell.installedRobloxPackages()
-            if (installed.isEmpty()) return null
-
-            val preferred = try {
-                executablePackage
-            } catch (_: Exception) {
-                null
-            }
-
-            val ordered = listOfNotNull(preferred) +
-                KNOWN_ROBLOX_PACKAGES.filter { it != preferred }
-
-            ordered.firstOrNull { pkg ->
-                installed.any { it.equals(pkg, ignoreCase = true) }
-            }
-        } catch (e: Exception) {
-            App.logger.writeException("CommonAppData::rootVisibleRobloxPackage", e)
-            null
         }
     }
 
