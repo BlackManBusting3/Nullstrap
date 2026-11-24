@@ -22,6 +22,12 @@ android {
         versionName = "2.0-custom"
     }
 
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     //buildFeatures {
     //    buildConfig = true
     //}
