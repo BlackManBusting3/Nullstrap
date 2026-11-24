@@ -34,41 +34,7 @@ jobs:
       - name: Make Gradle executable
         run: chmod +x ./gradlew
 
-      - name: Prepare signing key
-        shell: bash
-        env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          ALIAS: ${{ secrets.ALIAS }}
-          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          set -e
-
-          if [ -z "$SIGNING_KEY" ] ||
-            [ -z "$ALIAS" ] ||
-            [ -z "$KEY_STORE_PASSWORD" ] ||
-            [ -z "$KEY_PASSWORD" ]; then
-            echo "::warning::Signing secrets are not configured. The Debug APK will use the default debug key and cannot update an app signed with a different key."
-            exit 0
-          fi
-
-          KEYSTORE="$RUNNER_TEMP/key-chevstrap.jks"
-
-          printf '%s' "$SIGNING_KEY" | base64 --decode > "$KEYSTORE"
-
-          if [ ! -s "$KEYSTORE" ]; then
-            echo "Failed to create keystore."
-            exit 1
-          fi
-
-          echo "KEYSTORE=$KEYSTORE" >> "$GITHUB_ENV"
-
       - name: Build Debug APK
-        shell: bash
-        env:
-          ALIAS: ${{ secrets.ALIAS }}
-          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:assembleDebug --stacktrace
 
       - name: Upload Debug APK
