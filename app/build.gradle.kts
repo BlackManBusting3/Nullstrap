@@ -18,14 +18,8 @@ android {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 2
+        versionCode = 1
         versionName = "2.0-custom"
-    }
-
-    buildTypes {
-        getByName("release") {
-            signingConfig = signingConfigs.getByName("debug")
-        }
     }
 
     //buildFeatures {
