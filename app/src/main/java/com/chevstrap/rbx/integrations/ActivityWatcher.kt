@@ -110,6 +110,7 @@ class ActivityWatcher {
 
         var randomAccessFile: RandomAccessFile? = null
         var currentLogPath: String? = null
+        val logOffsets = mutableMapOf<String, Long>()
 
         try {
             App.isLastLogFoundOrMaybeNot = true
@@ -119,6 +120,7 @@ class ActivityWatcher {
                 currentLogPath = latestLog.absolutePath
                 randomAccessFile = RandomAccessFile(latestLog, "r")
                 randomAccessFile.seek(randomAccessFile.length())
+                logOffsets[currentLogPath!!] = randomAccessFile.filePointer
 
                 App.logger.writeLine(
                     tag,
@@ -142,11 +144,20 @@ class ActivityWatcher {
                 if (currentLogPath != latestLog.absolutePath) {
                     App.logger.writeLine(
                         tag,
-                        "Detected new Roblox log: ${latestLog.name}"
+                        "Detected Roblox log change: ${latestLog.name}"
                     )
 
                     if (currentLogPath != null && isInExperience) {
-                        endRobloxSession("New Roblox log detected")
+                        App.logger.writeLine(
+                            tag,
+                            "Keeping current session active across Roblox log change"
+                        )
+                    }
+
+                    currentLogPath?.let { path ->
+                        randomAccessFile?.let { file ->
+                            logOffsets[path] = file.filePointer
+                        }
                     }
 
                     try {
@@ -156,7 +167,10 @@ class ActivityWatcher {
 
                     try {
                         val newLogFile = RandomAccessFile(latestLog, "r")
-                        newLogFile.seek(0)
+                        val savedOffset = logOffsets[latestLog.absolutePath] ?: 0L
+                        newLogFile.seek(
+                            savedOffset.coerceAtMost(newLogFile.length())
+                        )
 
                         randomAccessFile = newLogFile
                         currentLogPath = latestLog.absolutePath
@@ -201,6 +215,7 @@ class ActivityWatcher {
                         "Log file was truncated. Resetting reader."
                     )
                     randomAccessFile.seek(0)
+                    currentLogPath?.let { logOffsets[it] = 0L }
                 }
 
                 var hasReadData = false
@@ -219,6 +234,10 @@ class ActivityWatcher {
                     }
 
                     handleLogEntry(decodedLine)
+                }
+
+                currentLogPath?.let { path ->
+                    logOffsets[path] = randomAccessFile.filePointer
                 }
 
                 if (!hasReadData) {
@@ -265,6 +284,7 @@ class ActivityWatcher {
         App.isLastLogFoundOrMaybeNot = true
 
         var currentRemoteLog: String? = null
+        val logOffsets = mutableMapOf<String, Long>()
         var offset = 0L
         var leftover = ""
         var lastProcessCheck = 0L
@@ -276,6 +296,7 @@ class ActivityWatcher {
             if (initial != null) {
                 currentRemoteLog = initial.name.substringAfterLast('/')
                 offset = RootShell.fileLength(initial.readPath).coerceAtLeast(0L)
+                logOffsets[currentRemoteLog!!] = offset
                 App.logger.writeLine(tag, "Starting from EOF: ${initial.name} ($offset bytes)")
             } else {
                 App.logger.writeLine(tag, "No existing Roblox log found. Waiting for a new log...")
@@ -295,12 +316,23 @@ class ActivityWatcher {
                 val logName = target.name.substringAfterLast('/')
                 val packageName = Regex("""/(com\.roblox[^/]*)/""").find(target.name)?.groupValues?.get(1)
                 if (currentRemoteLog != logName) {
-                    App.logger.writeLine(tag, "Detected new Roblox log: ${target.name} (reading via $remotePath)")
+                    App.logger.writeLine(tag, "Detected Roblox log change: ${target.name} (reading via $remotePath)")
                     if (currentRemoteLog != null && isInExperience) {
-                        endRobloxSession("New Roblox log detected")
+                        App.logger.writeLine(
+                            tag,
+                            "Keeping current session active across Roblox log change"
+                        )
                     }
+
+                    currentRemoteLog?.let { logOffsets[it] = offset }
+
                     currentRemoteLog = logName
-                    offset = 0L
+                    offset = logOffsets[logName] ?: 0L
+                    val remoteLength = RootShell.fileLength(remotePath).coerceAtLeast(0L)
+                    if (offset > remoteLength) {
+                        offset = remoteLength
+                    }
+                    logOffsets[logName] = offset
                     leftover = ""
                 }
 
@@ -330,6 +362,7 @@ class ActivityWatcher {
                             len < offset -> {
                                 App.logger.writeLine(tag, "Log file was truncated. Resetting reader.")
                                 offset = 0L
+                                logOffsets[logName] = 0L
                                 leftover = ""
                                 continue
                             }
@@ -341,6 +374,7 @@ class ActivityWatcher {
 
                 lastSeenAlive = System.currentTimeMillis()
                 offset += chunk.size
+                logOffsets[logName] = offset
 
                 val text = leftover + String(chunk, Charsets.UTF_8)
                 val lines = text.split('\n')
@@ -455,17 +489,26 @@ class ActivityWatcher {
             return
         }
 
+        activityData.machineAddress = normalizedAddress
+
         if (!App.config.data.serverLocationIndicatorEnabled) {
             return
         }
 
-        val key = "${activityData.placeId}:$normalizedAddress"
+        if (!activityData.isMachineAddressValid) {
+            App.logger.writeLine(
+                "ActivityWatcher::notifyServerConnection",
+                "Skipping server info overlay for internal address: $normalizedAddress"
+            )
+            return
+        }
+
+        val key = "${activityData.placeId}:${activityData.jobId ?: normalizedAddress}"
         if (key == lastServerOverlayKey) {
             return
         }
 
         lastServerOverlayKey = key
-        activityData.machineAddress = normalizedAddress
 
         NotifyIconWrapper.showConnectionNotification(
             context,
@@ -809,7 +852,6 @@ class ActivityWatcher {
         data = ActivityData("")
 
         App.appContext?.let {
-            NotifyIconWrapper.hideConnectionNotification(it)
             NotifyIconWrapper.hideDiscordRpcVisibilityNotification(it)
         }
 

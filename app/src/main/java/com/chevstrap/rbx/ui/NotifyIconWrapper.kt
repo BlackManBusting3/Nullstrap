@@ -14,10 +14,12 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.models.entities.ActivityData
+import java.util.concurrent.atomic.AtomicInteger
 
 object NotifyIconWrapper {
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val connectionOverlayGeneration = AtomicInteger()
 
     private const val DISCORD_RPC_VISIBILITY_NOTIFICATION_ID = 1002
 
@@ -45,6 +47,7 @@ object NotifyIconWrapper {
         universeStr: String
     ) {
         val logger = App.logger
+        val generation = connectionOverlayGeneration.incrementAndGet()
 
         logger.writeLine(
             "NotifyIconWrapper::showConnectionNotification",
@@ -82,6 +85,14 @@ object NotifyIconWrapper {
         data.queryServerLocation(object : ActivityData.LocationCallback {
 
             override fun onLocationResolved(location: String?) {
+                if (generation != connectionOverlayGeneration.get()) {
+                    logger.writeLine(
+                        "NotifyIconWrapper::showConnectionNotification",
+                        "Ignoring stale server location response."
+                    )
+                    return
+                }
+
                 logger.writeLine(
                     "NotifyIconWrapper::showConnectionNotification",
                     data.gameHistoryDescription
@@ -102,6 +113,14 @@ object NotifyIconWrapper {
                 }
 
                 runOnUiThread {
+                    if (generation != connectionOverlayGeneration.get()) {
+                        logger.writeLine(
+                            "NotifyIconWrapper::showConnectionNotification",
+                            "Discarding stale connection overlay."
+                        )
+                        return@runOnUiThread
+                    }
+
                     ServerInfoOverlay.show(
                         context,
                         titleText,
@@ -116,12 +135,28 @@ object NotifyIconWrapper {
             }
 
             override fun onFailure() {
+                if (generation != connectionOverlayGeneration.get()) {
+                    logger.writeLine(
+                        "NotifyIconWrapper::showConnectionNotification",
+                        "Ignoring stale server location failure."
+                    )
+                    return
+                }
+
                 logger.writeLine(
                     "NotifyIconWrapper::showConnectionNotification",
                     "Server location query failed."
                 )
 
                 runOnUiThread {
+                    if (generation != connectionOverlayGeneration.get()) {
+                        logger.writeLine(
+                            "NotifyIconWrapper::showConnectionNotification",
+                            "Discarding stale failure overlay."
+                        )
+                        return@runOnUiThread
+                    }
+
                     ServerInfoOverlay.show(
                         context,
                         titleText,
@@ -139,6 +174,7 @@ object NotifyIconWrapper {
 
     @JvmStatic
     fun hideConnectionNotification(context: Context) {
+        connectionOverlayGeneration.incrementAndGet()
         ServerInfoOverlay.dismiss()
 
         App.logger.writeLine(

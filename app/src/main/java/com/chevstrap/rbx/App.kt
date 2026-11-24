@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.fragment.app.FragmentActivity
+import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.models.persistable.ConfigData
 import com.chevstrap.rbx.utility.HTTPFetcher
 import android.net.ConnectivityManager
@@ -18,6 +19,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         appContext = applicationContext
+        PrefsManager.initialize(applicationContext)
         confManager = ConfigManager.instance
 
         onStartup()
