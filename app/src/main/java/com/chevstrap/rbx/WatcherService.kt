@@ -13,6 +13,7 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.chevstrap.rbx.integrations.FpsMonitor
 
 class WatcherService : Service() {
 
@@ -33,10 +34,12 @@ class WatcherService : Service() {
     override fun onCreate() {
         super.onCreate()
         startFg()
+        FpsMonitor.start()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startFg()
+        FpsMonitor.start()
         handler.removeCallbacks(watchdog)
         handler.postDelayed(watchdog, if (intent == null) 0L else WATCHDOG_INTERVAL_MS)
         return START_STICKY
@@ -44,6 +47,7 @@ class WatcherService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(watchdog)
+        FpsMonitor.stop()
         fgStarted = false
         runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
         super.onDestroy()
@@ -53,6 +57,7 @@ class WatcherService : Service() {
         try {
             if (!CustomWatcher.isWatchingEnabled()) {
                 App.logger.writeLine(TAG, "Watching is disabled in settings, stopping service")
+                FpsMonitor.stop()
                 stopSelf()
                 return
             }

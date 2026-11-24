@@ -6,7 +6,9 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.ConfigManager
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
+import com.chevstrap.rbx.WatcherService
 import com.chevstrap.rbx.enums.DiscordStatusType
+import com.chevstrap.rbx.enums.OverlayPosition
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.ui.views.customDialogs.ServerHistoryFragment
@@ -38,6 +40,56 @@ class IntegrationsViewModel {
             }
 
             App.config.data.serverLocationIndicatorEnabled = value
+        }
+
+    var fpsOverlayEnabled: Boolean
+        get() {
+            if (!overlayPermissionGranted) {
+                return false
+            }
+
+            return App.config.data.fpsOverlayEnabled
+        }
+        set(value) {
+            if (!overlayPermissionGranted) {
+                requestOverlayPermission()
+
+                Frontend.showMessageBox(
+                    App.savedFragmentActivity,
+                    ResourceManagerEx.getStringOrEmpty(
+                        App.appContext,
+                        R.string.dialog_feature_requires_overlay_permission
+                    )
+                )
+            }
+
+            App.config.data.fpsOverlayEnabled = value
+
+            if (value) {
+                WatcherService.start(App.appContext)
+            }
+        }
+
+    var fpsOverlayPosition: String
+        get() {
+            val value = App.config.data.fpsOverlayPosition
+
+            for ((position, valueName) in ConfigManager.OverlayPositions) {
+                if (valueName == value) {
+                    return position.name
+                }
+            }
+
+            return OverlayPosition.BottomRight.name
+        }
+        set(positionName) {
+            try {
+                val position = OverlayPosition.valueOf(positionName)
+                App.config.data.fpsOverlayPosition =
+                    ConfigManager.OverlayPositions[position] ?: "bottom_right"
+            } catch (_: IllegalArgumentException) {
+                App.config.data.fpsOverlayPosition = "bottom_right"
+            }
         }
 
     var showGameActivity: Boolean

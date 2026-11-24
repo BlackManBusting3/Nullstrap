@@ -18,8 +18,21 @@ android {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 1
+        versionCode = 2
         versionName = "2.0-custom"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            val keystorePath = System.getenv("KEYSTORE")
+
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEY_STORE_PASSWORD")
+                keyAlias = System.getenv("ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     //buildFeatures {

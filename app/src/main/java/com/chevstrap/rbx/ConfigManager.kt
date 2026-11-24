@@ -2,6 +2,7 @@ package com.chevstrap.rbx
 
 import com.chevstrap.rbx.enums.DiscordStatusType
 import com.chevstrap.rbx.enums.LaunchMode
+import com.chevstrap.rbx.enums.OverlayPosition
 import com.chevstrap.rbx.enums.ThemeRecreated
 import com.chevstrap.rbx.models.persistable.ConfigData
 import kotlinx.serialization.KSerializer
@@ -144,6 +145,14 @@ class ConfigManager private constructor() : JsonManager<ConfigData>() {
             DiscordStatusType.Online to "online",
             DiscordStatusType.DoNotDisturb to "dnd",
             DiscordStatusType.Idle to "idle"
+        )
+
+        @JvmField
+        val OverlayPositions: Map<OverlayPosition, String> = mapOf(
+            OverlayPosition.TopLeft to "top_left",
+            OverlayPosition.TopRight to "top_right",
+            OverlayPosition.BottomLeft to "bottom_left",
+            OverlayPosition.BottomRight to "bottom_right"
         )
 
         @JvmField

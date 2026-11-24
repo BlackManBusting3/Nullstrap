@@ -45,6 +45,8 @@ class ActivityWatcher {
     @JvmField
     var data: ActivityData? = null
 
+    private var lastServerOverlayKey: String? = null
+
     companion object {
         private const val PROCESS_CHECK_INTERVAL_MS = 3_000L
         private const val PROCESS_GONE_TIMEOUT_MS = 15_000L
@@ -427,6 +429,7 @@ class ActivityWatcher {
 
         isInExperience = false
         data = ActivityData("")
+        lastServerOverlayKey = null
 
         App.appContext?.let {
             NotifyIconWrapper.hideConnectionNotification(it)
@@ -439,6 +442,37 @@ class ActivityWatcher {
         if (isEnableRPC) {
             discordRPC?.setCurrentGame()
         }
+    }
+
+    private fun notifyServerConnection(
+        activityData: ActivityData,
+        address: String
+    ) {
+        val context = App.appContext ?: return
+        val normalizedAddress = address.trim().substringBefore("|").trim()
+
+        if (normalizedAddress.isEmpty()) {
+            return
+        }
+
+        if (!App.config.data.serverLocationIndicatorEnabled) {
+            return
+        }
+
+        val key = "${activityData.placeId}:$normalizedAddress"
+        if (key == lastServerOverlayKey) {
+            return
+        }
+
+        lastServerOverlayKey = key
+        activityData.machineAddress = normalizedAddress
+
+        NotifyIconWrapper.showConnectionNotification(
+            context,
+            activityData,
+            normalizedAddress,
+            activityData.universeId.toString()
+        )
     }
 
     private fun addToHistory(activityData: ActivityData) {
@@ -554,6 +588,10 @@ class ActivityWatcher {
                             activityData.jobId = jobId
 
                             updateServerType(activityData)
+
+                            if (serverIP.isNotBlank()) {
+                                notifyServerConnection(activityData, serverIP)
+                            }
                         } else {
                             App.logger.writeLine(
                                 tag,
@@ -604,31 +642,22 @@ class ActivityWatcher {
                             if (activityData.universeId.toULong() == 0UL) {
                                 App.logger.writeLine(
                                     tag,
-                                    "Failed to parse connection string: $line"
+                                    "Connection accepted before universe ID was parsed"
                                 )
                                 App.logger.writeLine(
                                     tag,
                                     "Machine address: ${activityData.machineAddress}"
                                 )
-                                App.logger.writeLine(
-                                    tag,
-                                    "Universe ID: ${activityData.universeId}"
-                                )
-                            } else {
-                                App.appContext?.let {
-                                    NotifyIconWrapper.showConnectionNotification(
-                                        it,
-                                        activityData,
-                                        location,
-                                        activityData.universeId.toString()
-                                    )
+                            }
 
-                                    if (isEnableRPC) {
-                                        NotifyIconWrapper.showDiscordRpcVisibilityNotification(
-                                            it,
-                                            discordRPC?.isVisibleState() == true
-                                        )
-                                    }
+                            notifyServerConnection(activityData, location)
+
+                            if (isEnableRPC) {
+                                App.appContext?.let {
+                                    NotifyIconWrapper.showDiscordRpcVisibilityNotification(
+                                        it,
+                                        discordRPC?.isVisibleState() == true
+                                    )
                                 }
                             }
                         } else {

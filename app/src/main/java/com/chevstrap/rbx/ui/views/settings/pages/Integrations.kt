@@ -6,6 +6,7 @@ import com.chevstrap.rbx.App
 import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.enums.DiscordStatusType
+import com.chevstrap.rbx.enums.OverlayPosition
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
@@ -78,6 +79,60 @@ object Integrations {
             ),
             parentLayout,
             MethodAction { viewModel.serverHistoryDialog() },
+        )
+
+        fragment.addSection(
+            parentLayout,
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_integrations_section_overlays
+            )
+        )
+
+        fragment.addToggle(
+            "fps_overlay_enabled",
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_integrations_fps_overlay_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_integrations_fps_overlay_description
+            ),
+            parentLayout,
+            MethodPair(
+                viewModel,
+                IntegrationsViewModel::fpsOverlayEnabled
+            ),
+            null
+        )
+
+        val overlayPositionArray = JSONArray()
+        for (position in OverlayPosition.entries) {
+            overlayPositionArray.put(
+                JSONObject()
+                    .put("label", position.displayName)
+                    .put("value", position.name)
+            )
+        }
+
+        fragment.addDropdown(
+            "fps_overlay_position",
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_integrations_fps_overlay_position_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_integrations_fps_overlay_position_description
+            ),
+            parentLayout,
+            overlayPositionArray,
+            MethodPair(
+                viewModel,
+                IntegrationsViewModel::fpsOverlayPosition
+            ),
+            null
         )
 
         fragment.addSection(

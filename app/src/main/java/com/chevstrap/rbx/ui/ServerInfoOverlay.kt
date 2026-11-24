@@ -18,7 +18,7 @@ import com.chevstrap.rbx.R
 
 object ServerInfoOverlay {
 
-    private const val DISPLAY_DURATION_MS = 3000L
+    private const val DISPLAY_DURATION_MS = 10_000L
     private const val ANIMATION_DURATION_MS = 250L
     private const val HORIZONTAL_MARGIN_DP = 20
     private const val OVERLAY_WIDTH_DP = 320
