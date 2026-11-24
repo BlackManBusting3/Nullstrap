@@ -14,9 +14,9 @@ object FpsMonitor {
     private const val TAG = "FpsMonitor"
     private const val INTERVAL_MS = 1_000L
     private const val MAX_SAMPLES = 61
+    private const val MAX_LAYERS = 12
     private const val LAST_FPS_TTL_MS = 5_000L
-
-    private data class FrameCount(val count: Long, val at: Long)
+    private const val NANOS_PER_SECOND = 1_000_000_000.0
 
     private val lock = Any()
 
@@ -25,8 +25,8 @@ object FpsMonitor {
     private var running = false
     private var lastFps: String? = null
     private var lastFpsAt = 0L
-    private var lastFrameCount: FrameCount? = null
-    private var lastFrameCountPackage: String? = null
+    private var cachedLayer: String? = null
+    private var cachedLayerPackage: String? = null
 
     private val sampleRunnable = object : Runnable {
         override fun run() {
@@ -75,8 +75,8 @@ object FpsMonitor {
             handlerThread = null
             lastFps = null
             lastFpsAt = 0L
-            lastFrameCount = null
-            lastFrameCountPackage = null
+            cachedLayer = null
+            cachedLayerPackage = null
         }
 
         FpsOverlay.dismiss()
@@ -144,80 +144,90 @@ object FpsMonitor {
     }
 
     private fun readFps(packageName: String): String? {
-        if (lastFrameCountPackage != packageName) {
-            lastFrameCount = null
-            lastFrameCountPackage = packageName
+        if (cachedLayerPackage != packageName) {
+            cachedLayer = null
+            cachedLayerPackage = packageName
         }
 
-        val gfxInfo = RootShell.execAsRoot(
-            "dumpsys gfxinfo ${RootShell.esc(packageName)}",
-            4_000L
-        )
-
-        val counterFps = parseTotalFrames(gfxInfo.stdout)
-        if (counterFps != null) {
-            return counterFps
-        }
-
-        val frameStats = RootShell.execAsRoot(
-            "dumpsys gfxinfo ${RootShell.esc(packageName)} framestats",
-            5_000L
-        )
-
-        val statsFps = parseFrameStats(frameStats.stdout)
-        if (statsFps != null) {
-            return statsFps
-        }
-
-        val layers = RootShell.execAsRoot(
+        val layerList = RootShell.execAsRoot(
             "dumpsys SurfaceFlinger --list",
             4_000L
         )
 
-        if (layers.exitCode == 0) {
-            val allLayers = layers.stdout.lineSequence()
-                .map { it.trim() }
-                .filter { isUsefulLayer(it) }
-                .toList()
+        if (layerList.exitCode != 0) {
+            return null
+        }
 
-            val robloxLayers = allLayers.filter {
-                it.contains(packageName, ignoreCase = true) ||
-                        it.contains("roblox", ignoreCase = true)
-            }.distinct().sortedByDescending { layerPriority(it) }
+        val layers = parseLayerNames(layerList.stdout)
+        if (layers.isEmpty()) {
+            return null
+        }
 
-            val otherLayers = allLayers.filter {
-                !it.contains(packageName, ignoreCase = true) &&
-                        !it.contains("roblox", ignoreCase = true)
-            }.distinct().sortedByDescending { layerPriority(it) }
+        val prioritized = layers.sortedByDescending { layerPriority(it, packageName) }
+        val targets = prioritized.filter { isTargetLayer(it, packageName) }
+        val candidates = (targets + prioritized.filter { !isTargetLayer(it, packageName) })
+            .distinct()
 
-            val prioritized = (robloxLayers + otherLayers).take(20)
+        val ordered = mutableListOf<String>()
+        cachedLayer?.takeIf { it in candidates }?.let { ordered.add(it) }
+        candidates.filter { it !in ordered }.forEach { ordered.add(it) }
 
-            for (layer in prioritized + packageName) {
-                val latency = RootShell.execAsRoot(
-                    "dumpsys SurfaceFlinger --latency ${RootShell.esc(layer)}",
-                    2_500L
+        for (layer in ordered.take(MAX_LAYERS)) {
+            if (cachedLayer != layer) {
+                RootShell.execAsRoot(
+                    "dumpsys SurfaceFlinger --latency-clear ${RootShell.esc(layer)}",
+                    2_000L
                 )
+                cachedLayer = layer
+            }
 
-                val fps = parseLatency(latency.stdout)
-                if (fps != null) {
-                    return fps
-                }
+            val latency = RootShell.execAsRoot(
+                "dumpsys SurfaceFlinger --latency ${RootShell.esc(layer)}",
+                2_500L
+            )
+
+            val fps = parseLatency(latency.stdout)
+            if (fps != null) {
+                return fps
             }
         }
 
-        val gpuStats = RootShell.execAsRoot(
-            "dumpsys gpu",
-            3_000L
-        )
+        return null
+    }
 
-        return parseGpuFps(gpuStats.stdout)
+    private fun parseLayerNames(output: String): List<String> {
+        return output.lineSequence()
+            .map { normalizeLayerName(it) }
+            .filter { it.isNotEmpty() && isUsefulLayer(it) }
+            .distinct()
+            .toList()
+    }
+
+    private fun normalizeLayerName(raw: String): String {
+        var name = raw.trim()
+
+        for (wrapper in listOf("RequestedLayerState{", "LayerState{", "Layer{")) {
+            val index = name.indexOf(wrapper)
+            if (index >= 0) {
+                name = name.substring(index + wrapper.length)
+                break
+            }
+        }
+
+        val parentIndex = name.indexOf(" parentId=")
+        if (parentIndex >= 0) {
+            name = name.substring(0, parentIndex)
+        }
+
+        val closeIndex = name.indexOf('}')
+        if (closeIndex >= 0) {
+            name = name.substring(0, closeIndex)
+        }
+
+        return name.trim()
     }
 
     private fun isUsefulLayer(name: String): Boolean {
-        if (name.isEmpty()) {
-            return false
-        }
-
         val lower = name.lowercase()
         val ignored = listOf(
             "statusbar",
@@ -229,133 +239,77 @@ object FpsMonitor {
             "surfaceflinger",
             "keyguard",
             "sysui",
-            "display"
+            "display",
+            "parentid=",
+            "requestedlayerstate"
         )
 
         return ignored.none { lower.contains(it) }
     }
 
-    private fun layerPriority(name: String): Int {
+    private fun isTargetLayer(name: String, packageName: String): Boolean {
+        return name.contains(packageName, ignoreCase = true) ||
+                name.contains("roblox", ignoreCase = true)
+    }
+
+    private fun layerPriority(name: String, packageName: String): Int {
         val lower = name.lowercase()
 
-        return when {
-            lower.contains("surfaceview") -> 5
-            lower.contains("activity") -> 4
-            lower.contains("game") -> 3
-            lower.contains("com.") || lower.contains("org.") -> 2
-            else -> 1
+        var score = 0
+        if (lower.contains(packageName.lowercase())) {
+            score += 8
         }
-    }
-
-    private fun parseTotalFrames(output: String): String? {
-        val match = Regex("""Total frames rendered:\s*(\d+)""").find(output)
-            ?: return null
-
-        val count = match.groupValues[1].toLongOrNull() ?: return null
-        val now = System.currentTimeMillis()
-        val previous = lastFrameCount
-        lastFrameCount = FrameCount(count, now)
-
-        if (previous == null || count < previous.count) {
-            return null
+        if (lower.contains("roblox")) {
+            score += 6
         }
-
-        val elapsed = now - previous.at
-        if (elapsed < 500L || elapsed > 5_000L) {
-            return null
+        if (lower.contains("surfaceview")) {
+            score += 5
+        }
+        if (lower.contains("game")) {
+            score += 4
+        }
+        if (lower.contains("activity")) {
+            score += 3
+        }
+        if (lower.contains("blast")) {
+            score += 1
+        }
+        if (name.contains('#')) {
+            score += 1
         }
 
-        val fps = ((count - previous.count) * 1_000.0 / elapsed).roundToInt()
-        return if (fps in 1..240) fps.toString() else null
-    }
-
-    private fun parseFrameStats(output: String): String? {
-        val timestamps = mutableListOf<Long>()
-        var inProfileData = false
-
-        for (line in output.lineSequence()) {
-            val trimmed = line.trim()
-
-            if (trimmed == "---PROFILEDATA---") {
-                inProfileData = true
-                continue
-            }
-
-            if (!inProfileData || trimmed.isEmpty()) {
-                continue
-            }
-
-            if (trimmed.startsWith("---")) {
-                inProfileData = false
-                continue
-            }
-
-            val columns = trimmed.split(",")
-            if (columns.size < 4) {
-                inProfileData = false
-                continue
-            }
-
-            val timestamp = columns.last().trim().toLongOrNull()
-            if (timestamp != null && timestamp > 0L) {
-                timestamps.add(timestamp)
-            } else {
-                inProfileData = false
-            }
-        }
-
-        return fpsFromTimestamps(timestamps, 1_000_000_000.0)
+        return score
     }
 
     private fun parseLatency(output: String): String? {
-        val lines = output.lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .toList()
-
-        val header = lines.firstOrNull()?.toLongOrNull()?.takeIf { it > 0L }
         val timestamps = mutableListOf<Long>()
 
-        for (line in lines) {
-            val columns = line.split(Regex("\\s+"))
+        for (line in output.lineSequence()) {
+            val columns = line.trim()
+                .split(Regex("\\s+"))
+                .mapNotNull { it.toLongOrNull() }
+
             if (columns.size < 2) {
                 continue
             }
 
-            val timestamp =
-                columns.getOrNull(1)?.toLongOrNull()?.takeIf { it > 0L }
-                    ?: columns.getOrNull(2)?.toLongOrNull()?.takeIf { it > 0L }
-                    ?: columns.getOrNull(0)?.toLongOrNull()?.takeIf { it > 0L }
-                    ?: continue
+            val timestamp = listOfNotNull(
+                columns.getOrNull(1),
+                columns.getOrNull(2),
+                columns.getOrNull(0)
+            ).firstOrNull { isValidTimestamp(it) } ?: continue
 
             timestamps.add(timestamp)
         }
 
-        return fpsFromTimestamps(timestamps, latencyScale(header))
+        return fpsFromTimestamps(timestamps)
     }
 
-    private fun latencyScale(header: Long?): Double? {
-        return when {
-            header == null -> null
-            header < 100_000L -> 1_000_000.0
-            header < 10_000_000L -> 1_000.0
-            else -> 1_000_000_000.0
-        }
+    private fun isValidTimestamp(value: Long): Boolean {
+        return value > 0L && value < 9_000_000_000_000_000_000L
     }
 
-    private fun parseGpuFps(output: String): String? {
-        val match = Regex("""(?i)\bfps\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?)""")
-            .find(output)
-            ?: return null
-
-        val fps = match.groupValues[1].toFloatOrNull()?.roundToInt() ?: return null
-        return if (fps in 1..240) fps.toString() else null
-    }
-
-    private fun fpsFromTimestamps(
-        timestamps: List<Long>,
-        fixedScale: Double? = null
-    ): String? {
+    private fun fpsFromTimestamps(timestamps: List<Long>): String? {
         val samples = timestamps
             .distinct()
             .sorted()
@@ -375,13 +329,7 @@ object FpsMonitor {
         }
 
         val medianDelta = sortedDeltas[sortedDeltas.size / 2].toDouble()
-        val scale = fixedScale ?: when {
-            medianDelta < 100_000.0 -> 1_000_000.0
-            medianDelta < 10_000_000.0 -> 1_000.0
-            else -> 1_000_000_000.0
-        }
-
-        val fps = (scale / medianDelta).roundToInt()
+        val fps = (NANOS_PER_SECOND / medianDelta).roundToInt()
         return if (fps in 1..240) fps.toString() else null
     }
 }
