@@ -44,24 +44,12 @@ jobs:
         run: |
           set -e
 
-          if [ -z "$SIGNING_KEY" ]; then
-            echo "SIGNING_KEY secret is not configured."
-            exit 1
-          fi
-
-          if [ -z "$ALIAS" ]; then
-            echo "ALIAS secret is not configured."
-            exit 1
-          fi
-
-          if [ -z "$KEY_STORE_PASSWORD" ]; then
-            echo "KEY_STORE_PASSWORD secret is not configured."
-            exit 1
-          fi
-
-          if [ -z "$KEY_PASSWORD" ]; then
-            echo "KEY_PASSWORD secret is not configured."
-            exit 1
+          if [ -z "$SIGNING_KEY" ] ||
+            [ -z "$ALIAS" ] ||
+            [ -z "$KEY_STORE_PASSWORD" ] ||
+            [ -z "$KEY_PASSWORD" ]; then
+            echo "::warning::Signing secrets are not configured. The Debug APK will use the default debug key and cannot update an app signed with a different key."
+            exit 0
           fi
 
           KEYSTORE="$RUNNER_TEMP/key-chevstrap.jks"
