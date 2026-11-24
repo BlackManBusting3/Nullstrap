@@ -108,24 +108,6 @@ object Integrations {
         )
 
         fragment.addToggle(
-            "discord_rpc_running_popup_enabled",
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_discord_rpc_running_popup_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_discord_rpc_running_popup_description
-            ),
-            parentLayout,
-            MethodPair(
-                viewModel,
-                IntegrationsViewModel::discordRpcRunningPopupEnabled
-            ),
-            null
-        )
-
-        fragment.addToggle(
             "fps_overlay_enabled",
             ResourceManagerEx.getStringOrEmpty(
                 context,

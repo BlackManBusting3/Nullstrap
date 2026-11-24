@@ -14,7 +14,6 @@ import com.chevstrap.rbx.models.chevstrapRPC.Timestamps
 import com.chevstrap.rbx.models.entities.ActivityData
 import com.chevstrap.rbx.models.entities.ExternalAssetFetcher
 import com.chevstrap.rbx.models.entities.UserDetails
-import com.chevstrap.rbx.ui.NotifyIconWrapper
 import com.chevstrap.rbx.utility.Thumbnails
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -55,7 +54,6 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
     private var isDisposed = false
     private var isVisible = true
     private var discordReady = false
-    private var rpcRunningPopupShown = false
 
     private var currentPresence: String? = null
     private var currentGameStartTime: Long? = null
@@ -142,13 +140,6 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                         "RobloxDiscordRPC::onReady",
                         "Received ready from user ${user?.optString("username")}"
                     )
-
-                    if (!rpcRunningPopupShown) {
-                        rpcRunningPopupShown = true
-                        App.appContext?.let {
-                            NotifyIconWrapper.showDiscordRpcRunningPopup(it)
-                        }
-                    }
 
                     updatePresence()
                 }

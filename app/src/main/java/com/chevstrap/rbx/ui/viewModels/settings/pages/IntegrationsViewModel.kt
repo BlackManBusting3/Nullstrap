@@ -52,16 +52,6 @@ class IntegrationsViewModel {
             }
         }
 
-    var discordRpcRunningPopupEnabled: Boolean
-        get() = App.config.data.discordRpcRunningPopupEnabled
-        set(value) {
-            App.config.data.discordRpcRunningPopupEnabled = value
-
-            if (value) {
-                WatcherService.start(App.appContext)
-            }
-        }
-
     var fpsOverlayEnabled: Boolean
         get() {
             if (!overlayPermissionGranted) {

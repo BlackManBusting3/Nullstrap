@@ -214,36 +214,6 @@ object NotifyIconWrapper {
     }
 
     @JvmStatic
-    fun showDiscordRpcRunningPopup(
-        context: Context
-    ) {
-        if (!App.config.data.discordRpcRunningPopupEnabled) {
-            return
-        }
-
-        val title = ResourceManagerEx.getStringOrEmpty(
-            context,
-            R.string.popup_discord_rpc_running_title
-        ).ifEmpty { "Discord RPC running" }
-
-        val body = ResourceManagerEx.getStringOrEmpty(
-            context,
-            R.string.popup_discord_rpc_running_body
-        ).ifEmpty { "Rich Presence is connected to Discord." }
-
-        ServerInfoOverlay.show(
-            context,
-            title,
-            body
-        )
-
-        App.logger.writeLine(
-            "NotifyIconWrapper::showDiscordRpcRunningPopup",
-            "Discord RPC running popup displayed."
-        )
-    }
-
-    @JvmStatic
     fun showDiscordRpcVisibilityNotification(
         context: Context,
         enabled: Boolean

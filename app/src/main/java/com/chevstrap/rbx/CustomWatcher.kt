@@ -131,7 +131,6 @@ class CustomWatcher private constructor() {
             return data.showGameActivity ||
                     data.serverLocationIndicatorEnabled ||
                     data.robloxLoadedPopupEnabled ||
-                    data.discordRpcRunningPopupEnabled ||
                     data.activityTrackerEnabled ||
                     data.fpsOverlayEnabled
         }
