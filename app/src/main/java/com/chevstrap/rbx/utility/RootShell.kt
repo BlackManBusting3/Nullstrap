@@ -68,6 +68,11 @@ object RootShell {
             false
         }
 
+        if (granted && cachedRootGranted != true) {
+            cachedSuMode = null
+            App.logger.writeLine("$TAG::isRootGranted", "root access granted; resetting cached su mode")
+        }
+
         cachedRootGranted = granted
         cachedAt = now
         App.logger.writeLine("$TAG::isRootGranted", "root granted=$granted")
@@ -88,6 +93,7 @@ object RootShell {
     @Synchronized
     fun detectSuMode(force: Boolean = false): SuMode {
         if (!force) cachedSuMode?.let { return it }
+        if (cachedRootGranted != true) return SuMode.PLAIN
 
         val mode = when {
             rawSu(arrayOf("su", "-mm", "-c", "id")).isUidZero() -> SuMode.MM
