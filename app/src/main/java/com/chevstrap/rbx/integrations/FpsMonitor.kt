@@ -6,6 +6,7 @@ import android.provider.Settings
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.appDirectories.CommonAppData
 import com.chevstrap.rbx.ui.FpsOverlay
+import com.chevstrap.rbx.ui.ServerInfoOverlay
 import com.chevstrap.rbx.utility.RootShell
 import kotlin.math.roundToInt
 
@@ -15,11 +16,15 @@ object FpsMonitor {
     private const val INTERVAL_MS = 1_000L
     private const val MAX_SAMPLES = 61
 
+    private data class FrameCount(val count: Long, val at: Long)
+
     private val lock = Any()
 
     private var handlerThread: HandlerThread? = null
     private var handler: Handler? = null
     private var running = false
+    private var lastFrameCount: FrameCount? = null
+    private var lastFrameCountPackage: String? = null
 
     private val sampleRunnable = object : Runnable {
         override fun run() {
@@ -79,6 +84,16 @@ object FpsMonitor {
         val context = App.appContext ?: return
         val config = App.config.data
 
+        val canCheckFocus = config.useRootAccess && RootShell.isRootGranted()
+        val packageName = if (canCheckFocus) activeRobloxPackage() else null
+        val focused = !canCheckFocus || (packageName != null && RootShell.isPackageFocused(packageName))
+        ServerInfoOverlay.setFocused(focused)
+
+        if (!focused) {
+            FpsOverlay.dismiss()
+            return
+        }
+
         if (!config.fpsOverlayEnabled) {
             FpsOverlay.dismiss()
             return
@@ -89,18 +104,12 @@ object FpsMonitor {
             return
         }
 
-        if (!config.useRootAccess || !RootShell.isRootGranted()) {
+        if (!canCheckFocus) {
             FpsOverlay.dismiss()
             return
         }
 
-        val packageName = activeRobloxPackage()
-        if (packageName == null) {
-            FpsOverlay.dismiss()
-            return
-        }
-
-        val fps = readFps(packageName)
+        val fps = readFps(packageName!!)
         val text = if (fps == null) {
             "FPS --"
         } else {
@@ -125,6 +134,31 @@ object FpsMonitor {
     }
 
     private fun readFps(packageName: String): String? {
+        if (lastFrameCountPackage != packageName) {
+            lastFrameCount = null
+            lastFrameCountPackage = packageName
+        }
+
+        val gfxInfo = RootShell.execAsRoot(
+            "dumpsys gfxinfo ${RootShell.esc(packageName)}",
+            4_000L
+        )
+
+        val counterFps = parseTotalFrames(gfxInfo.stdout)
+        if (counterFps != null) {
+            return counterFps
+        }
+
+        val frameStats = RootShell.execAsRoot(
+            "dumpsys gfxinfo ${RootShell.esc(packageName)} framestats",
+            5_000L
+        )
+
+        val statsFps = parseFrameStats(frameStats.stdout)
+        if (statsFps != null) {
+            return statsFps
+        }
+
         val layers = RootShell.execAsRoot(
             "dumpsys SurfaceFlinger --list",
             4_000L
@@ -155,12 +189,7 @@ object FpsMonitor {
             }
         }
 
-        val frameStats = RootShell.execAsRoot(
-            "dumpsys gfxinfo ${RootShell.esc(packageName)} framestats",
-            5_000L
-        )
-
-        return parseFrameStats(frameStats.stdout)
+        return null
     }
 
     private fun parseLatency(output: String): String? {
@@ -182,6 +211,28 @@ object FpsMonitor {
         }
 
         return fpsFromTimestamps(timestamps)
+    }
+
+    private fun parseTotalFrames(output: String): String? {
+        val match = Regex("""Total frames rendered:\s*(\d+)""").find(output)
+            ?: return null
+
+        val count = match.groupValues[1].toLongOrNull() ?: return null
+        val now = System.currentTimeMillis()
+        val previous = lastFrameCount
+        lastFrameCount = FrameCount(count, now)
+
+        if (previous == null || count < previous.count) {
+            return null
+        }
+
+        val elapsed = now - previous.at
+        if (elapsed < 500L || elapsed > 5_000L) {
+            return null
+        }
+
+        val fps = ((count - previous.count) * 1_000.0 / elapsed).roundToInt()
+        return if (fps in 1..240) fps.toString() else null
     }
 
     private fun parseFrameStats(output: String): String? {

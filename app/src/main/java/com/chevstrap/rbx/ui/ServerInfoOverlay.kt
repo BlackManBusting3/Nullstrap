@@ -11,6 +11,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import com.chevstrap.rbx.App
@@ -27,6 +28,13 @@ object ServerInfoOverlay {
 
     private var currentView: View? = null
     private var dismissRunnable: Runnable? = null
+    private var lastContext: Context? = null
+    private var lastTitle: String? = null
+    private var lastBody: String? = null
+    private var expiresAt = 0L
+    private var pausedRemainingMs = 0L
+    private var focused = true
+    private var suppressed = false
 
     fun show(
         context: Context,
@@ -35,12 +43,32 @@ object ServerInfoOverlay {
     ) {
         val appContext = context.applicationContext
 
+        lastContext = appContext
+        lastTitle = title
+        lastBody = body
+        expiresAt = System.currentTimeMillis() + DISPLAY_DURATION_MS
+        pausedRemainingMs = 0L
+        suppressed = false
+
         mainHandler.post {
-            showOnMain(appContext, title, body)
+            showOnMain(appContext, title, body, DISPLAY_DURATION_MS)
+        }
+    }
+
+    fun setFocused(value: Boolean) {
+        mainHandler.post {
+            setFocusedOnMain(value)
         }
     }
 
     fun dismiss() {
+        lastContext = null
+        lastTitle = null
+        lastBody = null
+        expiresAt = 0L
+        pausedRemainingMs = 0L
+        suppressed = false
+
         mainHandler.post {
             dismissOnMain(immediate = false)
         }
@@ -49,7 +77,8 @@ object ServerInfoOverlay {
     private fun showOnMain(
         context: Context,
         title: String,
-        body: String
+        body: String,
+        dismissDelayMs: Long
     ) {
         dismissOnMain(immediate = true)
 
@@ -74,6 +103,9 @@ object ServerInfoOverlay {
         )
         view.findViewById<TextView>(R.id.server_info_title).text = title
         view.findViewById<TextView>(R.id.server_info_body).text = body
+        view.findViewById<ImageButton>(R.id.server_info_close).setOnClickListener {
+            closeOnMain()
+        }
 
         val margin = dpToPx(context, HORIZONTAL_MARGIN_DP)
         val params = WindowManager.LayoutParams(
@@ -81,7 +113,6 @@ object ServerInfoOverlay {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -109,7 +140,7 @@ object ServerInfoOverlay {
 
         mainHandler.postDelayed(
             dismiss,
-            DISPLAY_DURATION_MS
+            dismissDelayMs
         )
 
         view.post {
@@ -134,6 +165,52 @@ object ServerInfoOverlay {
             "ServerInfoOverlay::show",
             "Server info overlay displayed."
         )
+    }
+
+    private fun setFocusedOnMain(value: Boolean) {
+        if (focused == value) {
+            return
+        }
+
+        focused = value
+
+        if (!value) {
+            if (currentView != null) {
+                pausedRemainingMs = (expiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
+                suppressed = pausedRemainingMs > 0L
+                dismissOnMain(immediate = true)
+            }
+            return
+        }
+
+        if (!suppressed) {
+            return
+        }
+
+        val context = lastContext ?: return
+        val title = lastTitle ?: return
+        val body = lastBody ?: return
+        val remaining = pausedRemainingMs.takeIf { it > 0L }
+            ?: (expiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
+
+        suppressed = false
+        pausedRemainingMs = 0L
+
+        if (remaining > 0L) {
+            expiresAt = System.currentTimeMillis() + remaining
+            showOnMain(context, title, body, remaining)
+        }
+    }
+
+    private fun closeOnMain() {
+        lastContext = null
+        lastTitle = null
+        lastBody = null
+        expiresAt = 0L
+        pausedRemainingMs = 0L
+        suppressed = false
+
+        dismissOnMain(immediate = false)
     }
 
     private fun dismissOnMain(immediate: Boolean) {
