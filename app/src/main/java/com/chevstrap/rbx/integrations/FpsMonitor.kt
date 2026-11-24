@@ -131,17 +131,21 @@ object FpsMonitor {
         )
 
         if (layers.exitCode == 0) {
-            val layer = layers.stdout.lineSequence()
+            val candidates = layers.stdout.lineSequence()
                 .map { it.trim() }
-                .firstOrNull {
-                    it.contains(packageName, ignoreCase = true) ||
-                            it.contains("roblox", ignoreCase = true)
+                .filter {
+                    it.isNotEmpty() && (
+                            it.contains(packageName, ignoreCase = true) ||
+                                    it.contains("roblox", ignoreCase = true)
+                            )
                 }
+                .take(6)
+                .toList()
 
-            if (!layer.isNullOrEmpty()) {
+            for (layer in candidates + packageName) {
                 val latency = RootShell.execAsRoot(
                     "dumpsys SurfaceFlinger --latency ${RootShell.esc(layer)}",
-                    4_000L
+                    3_000L
                 )
 
                 val fps = parseLatency(latency.stdout)
@@ -161,23 +165,20 @@ object FpsMonitor {
 
     private fun parseLatency(output: String): String? {
         val timestamps = mutableListOf<Long>()
-        var isFirstLine = true
 
         for (line in output.lineSequence()) {
-            if (isFirstLine) {
-                isFirstLine = false
-                continue
-            }
-
             val columns = line.trim().split(Regex("\\s+"))
             if (columns.size < 2) {
                 continue
             }
 
-            val timestamp = columns[1].toLongOrNull() ?: continue
-            if (timestamp > 0L) {
-                timestamps.add(timestamp)
-            }
+            val timestamp =
+                columns.getOrNull(1)?.toLongOrNull()?.takeIf { it > 0L }
+                    ?: columns.getOrNull(2)?.toLongOrNull()?.takeIf { it > 0L }
+                    ?: columns.getOrNull(0)?.toLongOrNull()?.takeIf { it > 0L }
+                    ?: continue
+
+            timestamps.add(timestamp)
         }
 
         return fpsFromTimestamps(timestamps)
@@ -199,14 +200,22 @@ object FpsMonitor {
                 continue
             }
 
-            val columns = trimmed.split(",")
-            if (columns.size < 4) {
+            if (trimmed.startsWith("---")) {
+                inProfileData = false
                 continue
             }
 
-            val timestamp = columns.last().trim().toLongOrNull() ?: continue
-            if (timestamp > 0L) {
+            val columns = trimmed.split(",")
+            if (columns.size < 4) {
+                inProfileData = false
+                continue
+            }
+
+            val timestamp = columns.last().trim().toLongOrNull()
+            if (timestamp != null && timestamp > 0L) {
                 timestamps.add(timestamp)
+            } else {
+                inProfileData = false
             }
         }
 

@@ -131,12 +131,19 @@ object FpsOverlay {
     }
 
     private fun gravityFor(position: String): Int {
-        return when (position) {
-            OverlayPosition.TopLeft.name -> Gravity.TOP or Gravity.START
-            OverlayPosition.TopRight.name -> Gravity.TOP or Gravity.END
-            OverlayPosition.BottomLeft.name -> Gravity.BOTTOM or Gravity.START
-            OverlayPosition.BottomRight.name -> Gravity.BOTTOM or Gravity.END
-            else -> Gravity.BOTTOM or Gravity.END
+        val normalized = when (position) {
+            "top_left", OverlayPosition.TopLeft.name -> OverlayPosition.TopLeft
+            "top_right", OverlayPosition.TopRight.name -> OverlayPosition.TopRight
+            "bottom_left", OverlayPosition.BottomLeft.name -> OverlayPosition.BottomLeft
+            "bottom_right", OverlayPosition.BottomRight.name -> OverlayPosition.BottomRight
+            else -> OverlayPosition.BottomRight
+        }
+
+        return when (normalized) {
+            OverlayPosition.TopLeft -> Gravity.TOP or Gravity.START
+            OverlayPosition.TopRight -> Gravity.TOP or Gravity.END
+            OverlayPosition.BottomLeft -> Gravity.BOTTOM or Gravity.START
+            OverlayPosition.BottomRight -> Gravity.BOTTOM or Gravity.END
         }
     }
 
