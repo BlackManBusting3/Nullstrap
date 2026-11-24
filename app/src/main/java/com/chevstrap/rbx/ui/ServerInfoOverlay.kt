@@ -11,7 +11,6 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import com.chevstrap.rbx.App
@@ -75,9 +74,6 @@ object ServerInfoOverlay {
         )
         view.findViewById<TextView>(R.id.server_info_title).text = title
         view.findViewById<TextView>(R.id.server_info_body).text = body
-        view.findViewById<ImageButton>(R.id.server_info_close).setOnClickListener {
-            closeOnMain()
-        }
 
         val margin = dpToPx(context, HORIZONTAL_MARGIN_DP)
         val params = WindowManager.LayoutParams(
@@ -85,6 +81,7 @@ object ServerInfoOverlay {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -137,10 +134,6 @@ object ServerInfoOverlay {
             "ServerInfoOverlay::show",
             "Server info overlay displayed."
         )
-    }
-
-    private fun closeOnMain() {
-        dismissOnMain(immediate = false)
     }
 
     private fun dismissOnMain(immediate: Boolean) {
