@@ -20,6 +20,7 @@ object ServerInfoOverlay {
 
     private const val DISPLAY_DURATION_MS = 10_000L
     private const val ANIMATION_DURATION_MS = 250L
+    private const val RAISE_INTERVAL_MS = 500L
     private const val HORIZONTAL_MARGIN_DP = 20
     private const val OVERLAY_WIDTH_DP = 320
 
@@ -27,6 +28,7 @@ object ServerInfoOverlay {
 
     private var currentView: View? = null
     private var dismissRunnable: Runnable? = null
+    private var raiseRunnable: Runnable? = null
 
     fun show(
         context: Context,
@@ -113,6 +115,22 @@ object ServerInfoOverlay {
             DISPLAY_DURATION_MS
         )
 
+        val raise = object : Runnable {
+            override fun run() {
+                if (currentView !== view) {
+                    return
+                }
+
+                reattachOnTop(windowManager, view, params)
+                mainHandler.postDelayed(this, RAISE_INTERVAL_MS)
+            }
+        }
+        raiseRunnable = raise
+        mainHandler.postDelayed(
+            raise,
+            RAISE_INTERVAL_MS
+        )
+
         view.post {
             val width = if (view.width > 0) {
                 view.width
@@ -140,6 +158,8 @@ object ServerInfoOverlay {
     private fun dismissOnMain(immediate: Boolean) {
         dismissRunnable?.let { mainHandler.removeCallbacks(it) }
         dismissRunnable = null
+        raiseRunnable?.let { mainHandler.removeCallbacks(it) }
+        raiseRunnable = null
 
         val view = currentView ?: return
         currentView = null
@@ -167,6 +187,26 @@ object ServerInfoOverlay {
                 removeView(windowManager, view)
             }
             .start()
+    }
+
+    private fun reattachOnTop(
+        windowManager: WindowManager,
+        view: View,
+        params: WindowManager.LayoutParams
+    ) {
+        try {
+            windowManager.removeViewImmediate(view)
+        } catch (_: Exception) {
+        }
+
+        try {
+            windowManager.addView(view, params)
+        } catch (e: Exception) {
+            App.logger.writeLine(
+                "ServerInfoOverlay::reattachOnTop",
+                "Failed to keep overlay above Roblox: ${e.message}"
+            )
+        }
     }
 
     private fun removeView(
