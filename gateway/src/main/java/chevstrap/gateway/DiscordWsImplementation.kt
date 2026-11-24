@@ -92,12 +92,6 @@ class DiscordWsImplementation {
     private var pendingActivityRPC: String? = null
 
     @Volatile
-    private var presenceRetryJob: Job? = null
-
-    @Volatile
-    private var nextPresenceAllowedAt = 0L
-
-    @Volatile
     private var _token: String? = null
 
     @Volatile
@@ -177,11 +171,7 @@ class DiscordWsImplementation {
         synchronized(connectionLock) {
             presencePending = false
             pendingActivityRPC = null
-            nextPresenceAllowedAt = 0L
         }
-
-        presenceRetryJob?.cancel()
-        presenceRetryJob = null
 
         scope.launch {
             waitUntilReady()
@@ -327,10 +317,6 @@ class DiscordWsImplementation {
 
             presencePending = false
             pendingActivityRPC = null
-            nextPresenceAllowedAt = 0L
-
-            presenceRetryJob?.cancel()
-            presenceRetryJob = null
 
             if (webSocket === socket) {
                 webSocket = null
@@ -379,8 +365,6 @@ class DiscordWsImplementation {
     }
 
     private fun sendPendingPresence() {
-        val now = System.currentTimeMillis()
-
         val activityRPC =
             synchronized(connectionLock) {
                 if (
@@ -391,25 +375,6 @@ class DiscordWsImplementation {
                 ) {
                     return
                 }
-
-                if (now < nextPresenceAllowedAt) {
-                    if (presenceRetryJob?.isActive != true) {
-                        presenceRetryJob =
-                            scope.launch {
-                                delay(
-                                    (nextPresenceAllowedAt - System.currentTimeMillis())
-                                        .coerceAtLeast(0L)
-                                        .milliseconds
-                                )
-                                sendPendingPresence()
-                            }
-                    }
-
-                    return
-                }
-
-                nextPresenceAllowedAt =
-                    now + PRESENCE_UPDATE_INTERVAL_MS
 
                 presencePending = false
 
@@ -1305,8 +1270,5 @@ class DiscordWsImplementation {
 
         private const val INVALID_SESSION_DELAY =
             150L
-
-        private const val PRESENCE_UPDATE_INTERVAL_MS =
-            4_000L
     }
 }
