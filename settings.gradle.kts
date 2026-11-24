@@ -19,7 +19,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Nullstrap"
+rootProject.name = "Chevstrap"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(

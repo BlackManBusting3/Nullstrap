@@ -28,7 +28,7 @@
 			android:layout_height="32dp"
 			android:layout_marginStart="4dp"
 			android:layout_marginEnd="8dp"
-			android:background="@drawable/nullstrap_icon"
+			android:background="@drawable/chevstrap_icon"
 			android:scaleType="centerInside"
 			android:src="@drawable/nothing_real" />
 		<LinearLayout
