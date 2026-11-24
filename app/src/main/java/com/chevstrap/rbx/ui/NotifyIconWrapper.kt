@@ -19,7 +19,6 @@ object NotifyIconWrapper {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private const val NOTIFICATION_ID = 1001
     private const val DISCORD_RPC_VISIBILITY_NOTIFICATION_ID = 1002
 
     private const val CHANNEL_ID = "chevstrap_connected_to_a_server"
@@ -52,20 +51,6 @@ object NotifyIconWrapper {
             "Attempting to show connection notification for IP: $ip, Universe: $universeStr"
         )
 
-        val notificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager?
-
-        if (notificationManager == null) {
-            logger.writeLine(
-                "NotifyIconWrapper::showConnectionNotification",
-                "NotificationManager is null, aborting notification."
-            )
-            return
-        }
-
-        // Buat channel menggunakan context yang dikirimkan
-        createNotificationChannel(notificationManager)
-
         try {
             val universeId = universeStr.toLong()
             logger.writeLine(
@@ -84,6 +69,16 @@ object NotifyIconWrapper {
             "Querying server location..."
         )
 
+        val titleText = ResourceManagerEx.getStringOrEmpty(
+            context,
+            R.string.notification_connected_to_a_server
+        ).ifEmpty { "Connected to server" }
+
+        val failureText = ResourceManagerEx.getStringOrEmpty(
+            context,
+            R.string.notification_server_location_failed
+        ).ifEmpty { "Failed to retrieve server location" }
+
         data.queryServerLocation(object : ActivityData.LocationCallback {
 
             override fun onLocationResolved(location: String?) {
@@ -97,39 +92,25 @@ object NotifyIconWrapper {
                     "Server location resolved: $location"
                 )
 
-                runOnUiThread {
-                    val bigIcon = BitmapFactory.decodeResource(
-                        context.resources,
-                        R.drawable.chevstrap_icon
-                    )
-
-                    val titleText = ResourceManagerEx.getStringOrEmpty(
+                val bodyText = if (!location.isNullOrBlank()) {
+                    location
+                } else {
+                    ResourceManagerEx.getStringOrEmpty(
                         context,
-                        R.string.notification_connected_to_a_server
-                    ).ifEmpty { "Connected to server" }
+                        R.string.notification_server_location_failed
+                    ).ifEmpty { "N/A" }
+                }
 
-                    val bodyText = if (!location.isNullOrBlank()) {
-                        location
-                    } else {
-                        ResourceManagerEx.getStringOrEmpty(
-                            context,
-                            R.string.notification_server_location_failed
-                        ).ifEmpty { "N/A" }
-                    }
-
-                    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-                        .setSmallIcon(R.drawable.chevstrap_icon)
-                        .setLargeIcon(bigIcon)
-                        .setContentTitle(titleText)
-                        .setContentText(bodyText)
-                        .setAutoCancel(true)
-                        .setPriority(NotificationCompat.PRIORITY_HIGH)
-
-                    notificationManager.notify(NOTIFICATION_ID, builder.build())
+                runOnUiThread {
+                    ServerInfoOverlay.show(
+                        context,
+                        titleText,
+                        bodyText
+                    )
 
                     logger.writeLine(
                         "NotifyIconWrapper::showConnectionNotification",
-                        "Connection notification displayed."
+                        "Connection overlay displayed."
                     )
                 }
             }
@@ -141,34 +122,15 @@ object NotifyIconWrapper {
                 )
 
                 runOnUiThread {
-                    val bigIcon = BitmapFactory.decodeResource(
-                        context.resources,
-                        R.drawable.chevstrap_icon
+                    ServerInfoOverlay.show(
+                        context,
+                        titleText,
+                        failureText
                     )
-
-                    val titleText = ResourceManagerEx.getStringOrEmpty(
-                        context,
-                        R.string.notification_connected_to_a_server
-                    ).ifEmpty { "Connected to server" }
-
-                    val bodyText = ResourceManagerEx.getStringOrEmpty(
-                        context,
-                        R.string.notification_server_location_failed
-                    ).ifEmpty { "Failed to retrieve server location" }
-
-                    val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-                        .setSmallIcon(R.drawable.chevstrap_icon)
-                        .setLargeIcon(bigIcon)
-                        .setContentTitle(titleText)
-                        .setContentText(bodyText)
-                        .setAutoCancel(true)
-                        .setPriority(NotificationCompat.PRIORITY_HIGH)
-
-                    notificationManager.notify(NOTIFICATION_ID, builder.build())
 
                     logger.writeLine(
                         "NotifyIconWrapper::showConnectionNotification",
-                        "Failure notification displayed."
+                        "Failure overlay displayed."
                     )
                 }
             }
@@ -177,23 +139,12 @@ object NotifyIconWrapper {
 
     @JvmStatic
     fun hideConnectionNotification(context: Context) {
-        val logger = App.logger
+        ServerInfoOverlay.dismiss()
 
-        val notificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager?
-
-        if (notificationManager != null) {
-            notificationManager.cancel(NOTIFICATION_ID)
-            logger.writeLine(
-                "NotifyIconWrapper::hideConnectionNotification",
-                "Connection notification hidden."
-            )
-        } else {
-            logger.writeLine(
-                "NotifyIconWrapper::hideConnectionNotification",
-                "NotificationManager is null, cannot hide notification."
-            )
-        }
+        App.logger.writeLine(
+            "NotifyIconWrapper::hideConnectionNotification",
+            "Connection overlay hidden."
+        )
     }
 
     @JvmStatic

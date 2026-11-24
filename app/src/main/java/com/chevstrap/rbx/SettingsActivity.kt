@@ -1,10 +1,13 @@
 package com.chevstrap.rbx
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
@@ -36,6 +39,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var settingsScreen: SettingsScreen
 
     lateinit var imagePickerLauncher: ActivityResultLauncher<String>
+
+    private var overlayPermissionRequested = false
 
     private val wideScreenWidthDp = 600
 
@@ -462,6 +467,41 @@ class SettingsActivity : AppCompatActivity() {
                 this@SettingsActivity,
                 Manifest.permission.POST_NOTIFICATIONS
             )
+        }
+    }
+
+    fun requestOverlayPermission() {
+        overlayPermissionRequested = true
+
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        } catch (_: ActivityNotFoundException) {
+            overlayPermissionRequested = false
+
+            Frontend.showMessageBox(
+                App.savedFragmentActivity,
+                ResourceManagerEx.getStringOrEmpty(
+                    App.appContext,
+                    R.string.dialog_feature_requires_overlay_permission
+                )
+            )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (overlayPermissionRequested) {
+            overlayPermissionRequested = false
+            try {
+                refreshCurrentPage()
+            } catch (_: Exception) {
+            }
         }
     }
 

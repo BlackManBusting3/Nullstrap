@@ -1,6 +1,6 @@
 package com.chevstrap.rbx.ui.viewModels.settings.pages
 
-import android.Manifest
+import android.provider.Settings
 import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.ConfigManager
@@ -10,31 +10,34 @@ import com.chevstrap.rbx.enums.DiscordStatusType
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.ui.views.customDialogs.ServerHistoryFragment
-import com.chevstrap.rbx.utility.AppPermissions
 import kotlin.collections.iterator
 
 class IntegrationsViewModel {
+    private val overlayPermissionGranted: Boolean
+        get() = App.appContext?.let { Settings.canDrawOverlays(it) } == true
+
     var queryServerLocation: Boolean
         get() {
-            if (AppPermissions.areDeclined(Manifest.permission.POST_NOTIFICATIONS)) {
+            if (!overlayPermissionGranted) {
                 return false
             }
 
             return App.config.data.serverLocationIndicatorEnabled
         }
         set(value) {
-            if (!AppPermissions.areGranted(Manifest.permission.POST_NOTIFICATIONS)) {
-                requestNotificationPermission()
-            } else {
-                App.config.data.serverLocationIndicatorEnabled = value
-            }
+            if (!overlayPermissionGranted) {
+                requestOverlayPermission()
 
-            if (AppPermissions.areDeclined(Manifest.permission.POST_NOTIFICATIONS)) {
                 Frontend.showMessageBox(
                     App.savedFragmentActivity,
-                    ResourceManagerEx.getStringOrEmpty(App.appContext, R.string.dialog_feature_requires_notification_permission)
+                    ResourceManagerEx.getStringOrEmpty(
+                        App.appContext,
+                        R.string.dialog_feature_requires_overlay_permission
+                    )
                 )
             }
+
+            App.config.data.serverLocationIndicatorEnabled = value
         }
 
     var showGameActivity: Boolean
@@ -154,11 +157,11 @@ class IntegrationsViewModel {
         }
     }
 
-    private fun requestNotificationPermission() {
+    private fun requestOverlayPermission() {
         val activity = App.savedSettingsActivity
 
         if (activity is SettingsActivity) {
-            activity.requestNotificationPermission()
+            activity.requestOverlayPermission()
         }
     }
 }
