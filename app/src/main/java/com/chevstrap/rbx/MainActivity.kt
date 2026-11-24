@@ -99,6 +99,7 @@ class MainActivity : AppCompatActivity() {
 
         if (CustomWatcher.isWatchingEnabled()) {
             WatcherService.start(applicationContext)
+            CustomWatcher.resumeRpc()
         }
     }
 

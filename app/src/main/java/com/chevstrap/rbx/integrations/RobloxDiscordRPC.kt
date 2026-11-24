@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlin.concurrent.Volatile
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentMap
@@ -52,6 +53,9 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
     private var visibilityJob: Job? = null
 
     private var isDisposed = false
+
+    @Volatile
+    private var isStopped = false
     private var isVisible = true
     private var discordReady = false
 
@@ -196,6 +200,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
     fun setCurrentGame() {
         if (
             isDisposed ||
+            isStopped ||
             !App.config.data.showGameActivity
         ) {
             return
@@ -914,6 +919,48 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
         discordRichPresence?.clearRPC()
     }
 
+    fun stopRPC() {
+        if (isDisposed) {
+            return
+        }
+
+        isStopped = true
+
+        visibilityJob?.cancel()
+        presenceJob?.cancel()
+
+        presenceJob = null
+        visibilityJob = null
+
+        currentPresence = null
+        currentGameStartTime = null
+        cachedIcons = null
+
+        resetCustomPresence()
+        discordReady = false
+
+        discordRichPresence?.clearRPC()
+        discordRichPresence?.stopRPC()
+    }
+
+    fun resumeRPC() {
+        if (
+            isDisposed ||
+            !isStopped
+        ) {
+            return
+        }
+
+        isStopped = false
+
+        if (
+            activityWatcher.isInExperienceState() &&
+            activityWatcher.getActivityData()?.universeDetails?.data != null
+        ) {
+            setCurrentGame()
+        }
+    }
+
     private fun addToThumbnailCache(
         key: String,
         value: String
@@ -942,23 +989,13 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
             return
         }
 
+        stopRPC()
+
         isDisposed = true
         isVisible = false
-        discordReady = false
-
-        currentPresence = null
-        currentGameStartTime = null
-        resetCustomPresence()
-
-        presenceJob?.cancel()
-        visibilityJob?.cancel()
-
-        presenceJob = null
-        visibilityJob = null
 
         thumbnailCache.clear()
 
-        discordRichPresence?.stopRPC()
         discordRichPresence = null
 
         presenceScope.cancel()

@@ -142,5 +142,19 @@ class CustomWatcher private constructor() {
                 }
             }
         }
+
+        @JvmStatic
+        fun stopRpc() {
+            synchronized(CustomWatcher::class.java) {
+                instance?.robloxDiscordRPC?.stopRPC()
+            }
+        }
+
+        @JvmStatic
+        fun resumeRpc() {
+            synchronized(CustomWatcher::class.java) {
+                instance?.robloxDiscordRPC?.resumeRPC()
+            }
+        }
     }
 }

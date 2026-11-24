@@ -49,8 +49,14 @@ class WatcherService : Service() {
         handler.removeCallbacks(watchdog)
         FpsMonitor.stop()
         fgStarted = false
+        CustomWatcher.stopRpc()
         runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
         super.onDestroy()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        CustomWatcher.stopRpc()
+        super.onTaskRemoved(rootIntent)
     }
 
     private fun checkWatcher() {

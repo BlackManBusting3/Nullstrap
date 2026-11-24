@@ -4,6 +4,7 @@ import android.provider.Settings
 import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.ConfigManager
+import com.chevstrap.rbx.CustomWatcher
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
 import com.chevstrap.rbx.WatcherService
@@ -100,6 +101,12 @@ class IntegrationsViewModel {
                 return
             }
             App.config.data.showGameActivity = value
+
+            if (value) {
+                CustomWatcher.resumeRpc()
+            } else {
+                CustomWatcher.stopRpc()
+            }
         }
 
     var activityTrackerEnabled: Boolean

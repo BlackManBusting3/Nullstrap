@@ -473,9 +473,7 @@ class ActivityWatcher {
             }
         }
 
-        if (isEnableRPC) {
-            discordRPC?.setCurrentGame()
-        }
+        discordRPC?.stopRPC()
     }
 
     private fun notifyServerConnection(
@@ -625,6 +623,7 @@ class ActivityWatcher {
                             activityData.jobId = jobId
 
                             updateServerType(activityData)
+                            discordRPC?.resumeRPC()
 
                             if (serverIP.isNotBlank()) {
                                 notifyServerConnection(activityData, serverIP)
@@ -850,7 +849,7 @@ class ActivityWatcher {
         }
 
         isEnableRPC = App.config.data.showGameActivity
-        discordRPC?.setCurrentGame()
+        discordRPC?.stopRPC()
     }
 
     internal fun isInExperienceState(): Boolean = isInExperience
@@ -873,9 +872,7 @@ class ActivityWatcher {
         )
 
         try {
-            if (isEnableRPC) {
-                discordRPC?.dispose()
-            }
+            discordRPC?.dispose()
         } catch (e: Exception) {
             App.logger.writeLine(
                 tag,
