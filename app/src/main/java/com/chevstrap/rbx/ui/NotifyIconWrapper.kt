@@ -184,6 +184,66 @@ object NotifyIconWrapper {
     }
 
     @JvmStatic
+    fun showRobloxLoadedPopup(
+        context: Context
+    ) {
+        if (!App.config.data.robloxLoadedPopupEnabled) {
+            return
+        }
+
+        val title = ResourceManagerEx.getStringOrEmpty(
+            context,
+            R.string.popup_roblox_loaded_title
+        ).ifEmpty { "Roblox loaded" }
+
+        val body = ResourceManagerEx.getStringOrEmpty(
+            context,
+            R.string.popup_roblox_loaded_body
+        ).ifEmpty { "Chevstrap is reading Roblox activity." }
+
+        ServerInfoOverlay.show(
+            context,
+            title,
+            body
+        )
+
+        App.logger.writeLine(
+            "NotifyIconWrapper::showRobloxLoadedPopup",
+            "Roblox loaded popup displayed."
+        )
+    }
+
+    @JvmStatic
+    fun showDiscordRpcRunningPopup(
+        context: Context
+    ) {
+        if (!App.config.data.discordRpcRunningPopupEnabled) {
+            return
+        }
+
+        val title = ResourceManagerEx.getStringOrEmpty(
+            context,
+            R.string.popup_discord_rpc_running_title
+        ).ifEmpty { "Discord RPC running" }
+
+        val body = ResourceManagerEx.getStringOrEmpty(
+            context,
+            R.string.popup_discord_rpc_running_body
+        ).ifEmpty { "Rich Presence is connected to Discord." }
+
+        ServerInfoOverlay.show(
+            context,
+            title,
+            body
+        )
+
+        App.logger.writeLine(
+            "NotifyIconWrapper::showDiscordRpcRunningPopup",
+            "Discord RPC running popup displayed."
+        )
+    }
+
+    @JvmStatic
     fun showDiscordRpcVisibilityNotification(
         context: Context,
         enabled: Boolean

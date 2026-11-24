@@ -53,16 +53,17 @@ object ServerInfoOverlay {
     ) {
         dismissOnMain(immediate = true)
 
+        Toast.makeText(
+            context,
+            "$title\n$body",
+            Toast.LENGTH_LONG
+        ).show()
+
         if (!Settings.canDrawOverlays(context)) {
             App.logger.writeLine(
                 "ServerInfoOverlay::show",
-                "Overlay permission is not granted, falling back to a toast."
+                "Toast popup shown; overlay permission is not granted."
             )
-            Toast.makeText(
-                context,
-                "$title\n$body",
-                Toast.LENGTH_SHORT
-            ).show()
             return
         }
 
