@@ -130,7 +130,6 @@ class CustomWatcher private constructor() {
             val data = App.config.data
             return data.showGameActivity ||
                     data.serverLocationIndicatorEnabled ||
-                    data.robloxLoadedPopupEnabled ||
                     data.activityTrackerEnabled ||
                     data.fpsOverlayEnabled
         }

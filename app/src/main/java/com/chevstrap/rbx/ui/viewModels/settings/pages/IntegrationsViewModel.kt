@@ -42,16 +42,6 @@ class IntegrationsViewModel {
             App.config.data.serverLocationIndicatorEnabled = value
         }
 
-    var robloxLoadedPopupEnabled: Boolean
-        get() = App.config.data.robloxLoadedPopupEnabled
-        set(value) {
-            App.config.data.robloxLoadedPopupEnabled = value
-
-            if (value) {
-                WatcherService.start(App.appContext)
-            }
-        }
-
     var fpsOverlayEnabled: Boolean
         get() {
             if (!overlayPermissionGranted) {

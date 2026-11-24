@@ -15,7 +15,6 @@ data class ConfigData(
     var preferredRobloxApp: String = "global",
     var useRootAccess: Boolean = true,
     var serverLocationIndicatorEnabled: Boolean = false,
-    var robloxLoadedPopupEnabled: Boolean = false,
     var fpsOverlayEnabled: Boolean = false,
     var fpsOverlayPosition: String = "bottom_right",
     var discordSetOnlineStatus: String = "online",

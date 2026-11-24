@@ -90,24 +90,6 @@ object Integrations {
         )
 
         fragment.addToggle(
-            "roblox_loaded_popup_enabled",
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_roblox_loaded_popup_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_roblox_loaded_popup_description
-            ),
-            parentLayout,
-            MethodPair(
-                viewModel,
-                IntegrationsViewModel::robloxLoadedPopupEnabled
-            ),
-            null
-        )
-
-        fragment.addToggle(
             "fps_overlay_enabled",
             ResourceManagerEx.getStringOrEmpty(
                 context,

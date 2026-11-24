@@ -46,7 +46,6 @@ class ActivityWatcher {
     var data: ActivityData? = null
 
     private var lastServerOverlayKey: String? = null
-    private var robloxLoadedPopupShown = false
 
     companion object {
         private const val PROCESS_CHECK_INTERVAL_MS = 3_000L
@@ -127,7 +126,6 @@ class ActivityWatcher {
                     tag,
                     "Starting from EOF: ${latestLog.name} (${randomAccessFile.length()} bytes)"
                 )
-                showRobloxLoadedPopupOnce()
             } else {
                 App.logger.writeLine(
                     tag,
@@ -148,7 +146,6 @@ class ActivityWatcher {
                         tag,
                         "Detected Roblox log change: ${latestLog.name}"
                     )
-                    showRobloxLoadedPopupOnce()
 
                     if (currentLogPath != null && isInExperience) {
                         App.logger.writeLine(
@@ -301,7 +298,6 @@ class ActivityWatcher {
                 offset = RootShell.fileLength(initial.readPath).coerceAtLeast(0L)
                 logOffsets[currentRemoteLog!!] = offset
                 App.logger.writeLine(tag, "Starting from EOF: ${initial.name} ($offset bytes)")
-                showRobloxLoadedPopupOnce()
             } else {
                 App.logger.writeLine(tag, "No existing Roblox log found. Waiting for a new log...")
             }
@@ -321,7 +317,6 @@ class ActivityWatcher {
                 val packageName = Regex("""/(com\.roblox[^/]*)/""").find(target.name)?.groupValues?.get(1)
                 if (currentRemoteLog != logName) {
                     App.logger.writeLine(tag, "Detected Roblox log change: ${target.name} (reading via $remotePath)")
-                    showRobloxLoadedPopupOnce()
                     if (currentRemoteLog != null && isInExperience) {
                         App.logger.writeLine(
                             tag,
@@ -480,17 +475,6 @@ class ActivityWatcher {
 
         if (isEnableRPC) {
             discordRPC?.setCurrentGame()
-        }
-    }
-
-    private fun showRobloxLoadedPopupOnce() {
-        if (robloxLoadedPopupShown) {
-            return
-        }
-
-        robloxLoadedPopupShown = true
-        App.appContext?.let {
-            NotifyIconWrapper.showRobloxLoadedPopup(it)
         }
     }
 
@@ -860,7 +844,6 @@ class ActivityWatcher {
         finishActiveActivity()
         isInExperience = false
         data = ActivityData("")
-        robloxLoadedPopupShown = false
 
         App.appContext?.let {
             NotifyIconWrapper.hideDiscordRpcVisibilityNotification(it)
