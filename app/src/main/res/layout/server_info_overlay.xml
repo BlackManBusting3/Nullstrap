@@ -52,6 +52,6 @@
         android:layout_height="28dp"
         android:contentDescription="@string/notification_connected_to_a_server"
         android:scaleType="fitCenter"
-        android:src="@drawable/chevstrap_icon" />
+        android:src="@drawable/nullstrap_icon" />
 
 </LinearLayout>

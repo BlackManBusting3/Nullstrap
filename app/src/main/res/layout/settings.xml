@@ -38,7 +38,7 @@
 					android:layout_gravity="center"
 					android:layout_marginStart="10dp"
 					android:layout_marginEnd="5dp"
-					android:background="@drawable/chevstrap_icon"
+					android:background="@drawable/nullstrap_icon"
 					android:scaleType="center"
 					android:src="@drawable/nothing_real" />
 

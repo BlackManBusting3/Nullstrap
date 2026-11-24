@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.chevstrap.rbx"
+    namespace = "com.nullstrap.rbx"
 
     compileSdk {
         version = release(37) {
@@ -13,7 +13,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.chevstrap.rbx"
+        applicationId = "com.nullstrap.rbx"
 
         minSdk = 26
         targetSdk = 37

@@ -28,7 +28,7 @@
 		android:allowBackup="true"
 		android:icon="@mipmap/ic_launcher"
 		android:roundIcon="@mipmap/ic_launcher_round"
-		android:label="Chevstrap"
+		android:label="Nullstrap"
 		android:requestLegacyExternalStorage="true"
 		android:usesCleartextTraffic="true"
 		android:theme="@style/AppTheme">
@@ -64,7 +64,7 @@
 			android:name=".NotificationReceiver"
 			android:exported="false">
 			<intent-filter>
-				<action android:name="com.chevstrap.rbx.action.TOGGLE_DISCORD_RPC_VISIBILITY" />
+				<action android:name="com.nullstrap.rbx.action.TOGGLE_DISCORD_RPC_VISIBILITY" />
 			</intent-filter>
 		</receiver>
 

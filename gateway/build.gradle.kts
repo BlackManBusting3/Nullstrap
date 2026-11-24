@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "chevstrap.gateway"
+    namespace = "nullstrap.gateway"
     compileSdk = 37
 
     defaultConfig {
