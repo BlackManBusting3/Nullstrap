@@ -223,23 +223,6 @@ object RootShell {
     }
 
     @JvmStatic
-    fun isPackageFocused(packageName: String): Boolean {
-        return try {
-            val command = "(dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' || true); " +
-                    "(dumpsys activity activities 2>/dev/null | grep -E 'mResumedActivity|topResumedActivity' || true)"
-            val output = execAsRoot(command, 5_000L).stdout.trim()
-            if (output.isEmpty()) {
-                true
-            } else {
-                output.contains(packageName, ignoreCase = true)
-            }
-        } catch (e: Exception) {
-            App.logger.writeException("$TAG::isPackageFocused", e)
-            true
-        }
-    }
-
-    @JvmStatic
     fun installedRobloxPackages(): List<String> {
         return try {
             val res = execAsRoot("pm list packages 2>/dev/null", 15_000L)

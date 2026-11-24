@@ -28,13 +28,6 @@ object ServerInfoOverlay {
 
     private var currentView: View? = null
     private var dismissRunnable: Runnable? = null
-    private var lastContext: Context? = null
-    private var lastTitle: String? = null
-    private var lastBody: String? = null
-    private var expiresAt = 0L
-    private var pausedRemainingMs = 0L
-    private var focused = true
-    private var suppressed = false
 
     fun show(
         context: Context,
@@ -43,32 +36,12 @@ object ServerInfoOverlay {
     ) {
         val appContext = context.applicationContext
 
-        lastContext = appContext
-        lastTitle = title
-        lastBody = body
-        expiresAt = System.currentTimeMillis() + DISPLAY_DURATION_MS
-        pausedRemainingMs = 0L
-        suppressed = false
-
         mainHandler.post {
-            showOnMain(appContext, title, body, DISPLAY_DURATION_MS)
-        }
-    }
-
-    fun setFocused(value: Boolean) {
-        mainHandler.post {
-            setFocusedOnMain(value)
+            showOnMain(appContext, title, body)
         }
     }
 
     fun dismiss() {
-        lastContext = null
-        lastTitle = null
-        lastBody = null
-        expiresAt = 0L
-        pausedRemainingMs = 0L
-        suppressed = false
-
         mainHandler.post {
             dismissOnMain(immediate = false)
         }
@@ -77,8 +50,7 @@ object ServerInfoOverlay {
     private fun showOnMain(
         context: Context,
         title: String,
-        body: String,
-        dismissDelayMs: Long
+        body: String
     ) {
         dismissOnMain(immediate = true)
 
@@ -140,7 +112,7 @@ object ServerInfoOverlay {
 
         mainHandler.postDelayed(
             dismiss,
-            dismissDelayMs
+            DISPLAY_DURATION_MS
         )
 
         view.post {
@@ -167,49 +139,7 @@ object ServerInfoOverlay {
         )
     }
 
-    private fun setFocusedOnMain(value: Boolean) {
-        if (focused == value) {
-            return
-        }
-
-        focused = value
-
-        if (!value) {
-            if (currentView != null) {
-                pausedRemainingMs = (expiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
-                suppressed = pausedRemainingMs > 0L
-                dismissOnMain(immediate = true)
-            }
-            return
-        }
-
-        if (!suppressed) {
-            return
-        }
-
-        val context = lastContext ?: return
-        val title = lastTitle ?: return
-        val body = lastBody ?: return
-        val remaining = pausedRemainingMs.takeIf { it > 0L }
-            ?: (expiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
-
-        suppressed = false
-        pausedRemainingMs = 0L
-
-        if (remaining > 0L) {
-            expiresAt = System.currentTimeMillis() + remaining
-            showOnMain(context, title, body, remaining)
-        }
-    }
-
     private fun closeOnMain() {
-        lastContext = null
-        lastTitle = null
-        lastBody = null
-        expiresAt = 0L
-        pausedRemainingMs = 0L
-        suppressed = false
-
         dismissOnMain(immediate = false)
     }
 

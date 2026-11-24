@@ -15,16 +15,14 @@ object FpsMonitor {
     private const val TAG = "FpsMonitor"
     private const val INTERVAL_MS = 1_000L
     private const val MAX_SAMPLES = 61
-
-    private data class FrameCount(val count: Long, val at: Long)
+    private const val ROBLOX_GONE_GRACE_MS = 10_000L
 
     private val lock = Any()
 
     private var handlerThread: HandlerThread? = null
     private var handler: Handler? = null
     private var running = false
-    private var lastFrameCount: FrameCount? = null
-    private var lastFrameCountPackage: String? = null
+    private var lastRobloxSeenAt = 0L
 
     private val sampleRunnable = object : Runnable {
         override fun run() {
@@ -71,6 +69,7 @@ object FpsMonitor {
 
             handlerThread?.quitSafely()
             handlerThread = null
+            lastRobloxSeenAt = 0L
         }
 
         FpsOverlay.dismiss()
@@ -83,33 +82,28 @@ object FpsMonitor {
     private fun sample() {
         val context = App.appContext ?: return
         val config = App.config.data
+        val hasRoot = config.useRootAccess && RootShell.isRootGranted()
+        val now = System.currentTimeMillis()
 
-        val canCheckFocus = config.useRootAccess && RootShell.isRootGranted()
-        val packageName = if (canCheckFocus) activeRobloxPackage() else null
-        val focused = !canCheckFocus || (packageName != null && RootShell.isPackageFocused(packageName))
-        ServerInfoOverlay.setFocused(focused)
+        if (hasRoot && activeRobloxPackage() != null) {
+            lastRobloxSeenAt = now
+        }
 
-        if (!focused) {
+        val withinGrace = !hasRoot ||
+                (lastRobloxSeenAt > 0L && now - lastRobloxSeenAt < ROBLOX_GONE_GRACE_MS)
+
+        if (!withinGrace) {
+            FpsOverlay.dismiss()
+            ServerInfoOverlay.dismiss()
+            return
+        }
+
+        if (!config.fpsOverlayEnabled || !Settings.canDrawOverlays(context) || !hasRoot) {
             FpsOverlay.dismiss()
             return
         }
 
-        if (!config.fpsOverlayEnabled) {
-            FpsOverlay.dismiss()
-            return
-        }
-
-        if (!Settings.canDrawOverlays(context)) {
-            FpsOverlay.dismiss()
-            return
-        }
-
-        if (!canCheckFocus) {
-            FpsOverlay.dismiss()
-            return
-        }
-
-        val fps = readFps(packageName!!)
+        val fps = readFps()
         val text = if (fps == null) {
             "FPS --"
         } else {
@@ -133,63 +127,71 @@ object FpsMonitor {
         return null
     }
 
-    private fun readFps(packageName: String): String? {
-        if (lastFrameCountPackage != packageName) {
-            lastFrameCount = null
-            lastFrameCountPackage = packageName
-        }
-
-        val gfxInfo = RootShell.execAsRoot(
-            "dumpsys gfxinfo ${RootShell.esc(packageName)}",
-            4_000L
-        )
-
-        val counterFps = parseTotalFrames(gfxInfo.stdout)
-        if (counterFps != null) {
-            return counterFps
-        }
-
-        val frameStats = RootShell.execAsRoot(
-            "dumpsys gfxinfo ${RootShell.esc(packageName)} framestats",
-            5_000L
-        )
-
-        val statsFps = parseFrameStats(frameStats.stdout)
-        if (statsFps != null) {
-            return statsFps
-        }
-
+    private fun readFps(): String? {
         val layers = RootShell.execAsRoot(
             "dumpsys SurfaceFlinger --list",
             4_000L
         )
 
-        if (layers.exitCode == 0) {
-            val candidates = layers.stdout.lineSequence()
-                .map { it.trim() }
-                .filter {
-                    it.isNotEmpty() && (
-                            it.contains(packageName, ignoreCase = true) ||
-                                    it.contains("roblox", ignoreCase = true)
-                            )
-                }
-                .take(6)
-                .toList()
+        if (layers.exitCode != 0) {
+            return null
+        }
 
-            for (layer in candidates + packageName) {
-                val latency = RootShell.execAsRoot(
-                    "dumpsys SurfaceFlinger --latency ${RootShell.esc(layer)}",
-                    3_000L
-                )
+        val candidates = layers.stdout.lineSequence()
+            .map { it.trim() }
+            .filter { isUsefulLayer(it) }
+            .sortedByDescending { layerPriority(it) }
+            .take(16)
+            .toList()
 
-                val fps = parseLatency(latency.stdout)
-                if (fps != null) {
-                    return fps
-                }
+        for (layer in candidates) {
+            val latency = RootShell.execAsRoot(
+                "dumpsys SurfaceFlinger --latency ${RootShell.esc(layer)}",
+                2_500L
+            )
+
+            val fps = parseLatency(latency.stdout)
+            if (fps != null) {
+                return fps
             }
         }
 
         return null
+    }
+
+    private fun isUsefulLayer(name: String): Boolean {
+        if (name.isEmpty()) {
+            return false
+        }
+
+        val lower = name.lowercase()
+        val ignored = listOf(
+            "statusbar",
+            "navigationbar",
+            "wallpaper",
+            "inputmethod",
+            "toast",
+            "popupwindow",
+            "surfaceflinger",
+            "keyguard",
+            "sysui",
+            "display"
+        )
+
+        return ignored.none { lower.contains(it) }
+    }
+
+    private fun layerPriority(name: String): Int {
+        val lower = name.lowercase()
+
+        return when {
+            lower.contains("surfaceview") -> 5
+            lower.contains("activity") -> 4
+            lower.contains("game") -> 3
+            lower.contains("roblox") -> 2
+            lower.contains("com.") || lower.contains("org.") -> 1
+            else -> 0
+        }
     }
 
     private fun parseLatency(output: String): String? {
@@ -208,66 +210,6 @@ object FpsMonitor {
                     ?: continue
 
             timestamps.add(timestamp)
-        }
-
-        return fpsFromTimestamps(timestamps)
-    }
-
-    private fun parseTotalFrames(output: String): String? {
-        val match = Regex("""Total frames rendered:\s*(\d+)""").find(output)
-            ?: return null
-
-        val count = match.groupValues[1].toLongOrNull() ?: return null
-        val now = System.currentTimeMillis()
-        val previous = lastFrameCount
-        lastFrameCount = FrameCount(count, now)
-
-        if (previous == null || count < previous.count) {
-            return null
-        }
-
-        val elapsed = now - previous.at
-        if (elapsed < 500L || elapsed > 5_000L) {
-            return null
-        }
-
-        val fps = ((count - previous.count) * 1_000.0 / elapsed).roundToInt()
-        return if (fps in 1..240) fps.toString() else null
-    }
-
-    private fun parseFrameStats(output: String): String? {
-        val timestamps = mutableListOf<Long>()
-        var inProfileData = false
-
-        for (line in output.lineSequence()) {
-            val trimmed = line.trim()
-
-            if (trimmed == "---PROFILEDATA---") {
-                inProfileData = true
-                continue
-            }
-
-            if (!inProfileData || trimmed.isEmpty()) {
-                continue
-            }
-
-            if (trimmed.startsWith("---")) {
-                inProfileData = false
-                continue
-            }
-
-            val columns = trimmed.split(",")
-            if (columns.size < 4) {
-                inProfileData = false
-                continue
-            }
-
-            val timestamp = columns.last().trim().toLongOrNull()
-            if (timestamp != null && timestamp > 0L) {
-                timestamps.add(timestamp)
-            } else {
-                inProfileData = false
-            }
         }
 
         return fpsFromTimestamps(timestamps)
