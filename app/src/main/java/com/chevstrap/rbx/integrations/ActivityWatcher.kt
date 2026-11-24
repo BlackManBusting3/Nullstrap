@@ -46,6 +46,7 @@ class ActivityWatcher {
     var data: ActivityData? = null
 
     private var lastServerOverlayKey: String? = null
+    private var lastServerOverlayAddressValid = false
 
     companion object {
         private const val PROCESS_CHECK_INTERVAL_MS = 3_000L
@@ -56,6 +57,7 @@ class ActivityWatcher {
     private fun start() {
         val tag = "ActivityWatcher::start"
         data = ActivityData("")
+        resetServerOverlayState()
 
         val clientData = RobloxClientData()
         val accessMode = try {
@@ -463,7 +465,7 @@ class ActivityWatcher {
 
         isInExperience = false
         data = ActivityData("")
-        lastServerOverlayKey = null
+        resetServerOverlayState()
 
         App.appContext?.let {
             NotifyIconWrapper.hideConnectionNotification(it)
@@ -476,6 +478,11 @@ class ActivityWatcher {
         if (isEnableRPC) {
             discordRPC?.setCurrentGame()
         }
+    }
+
+    private fun resetServerOverlayState() {
+        lastServerOverlayKey = null
+        lastServerOverlayAddressValid = false
     }
 
     private fun notifyServerConnection(
@@ -495,20 +502,23 @@ class ActivityWatcher {
             return
         }
 
-        if (!activityData.isMachineAddressValid) {
-            App.logger.writeLine(
-                "ActivityWatcher::notifyServerConnection",
-                "Skipping server info overlay for internal address: $normalizedAddress"
-            )
-            return
-        }
-
+        val addressValid = activityData.isMachineAddressValid
         val key = "${activityData.placeId}:${activityData.jobId ?: normalizedAddress}"
-        if (key == lastServerOverlayKey) {
+        val upgradeToPublicAddress = addressValid && !lastServerOverlayAddressValid
+
+        if (key == lastServerOverlayKey && !upgradeToPublicAddress) {
             return
         }
 
         lastServerOverlayKey = key
+        lastServerOverlayAddressValid = addressValid
+
+        if (!addressValid) {
+            App.logger.writeLine(
+                "ActivityWatcher::notifyServerConnection",
+                "Showing fallback server info overlay for internal address: $normalizedAddress"
+            )
+        }
 
         NotifyIconWrapper.showConnectionNotification(
             context,
@@ -598,6 +608,8 @@ class ActivityWatcher {
             }
 
             if (line.contains(joinServer)) {
+                resetServerOverlayState()
+
                 if (isInExperience || activityData.placeId != 0L) {
                     App.logger.writeLine(tag, "Joining a new game while still in placeId=${activityData.placeId}, finishing previous session")
                     finishActiveActivity()
@@ -850,6 +862,7 @@ class ActivityWatcher {
         finishActiveActivity()
         isInExperience = false
         data = ActivityData("")
+        resetServerOverlayState()
 
         App.appContext?.let {
             NotifyIconWrapper.hideDiscordRpcVisibilityNotification(it)
