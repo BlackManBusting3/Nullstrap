@@ -21,6 +21,7 @@ object ServerInfoOverlay {
     private const val DISPLAY_DURATION_MS = 3000L
     private const val ANIMATION_DURATION_MS = 250L
     private const val HORIZONTAL_MARGIN_DP = 20
+    private const val OVERLAY_WIDTH_DP = 320
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -76,7 +77,7 @@ object ServerInfoOverlay {
 
         val margin = dpToPx(context, HORIZONTAL_MARGIN_DP)
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            dpToPx(context, OVERLAY_WIDTH_DP),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -112,7 +113,12 @@ object ServerInfoOverlay {
         )
 
         view.post {
-            val slideDistance = (view.width + margin).toFloat()
+            val width = if (view.width > 0) {
+                view.width
+            } else {
+                dpToPx(context, OVERLAY_WIDTH_DP)
+            }
+            val slideDistance = (width + margin).toFloat()
 
             view.translationX = slideDistance
             view.alpha = 0f
@@ -144,7 +150,12 @@ object ServerInfoOverlay {
             return
         }
 
-        val slideDistance = (view.width + dpToPx(view.context, HORIZONTAL_MARGIN_DP)).toFloat()
+        val width = if (view.width > 0) {
+            view.width
+        } else {
+            dpToPx(view.context, OVERLAY_WIDTH_DP)
+        }
+        val slideDistance = (width + dpToPx(view.context, HORIZONTAL_MARGIN_DP)).toFloat()
 
         view.animate()
             .translationX(slideDistance)
