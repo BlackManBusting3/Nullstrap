@@ -495,15 +495,7 @@ class ActivityWatcher {
             return
         }
 
-        if (!activityData.isMachineAddressValid) {
-            App.logger.writeLine(
-                "ActivityWatcher::notifyServerConnection",
-                "Skipping server info overlay for internal address: $normalizedAddress"
-            )
-            return
-        }
-
-        val key = "${activityData.placeId}:${activityData.jobId ?: normalizedAddress}"
+        val key = "${activityData.placeId}:$normalizedAddress"
         if (key == lastServerOverlayKey) {
             return
         }
@@ -598,6 +590,8 @@ class ActivityWatcher {
             }
 
             if (line.contains(joinServer)) {
+                lastServerOverlayKey = null
+
                 if (isInExperience || activityData.placeId != 0L) {
                     App.logger.writeLine(tag, "Joining a new game while still in placeId=${activityData.placeId}, finishing previous session")
                     finishActiveActivity()
