@@ -173,6 +173,22 @@
     <string name="menu_mods_mspaint_description">Adds the Mspaint script to Delta Autoexecute.</string>
     <string name="menu_mods_null_gui_title">Null Gui</string>
     <string name="menu_mods_null_gui_description">Adds the Null Gui script to Delta Autoexecute.</string>
+    <string name="menu_mods_add_mod_title">Add mod</string>
+    <string name="menu_mods_add_mod_description">Create your own mod. Files are saved to Download/ChevstrapMods.</string>
+    <string name="menu_mods_section_my_mods">My Mods</string>
+    <string name="menu_mods_edit">Edit</string>
+    <string name="menu_mods_delete">Delete</string>
+    <string name="menu_mods_save">Save</string>
+    <string name="menu_mods_name_hint">Name</string>
+    <string name="menu_mods_description_hint">Description (optional)</string>
+    <string name="menu_mods_loadstring_hint">Mod loadstring</string>
+    <string name="menu_mods_name_required">Name is required.</string>
+    <string name="menu_mods_loadstring_required">Loadstring is required.</string>
+    <string name="menu_mods_duplicate_name">A mod with this name already exists.</string>
+    <string name="menu_mods_delete_confirm">Delete %1$s?</string>
+    <string name="menu_mods_save_failed">Could not save the mod.</string>
+    <string name="menu_mods_delete_failed">Could not delete the mod.</string>
+    <string name="menu_mods_edit_mod_title">Edit mod</string>
 
     <!-- Menu: Settings -->
     <string name="menu_settings_accordion_description_appearence">Configure how Chevstrap looks.</string>
