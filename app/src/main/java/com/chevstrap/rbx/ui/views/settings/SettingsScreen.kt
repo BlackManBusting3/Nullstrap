@@ -135,6 +135,17 @@ class SettingsScreen(
         addButton(
             ResourceManagerEx.getStringOrEmpty(
                 App.appContext,
+                R.string.menu_mods_title
+            ),
+            R.drawable.bootstrapper_icon,
+            R.drawable.bootstrapper_icon_on,
+            R.drawable.bootstrapper_icon_light,
+            SettingsScreenViewModel.PAGE_MODS
+        )
+
+        addButton(
+            ResourceManagerEx.getStringOrEmpty(
+                App.appContext,
                 R.string.menu_behaviour_title
             ),
             R.drawable.bootstrapper_icon,

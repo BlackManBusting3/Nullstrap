@@ -93,6 +93,7 @@
     <string name="dialog_feature_requires_discord_login">This feature cannot be used without logging in with Discord first.</string>
     <string name="dialog_feature_requires_notification_permission">This feature cannot be used unless notification permission is granted.</string>
     <string name="dialog_feature_requires_overlay_permission">This feature cannot be used unless permission to display over other apps is granted.</string>
+    <string name="dialog_mods_delta_autoexecute_missing">You don\'t have &quot;Delta&quot; installed with Autoexecute enabled.</string>
 
     <!-- Enums -->
     <string name="enums_presets_behaviour_roblox_galaxy_store">Galaxy Store</string>
@@ -161,6 +162,17 @@
     <string name="menu_integrations_verified_custom_presence_only_title">Verified Custom Only</string>
     <string name="menu_integrations_verified_custom_presence_only_description">Only allows games whose user or group has a Verified Badge to set custom Rich Presence.</string>
     <string name="menu_integrations_title">Integrations</string>
+
+    <!-- Menu: Mods -->
+    <string name="menu_mods_title">Mods</string>
+    <string name="menu_mods_description">Install recommended Delta Autoexecute mods.</string>
+    <string name="menu_mods_section_recommended_mods">Recommended mods</string>
+    <string name="menu_mods_ai_agents_title">Ai Agents</string>
+    <string name="menu_mods_ai_agents_description">Adds the Ai Agents script to Delta Autoexecute.</string>
+    <string name="menu_mods_mspaint_title">Mspaint</string>
+    <string name="menu_mods_mspaint_description">Adds the Mspaint script to Delta Autoexecute.</string>
+    <string name="menu_mods_null_gui_title">Null Gui</string>
+    <string name="menu_mods_null_gui_description">Adds the Null Gui script to Delta Autoexecute.</string>
 
     <!-- Menu: Settings -->
     <string name="menu_settings_accordion_description_appearence">Configure how Chevstrap looks.</string>

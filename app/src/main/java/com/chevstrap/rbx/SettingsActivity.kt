@@ -26,6 +26,7 @@ import com.chevstrap.rbx.ui.views.settings.pages.ChevstrapFragment
 import com.chevstrap.rbx.ui.views.settings.pages.IntegrationsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LogViewerFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LoginWebFragment
+import com.chevstrap.rbx.ui.views.settings.pages.ModsFragment
 import com.chevstrap.rbx.ui.views.settings.SettingsScreen
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import com.chevstrap.rbx.utility.AppPermissions
@@ -339,6 +340,9 @@ class SettingsActivity : AppCompatActivity() {
 
             SettingsScreenViewModel.PAGE_INTEGRATIONS ->
                 IntegrationsFragment()
+
+            SettingsScreenViewModel.PAGE_MODS ->
+                ModsFragment()
 
             SettingsScreenViewModel.PAGE_LAUNCHER ->
                 BehaviourFragment()
