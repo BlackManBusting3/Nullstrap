@@ -161,10 +161,17 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                     )
 
                     throwable?.let {
-                        App.logger.writeException(
-                            "Discord RPC error",
-                            it as Exception?
-                        )
+                        if (it is Exception) {
+                            App.logger.writeException(
+                                "Discord RPC error",
+                                it
+                            )
+                        } else {
+                            App.logger.writeLine(
+                                "Discord RPC error",
+                                it.toString()
+                            )
+                        }
                     }
                 }
 
@@ -958,14 +965,17 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
     }
 
     fun resumeRPC() {
-        if (
-            isDisposed ||
-            !isStopped
-        ) {
+        App.logger.writeLine(
+            "RobloxDiscordRPC::resumeRPC",
+            "Resume requested (disposed=$isDisposed, stopped=$isStopped)"
+        )
+
+        if (isDisposed) {
             return
         }
 
         isStopped = false
+        isVisible = true
 
         App.logger.writeLine(
             "RobloxDiscordRPC::resumeRPC",
@@ -977,12 +987,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
             PrefsManager.getStatus()
         )
 
-        if (
-            activityWatcher.isInExperienceState() &&
-            activityWatcher.getActivityData()?.universeDetails?.data != null
-        ) {
-            setCurrentGame()
-        }
+        setCurrentGame()
     }
 
     private fun addToThumbnailCache(

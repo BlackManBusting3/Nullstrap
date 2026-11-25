@@ -17,6 +17,8 @@ data class ConfigData(
     var serverLocationIndicatorEnabled: Boolean = false,
     var fpsOverlayEnabled: Boolean = false,
     var fpsOverlayPosition: String = "bottom_right",
+    var dynamicIslandEnabled: Boolean = false,
+    var fpsUnlockCap: String = "120",
     var discordSetOnlineStatus: String = "online",
     var discordAllowCustomPresence: Boolean = false,
     var discordVerifiedCustomPresenceOnly: Boolean = false,

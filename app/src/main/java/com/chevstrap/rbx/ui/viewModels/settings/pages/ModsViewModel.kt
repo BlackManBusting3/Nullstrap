@@ -27,6 +27,42 @@ class ModsViewModel {
             applyMod(NULL_GUI_FILE, NULL_GUI_CONTENT, value)
         }
 
+    var fpsUnlockEnabled: Boolean
+        get() = getFpsModState().fpsUnlockEnabled
+        set(value) {
+            applyFpsMod(
+                getFpsModState().copy(
+                    fpsUnlockEnabled = value
+                )
+            )
+        }
+
+    var antiLagEnabled: Boolean
+        get() = getFpsModState().antiLagEnabled
+        set(value) {
+            applyFpsMod(
+                getFpsModState().copy(
+                    antiLagEnabled = value
+                )
+            )
+        }
+
+    var fpsCapText: String
+        get() = normalizeFpsCap(App.config.data.fpsUnlockCap)
+        set(value) {
+            val cap = normalizeFpsCap(value)
+            App.config.data.fpsUnlockCap = cap
+
+            val state = getFpsModState()
+            if (state.fpsUnlockEnabled) {
+                applyFpsMod(
+                    state.copy(
+                        fpsCap = cap
+                    )
+                )
+            }
+        }
+
     fun isAutoexecuteAvailable(): Boolean {
         if (File(AUTOEXECUTE_DIR).isDirectory) return true
         return rootAvailable() && RootShell.isDirectory(AUTOEXECUTE_DIR)
@@ -130,6 +166,90 @@ class ModsViewModel {
         return App.config.data.useRootAccess && RootShell.isRootGranted()
     }
 
+    private fun getFpsModState(): FpsModState {
+        val content = readMod(FPS_ANTI_LAG_FILE)
+            ?: return FpsModState(
+                false,
+                false,
+                normalizeFpsCap(App.config.data.fpsUnlockCap)
+            )
+
+        val cap =
+            FPS_CAP_REGEX
+                .find(content)
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.let(::normalizeFpsCap)
+                ?: normalizeFpsCap(App.config.data.fpsUnlockCap)
+
+        return FpsModState(
+            content.contains("setfpscap("),
+            content.contains("local function AntiLag()"),
+            cap
+        )
+    }
+
+    private fun readMod(fileName: String): String? {
+        val file = File(AUTOEXECUTE_DIR, fileName)
+
+        try {
+            if (file.isFile) return file.readText()
+        } catch (_: Exception) {
+        }
+
+        if (!rootAvailable()) return null
+
+        return try {
+            String(RootShell.readFromOffset(file.absolutePath, 0))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun normalizeFpsCap(value: String): String {
+        val digits = value.filter { it.isDigit() }.take(3)
+        val number = digits.toIntOrNull() ?: return DEFAULT_FPS_CAP
+
+        return when {
+            number < 1 -> "1"
+            number > MAX_FPS_CAP -> MAX_FPS_CAP.toString()
+            else -> number.toString()
+        }
+    }
+
+    private fun fpsUnlockContent(cap: String): String =
+        """
+        if setfpscap then
+            setfpscap($cap)
+        end
+
+        pcall(function()
+            setfflag("TaskSchedulerTargetFps", $cap)
+        end)
+        """.trimIndent()
+
+    private fun renderFpsMod(state: FpsModState): String =
+        listOfNotNull(
+            fpsUnlockContent(state.fpsCap)
+                .takeIf { state.fpsUnlockEnabled },
+            ANTI_LAG_CONTENT
+                .takeIf { state.antiLagEnabled }
+        ).joinToString("\n\n")
+
+    private fun applyFpsMod(state: FpsModState) {
+        if (!state.fpsUnlockEnabled && !state.antiLagEnabled) {
+            deleteMod(FPS_ANTI_LAG_FILE)
+            return
+        }
+
+        if (!isAutoexecuteAvailable()) {
+            showMissingWarning()
+            return
+        }
+
+        writeMod(FPS_ANTI_LAG_FILE, renderFpsMod(state))
+    }
+
     private fun showMissingWarning() {
         val activity = App.savedFragmentActivity ?: return
         val context = App.appContext ?: activity
@@ -142,6 +262,12 @@ class ModsViewModel {
             )
         )
     }
+
+    private data class FpsModState(
+        val fpsUnlockEnabled: Boolean,
+        val antiLagEnabled: Boolean,
+        val fpsCap: String
+    )
 
     companion object {
         private const val AUTOEXECUTE_DIR = "/storage/emulated/0/Delta/Autoexecute"
@@ -158,5 +284,46 @@ class ModsViewModel {
 
         private const val NULL_GUI_CONTENT =
             "loadstring(game:HttpGet('https://raw.githubusercontent.com/BlackManBusting3/Null-gui-fork/refs/heads/main/nullfinal.lua'))()"
+
+        private const val FPS_ANTI_LAG_FILE = "ChevstrapFpsUnlockerAntiLag"
+        private const val DEFAULT_FPS_CAP = "120"
+        private const val MAX_FPS_CAP = 240
+
+        private val FPS_CAP_REGEX =
+            Regex("setfpscap\\((\\d+)\\)")
+
+        private val ANTI_LAG_CONTENT =
+            """
+            local function AntiLag()
+                local lighting = game:GetService("Lighting")
+                local terrain = workspace.Terrain
+
+                lighting.GlobalShadows = false
+                lighting.FogEnd = 9e9
+                lighting.Brightness = 1
+                pcall(function()
+                    sethiddenproperty(lighting, "Technology", 2)
+                end)
+
+                terrain.WaterWaveSize = 0
+                terrain.WaterWaveSpeed = 0
+                terrain.WaterReflectance = 0
+                terrain.WaterTransparency = 0
+                pcall(function()
+                    sethiddenproperty(terrain, "Decoration", false)
+                end)
+
+                for _, v in pairs(workspace:GetDescendants()) do
+                    if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+                        v.Enabled = false
+                    elseif v:IsA("BasePart") and not v:IsA("MeshPart") then
+                        v.Material = Enum.Material.Plastic
+                        v.Reflectance = 0
+                    end
+                end
+            end
+
+            AntiLag()
+            """.trimIndent()
     }
 }

@@ -47,6 +47,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+
+        if (App.config.data.showGameActivity) {
+            CustomWatcher.resumeRpc()
+        }
+    }
+
     override fun onDestroy() {
         removeSmallModeListener()
 
