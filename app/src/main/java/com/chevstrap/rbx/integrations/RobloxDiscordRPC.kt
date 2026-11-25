@@ -170,6 +170,11 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
 
                 override fun onConnectionEstablished() {
                     discordReady = false
+
+                    App.logger.writeLine(
+                        "RobloxDiscordRPC::onConnectionEstablished",
+                        "Discord gateway connection established"
+                    )
                 }
 
                 override fun onConnectionFailed() {
@@ -203,6 +208,10 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
             isStopped ||
             !App.config.data.showGameActivity
         ) {
+            App.logger.writeLine(
+                "RobloxDiscordRPC::setCurrentGame",
+                "Skipped (disposed=$isDisposed, stopped=$isStopped, enabled=${App.config.data.showGameActivity})"
+            )
             return
         }
 
@@ -926,6 +935,11 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
 
         isStopped = true
 
+        App.logger.writeLine(
+            "RobloxDiscordRPC::stopRPC",
+            "Discord Rich Presence stopped"
+        )
+
         visibilityJob?.cancel()
         presenceJob?.cancel()
 
@@ -952,6 +966,16 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
         }
 
         isStopped = false
+
+        App.logger.writeLine(
+            "RobloxDiscordRPC::resumeRPC",
+            "Discord Rich Presence resumed"
+        )
+
+        discordRichPresence?.setSession(
+            PrefsManager.getToken(),
+            PrefsManager.getStatus()
+        )
 
         if (
             activityWatcher.isInExperienceState() &&

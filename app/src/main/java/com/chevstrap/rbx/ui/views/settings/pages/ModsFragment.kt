@@ -1,6 +1,5 @@
 package com.chevstrap.rbx.ui.views.settings.pages
 
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -11,25 +10,32 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.ConfigManager
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.ui.components.ComponentUtils
+import com.chevstrap.rbx.ui.components.holders.ToggleResult
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.ModsViewModel
-import com.chevstrap.rbx.ui.viewModels.settings.pages.UserMod
+import com.chevstrap.rbx.ui.viewModels.settings.pages.UserModSummary
 import com.chevstrap.rbx.ui.viewModels.settings.pages.UserModsStore
 import com.chevstrap.rbx.ui.views.customDialogs.ModEditorFragment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ModsFragment : Fragment() {
     var manager: ConfigManager? = null
+    private val modsViewModel = ModsViewModel()
     private var linear1: LinearLayout? = null
     private var textviewDesc: TextView? = null
     private var descriptionContainer: LinearLayout? = null
     private var contentRoot: LinearLayout? = null
+    private var userModsContainer: LinearLayout? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -68,8 +74,8 @@ class ModsFragment : Fragment() {
         description: String?,
         parent: LinearLayout?,
         method: MethodPair<*, Boolean>?
-    ) {
-        method ?: return
+    ): ToggleResult? {
+        method ?: return null
 
         val toggle = ComponentUtils.addToggle(
             context,
@@ -79,6 +85,8 @@ class ModsFragment : Fragment() {
         )
 
         parent?.addView(toggle.toggleView)
+
+        return toggle
     }
 
     fun addButton(
@@ -101,14 +109,22 @@ class ModsFragment : Fragment() {
         contentRoot = view.findViewById(R.id.linear2)
         descriptionContainer = view.findViewById(R.id.linear_desc)
 
-        if (!ModsViewModel().isAutoexecuteAvailable()) {
-            Frontend.showMessageBox(
-                requireActivity(),
-                ResourceManagerEx.getStringOrEmpty(
-                    requireContext(),
-                    R.string.dialog_mods_delta_autoexecute_missing
-                )
-            )
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val available = modsViewModel.isAutoexecuteAvailable()
+
+            withContext(Dispatchers.Main) {
+                if (!isAdded) return@withContext
+
+                if (!available) {
+                    Frontend.showMessageBox(
+                        requireActivity(),
+                        ResourceManagerEx.getStringOrEmpty(
+                            requireContext(),
+                            R.string.dialog_mods_delta_autoexecute_missing
+                        )
+                    )
+                }
+            }
         }
 
         reattachEditorListener()
@@ -118,6 +134,7 @@ class ModsFragment : Fragment() {
     override fun onDestroyView() {
         contentRoot = null
         descriptionContainer = null
+        userModsContainer = null
         super.onDestroyView()
     }
 
@@ -145,34 +162,57 @@ class ModsFragment : Fragment() {
             }
         )
 
-        val mods = UserModsStore.list()
+        val container = LinearLayout(requireContext())
+        container.orientation = LinearLayout.VERTICAL
+        userModsContainer = container
+        parent.addView(container)
 
-        if (mods.isEmpty()) {
-            return
-        }
+        loadUserMods()
+    }
 
-        addSection(
-            parent,
-            ResourceManagerEx.getStringOrEmpty(
-                requireContext(),
-                R.string.menu_mods_section_my_mods
-            )
-        )
+    private fun loadUserMods() {
+        val container = userModsContainer ?: return
 
-        for (mod in mods) {
-            addUserModRow(parent, mod)
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val summaries = UserModsStore.listSummaries()
+            val enabledAutoFiles = modsViewModel.listAutoexecuteFileNames()
+
+            withContext(Dispatchers.Main) {
+                if (!isAdded || userModsContainer !== container) return@withContext
+
+                container.removeAllViews()
+
+                if (summaries.isEmpty()) return@withContext
+
+                addSection(
+                    container,
+                    ResourceManagerEx.getStringOrEmpty(
+                        requireContext(),
+                        R.string.menu_mods_section_my_mods
+                    )
+                )
+
+                for (mod in summaries) {
+                    addUserModRow(
+                        container,
+                        mod,
+                        enabledAutoFiles.contains(
+                            modsViewModel.userAutoFileName(mod.fileName)
+                        )
+                    )
+                }
+            }
         }
     }
 
-    private fun addUserModRow(parent: LinearLayout, mod: UserMod) {
+    private fun addUserModRow(
+        parent: LinearLayout,
+        mod: UserModSummary,
+        enabled: Boolean
+    ) {
         val context = context ?: return
         val density = resources.displayMetrics.density
         val isDark = App.config.data.appThemeInApp == "dark"
-        val textColor = if (isDark) {
-            "#FFFFFF".toColorInt()
-        } else {
-            "#000000".toColorInt()
-        }
 
         val row = LinearLayout(context)
         row.orientation = LinearLayout.HORIZONTAL
@@ -202,32 +242,68 @@ class ModsFragment : Fragment() {
             }
         }
 
-        val textColumn = LinearLayout(context)
-        textColumn.orientation = LinearLayout.VERTICAL
+        val state = ToggleState(enabled)
+        val method = MethodPair(state, ToggleState::value)
+        val toggle = addToggle(
+            mod.name,
+            mod.description.ifBlank { null },
+            row,
+            method
+        ) ?: return
 
-        val nameView = TextView(context)
-        nameView.text = mod.name
-        nameView.setTextColor(textColor)
-        nameView.textSize = 15f
-        nameView.setTypeface(nameView.typeface, Typeface.BOLD)
-        textColumn.addView(nameView)
-
-        if (mod.description.isNotEmpty()) {
-            val descriptionView = TextView(context)
-            descriptionView.text = mod.description
-            descriptionView.setTextColor(textColor)
-            descriptionView.textSize = 12f
-            textColumn.addView(descriptionView)
-        }
-
-        row.addView(
-            textColumn,
-            LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
+        toggle.toggleView?.layoutParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
         )
+
+        toggle.onToggleClick = ToggleResult.OnToggleClickListener { _, requested ->
+            toggle.isEnabled = false
+            toggle.toggleSwitch?.isClickable = false
+
+            val previous = !requested
+
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                val ok = if (requested) {
+                    val loadstring = UserModsStore.readLoadstring(mod.fileName)
+
+                    if (loadstring != null) {
+                        modsViewModel.setUserModEnabled(
+                            mod.fileName,
+                            loadstring,
+                            true
+                        )
+                    } else {
+                        false
+                    }
+                } else {
+                    modsViewModel.setUserModEnabled(
+                        mod.fileName,
+                        "",
+                        false
+                    )
+                }
+
+                withContext(Dispatchers.Main) {
+                    if (!isAdded || userModsContainer == null) return@withContext
+
+                    toggle.isEnabled = true
+                    toggle.toggleSwitch?.isClickable = true
+
+                    if (!ok) {
+                        method.set(previous)
+
+                        Frontend.showMessageBox(
+                            requireActivity(),
+                            ResourceManagerEx.getStringOrEmpty(
+                                requireContext(),
+                                R.string.menu_mods_toggle_failed
+                            )
+                        )
+                    }
+                }
+            }
+        }
 
         val actions = LinearLayout(context)
         actions.orientation = LinearLayout.HORIZONTAL
@@ -274,25 +350,38 @@ class ModsFragment : Fragment() {
         )
     }
 
-    private fun showEditor(mod: UserMod?) {
+    private fun showEditor(mod: UserModSummary?) {
         val dialog = ModEditorFragment()
 
         dialog.setOriginalFileName(mod?.fileName)
-
-        if (mod != null) {
-            dialog.setValues(
-                mod.name,
-                mod.description,
-                mod.loadstring
-            )
-        }
-
         dialog.setListener(createEditorListener())
 
-        dialog.show(
-            childFragmentManager,
-            "mod_editor"
-        )
+        if (mod == null) {
+            dialog.show(
+                childFragmentManager,
+                "mod_editor"
+            )
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val loadstring = UserModsStore.readLoadstring(mod.fileName)
+
+            withContext(Dispatchers.Main) {
+                if (!isAdded) return@withContext
+
+                dialog.setValues(
+                    mod.name,
+                    mod.description,
+                    loadstring.orEmpty()
+                )
+
+                dialog.show(
+                    childFragmentManager,
+                    "mod_editor"
+                )
+            }
+        }
     }
 
     private fun reattachEditorListener() {
@@ -305,22 +394,26 @@ class ModsFragment : Fragment() {
 
         editor.setListener(createEditorListener())
 
-        val originalFileName = editor.getOriginalFileName()
+        val originalFileName = editor.getOriginalFileName() ?: return
         val values = editor.getValues()
 
-        if (originalFileName != null &&
-            values.first.isEmpty() &&
-            values.third.isEmpty()
-        ) {
-            val mod = UserModsStore.list().find {
+        if (values.first.isNotEmpty() || values.third.isNotEmpty()) {
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val summary = UserModsStore.listSummaries().firstOrNull {
                 it.fileName.equals(originalFileName, ignoreCase = true)
             }
+            val loadstring = UserModsStore.readLoadstring(originalFileName)
 
-            if (mod != null) {
+            withContext(Dispatchers.Main) {
+                if (summary == null || loadstring == null || !editor.isAdded) return@withContext
+
                 editor.setValues(
-                    mod.name,
-                    mod.description,
-                    mod.loadstring
+                    summary.name,
+                    summary.description,
+                    loadstring
                 )
             }
         }
@@ -350,7 +443,36 @@ class ModsFragment : Fragment() {
                 }
 
                 if (error == null) {
-                    renderMods()
+                    val original = originalFileName
+                    val newFileName = UserModsStore.fileNameFor(name)
+
+                    viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                        if (
+                            original != null &&
+                            modsViewModel.isUserModEnabled(original) &&
+                            newFileName != null
+                        ) {
+                            val enabled = modsViewModel.setUserModEnabled(
+                                newFileName,
+                                loadstring,
+                                true
+                            )
+
+                            if (enabled &&
+                                !newFileName.equals(original, ignoreCase = true)
+                            ) {
+                                modsViewModel.setUserModEnabled(
+                                    original,
+                                    "",
+                                    false
+                                )
+                            }
+                        }
+
+                        withContext(Dispatchers.Main) {
+                            if (isAdded) loadUserMods()
+                        }
+                    }
                 }
 
                 return error
@@ -358,7 +480,7 @@ class ModsFragment : Fragment() {
         }
     }
 
-    private fun confirmDelete(mod: UserMod) {
+    private fun confirmDelete(mod: UserModSummary) {
         val message = requireContext().getString(
             R.string.menu_mods_delete_confirm,
             mod.name
@@ -369,16 +491,32 @@ class ModsFragment : Fragment() {
             message,
             true,
             Runnable {
-                if (UserModsStore.delete(mod.fileName)) {
-                    renderMods()
-                } else {
-                    Frontend.showMessageBox(
-                        requireActivity(),
-                        ResourceManagerEx.getStringOrEmpty(
-                            requireContext(),
-                            R.string.menu_mods_delete_failed
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    val deleted = UserModsStore.delete(mod.fileName)
+
+                    if (deleted) {
+                        modsViewModel.setUserModEnabled(
+                            mod.fileName,
+                            "",
+                            false
                         )
-                    )
+                    }
+
+                    withContext(Dispatchers.Main) {
+                        if (!isAdded) return@withContext
+
+                        if (deleted) {
+                            loadUserMods()
+                        } else {
+                            Frontend.showMessageBox(
+                                requireActivity(),
+                                ResourceManagerEx.getStringOrEmpty(
+                                    requireContext(),
+                                    R.string.menu_mods_delete_failed
+                                )
+                            )
+                        }
+                    }
                 }
             },
             null
@@ -390,5 +528,9 @@ class ModsFragment : Fragment() {
         drawable.cornerRadius = 30f
         drawable.setColor("#151515".toColorInt())
         button.background = drawable
+    }
+
+    private class ToggleState(initial: Boolean) {
+        var value: Boolean = initial
     }
 }

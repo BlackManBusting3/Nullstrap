@@ -923,13 +923,20 @@ class DiscordWsImplementation {
                             return
                         }
 
-                        if (
-                            sequence != null &&
-                            sessionId.isNotBlank()
-                        ) {
-                            resume(webSocket)
-                        } else {
-                            identify(webSocket)
+                        val authenticated =
+                            if (
+                                sequence != null &&
+                                sessionId.isNotBlank()
+                            ) {
+                                resume(webSocket)
+                            } else {
+                                identify(webSocket)
+                            }
+
+                        if (!authenticated) {
+                            listener?.onError(
+                                "Discord gateway authentication was skipped"
+                            )
                         }
 
                         startHeartbeat()
@@ -955,7 +962,12 @@ class DiscordWsImplementation {
             val currentToken =
                 token?.takeIf {
                     it.isNotBlank()
-                } ?: return false
+                } ?: run {
+                    listener?.onError(
+                        "Missing Discord token; cannot identify with gateway"
+                    )
+                    return false
+                }
 
             return runCatching {
                 JSONObject()
@@ -1007,12 +1019,25 @@ class DiscordWsImplementation {
             val currentToken =
                 token?.takeIf {
                     it.isNotBlank()
-                } ?: return false
+                } ?: run {
+                    listener?.onError(
+                        "Missing Discord token; cannot resume gateway session"
+                    )
+                    return false
+                }
 
             val currentSequence =
-                sequence ?: return false
+                sequence ?: run {
+                    listener?.onError(
+                        "Missing Discord sequence; cannot resume gateway session"
+                    )
+                    return false
+                }
 
             if (sessionId.isBlank()) {
+                listener?.onError(
+                    "Missing Discord session id; cannot resume gateway session"
+                )
                 return false
             }
 
@@ -1037,7 +1062,15 @@ class DiscordWsImplementation {
                     )
                     .toString()
                     .let(socket::send)
-            }.getOrDefault(false)
+            }.getOrElse {
+                listener?.onError(
+                    it.message
+                        ?: "Failed to resume Discord gateway session",
+                    it
+                )
+
+                false
+            }
         }
 
         private fun invalidSession() {

@@ -13,11 +13,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-data class UserMod(
+data class UserModSummary(
     val fileName: String,
     val name: String,
-    val description: String,
-    val loadstring: String
+    val description: String
 )
 
 object UserModsStore {
@@ -35,30 +34,46 @@ object UserModsStore {
         val description: String
     )
 
-    private data class ModFile(
-        val fileName: String,
-        val content: String
-    )
-
-    fun list(): List<UserMod> {
+    fun listSummaries(): List<UserModSummary> {
         val metadata = readIndex()
 
-        return listModFiles()
-            .map { file ->
+        return listModFileNames()
+            .map { fileName ->
                 val entry = metadata.entries
-                    .firstOrNull { it.key.equals(file.fileName, ignoreCase = true) }
+                    .firstOrNull { it.key.equals(fileName, ignoreCase = true) }
                     ?.value
                 val displayName = entry?.name?.takeIf { it.isNotBlank() }
-                    ?: file.fileName.removeSuffix(MOD_EXTENSION)
+                    ?: fileName.removeSuffix(MOD_EXTENSION)
 
-                UserMod(
-                    fileName = file.fileName,
+                UserModSummary(
+                    fileName = fileName,
                     name = displayName,
-                    description = entry?.description.orEmpty(),
-                    loadstring = file.content
+                    description = entry?.description.orEmpty()
                 )
             }
             .sortedBy { it.name.lowercase() }
+    }
+
+    fun readLoadstring(fileName: String): String? {
+        val context = App.appContext ?: return null
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val uri = findModUri(fileName) ?: return null
+            return readContent(context.contentResolver, uri)
+        }
+
+        val directory = legacyModsDirectory() ?: return null
+
+        return try {
+            File(directory, fileName).readText()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun fileNameFor(name: String): String? {
+        val sanitized = sanitizeFileName(name)
+        return if (sanitized.isEmpty()) null else sanitized + MOD_EXTENSION
     }
 
     fun save(name: String, description: String, loadstring: String): String? {
@@ -97,9 +112,7 @@ object UserModsStore {
         description: String,
         loadstring: String
     ): String? {
-        val previous = listModFiles()
-            .firstOrNull { it.fileName.equals(originalFileName, ignoreCase = true) }
-            ?: return "write_failed"
+        val previous = readLoadstring(originalFileName) ?: return "write_failed"
 
         val displayName = name.trim()
 
@@ -123,7 +136,7 @@ object UserModsStore {
         }
 
         if (!writeModFile(targetFileName, script)) {
-            writeModFile(originalFileName, previous.content)
+            writeModFile(originalFileName, previous)
             return "write_failed"
         }
 
@@ -138,7 +151,7 @@ object UserModsStore {
         index[targetFileName] = ModMetadata(displayName, description.trim())
 
         if (!writeIndex(index)) {
-            if (writeModFile(originalFileName, previous.content) && isRename) {
+            if (writeModFile(originalFileName, previous) && isRename) {
                 deleteModFile(targetFileName)
             }
 
@@ -177,17 +190,14 @@ object UserModsStore {
     private val INVALID_CHARACTERS = Regex("[\\\\/:*?\"<>|]")
     private val WHITESPACE = Regex("\\s+")
 
-    private fun listModFiles(): List<ModFile> {
+    private fun listModFileNames(): List<String> {
         val context = App.appContext ?: return emptyList()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
-            val projection = arrayOf(
-                MediaStore.MediaColumns._ID,
-                MediaStore.MediaColumns.DISPLAY_NAME
-            )
+            val projection = arrayOf(MediaStore.MediaColumns.DISPLAY_NAME)
             val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} = ?"
-            val result = mutableListOf<ModFile>()
+            val result = mutableListOf<String>()
 
             try {
                 resolver.query(
@@ -197,22 +207,15 @@ object UserModsStore {
                     arrayOf(modsRelativePath),
                     null
                 )?.use { cursor ->
-                    val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
                     val nameColumn =
                         cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
 
                     while (cursor.moveToNext()) {
                         val fileName = cursor.getString(nameColumn) ?: continue
 
-                        if (!fileName.endsWith(MOD_EXTENSION, ignoreCase = true)) continue
-
-                        val uri = ContentUris.withAppendedId(
-                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                            cursor.getLong(idColumn)
-                        )
-                        val content = readContent(resolver, uri) ?: continue
-
-                        result.add(ModFile(fileName, content))
+                        if (fileName.endsWith(MOD_EXTENSION, ignoreCase = true)) {
+                            result.add(fileName)
+                        }
                     }
                 }
             } catch (_: Exception) {
@@ -225,13 +228,49 @@ object UserModsStore {
 
         return directory.listFiles { file ->
             file.isFile && file.name.endsWith(MOD_EXTENSION, ignoreCase = true)
-        }?.mapNotNull { file ->
-            try {
-                ModFile(file.name, file.readText())
-            } catch (_: Exception) {
+        }?.map { it.name } ?: emptyList()
+    }
+
+    private fun findModUri(fileName: String): Uri? {
+        val context = App.appContext ?: return null
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+
+        val resolver = context.contentResolver
+        val projection = arrayOf(
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME
+        )
+        val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} = ?"
+        var result: Uri? = null
+
+        try {
+            resolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                projection,
+                selection,
+                arrayOf(modsRelativePath),
                 null
+            )?.use { cursor ->
+                val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+                val nameColumn =
+                    cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+
+                while (cursor.moveToNext() && result == null) {
+                    val name = cursor.getString(nameColumn) ?: continue
+
+                    if (name.equals(fileName, ignoreCase = true)) {
+                        result = ContentUris.withAppendedId(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            cursor.getLong(idColumn)
+                        )
+                    }
+                }
             }
-        } ?: emptyList()
+        } catch (_: Exception) {
+        }
+
+        return result
     }
 
     private fun hasModFile(fileName: String, ignoreFileName: String? = null): Boolean {
@@ -239,7 +278,7 @@ object UserModsStore {
             return false
         }
 
-        return listModFiles().any { it.fileName.equals(fileName, ignoreCase = true) }
+        return listModFileNames().any { it.equals(fileName, ignoreCase = true) }
     }
 
     private fun writeModFile(fileName: String, content: String): Boolean {

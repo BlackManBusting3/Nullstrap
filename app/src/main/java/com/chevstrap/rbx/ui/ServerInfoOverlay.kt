@@ -20,7 +20,7 @@ object ServerInfoOverlay {
 
     private const val DISPLAY_DURATION_MS = 10_000L
     private const val ANIMATION_DURATION_MS = 250L
-    private const val RAISE_INTERVAL_MS = 500L
+    private const val RAISE_INTERVAL_MS = 2_000L
     private const val HORIZONTAL_MARGIN_DP = 20
     private const val OVERLAY_WIDTH_DP = 320
 
@@ -121,7 +121,7 @@ object ServerInfoOverlay {
                     return
                 }
 
-                reattachOnTop(windowManager, view, params)
+                raiseOnTop(windowManager, view, params)
                 mainHandler.postDelayed(this, RAISE_INTERVAL_MS)
             }
         }
@@ -189,21 +189,17 @@ object ServerInfoOverlay {
             .start()
     }
 
-    private fun reattachOnTop(
+    private fun raiseOnTop(
         windowManager: WindowManager,
         view: View,
         params: WindowManager.LayoutParams
     ) {
         try {
-            windowManager.removeViewImmediate(view)
-        } catch (_: Exception) {
-        }
-
-        try {
-            windowManager.addView(view, params)
+            view.bringToFront()
+            windowManager.updateViewLayout(view, params)
         } catch (e: Exception) {
             App.logger.writeLine(
-                "ServerInfoOverlay::reattachOnTop",
+                "ServerInfoOverlay::raiseOnTop",
                 "Failed to keep overlay above Roblox: ${e.message}"
             )
         }

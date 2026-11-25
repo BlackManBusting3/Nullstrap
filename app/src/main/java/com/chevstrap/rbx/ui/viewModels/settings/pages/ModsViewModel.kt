@@ -32,6 +32,50 @@ class ModsViewModel {
         return rootAvailable() && RootShell.isDirectory(AUTOEXECUTE_DIR)
     }
 
+    fun userAutoFileName(userFileName: String): String {
+        return "ChevstrapUser_$userFileName"
+    }
+
+    fun listAutoexecuteFileNames(): Set<String> {
+        val direct = try {
+            File(AUTOEXECUTE_DIR)
+                .listFiles()
+                ?.map { it.name }
+                ?.toSet()
+        } catch (_: Exception) {
+            null
+        }
+
+        if (!direct.isNullOrEmpty()) return direct
+
+        if (!rootAvailable()) return emptySet()
+
+        return RootShell.listFileNames(AUTOEXECUTE_DIR).toSet()
+    }
+
+    fun isUserModEnabled(userFileName: String): Boolean {
+        return isModPresent(userAutoFileName(userFileName))
+    }
+
+    fun setUserModEnabled(
+        userFileName: String,
+        loadstring: String,
+        enabled: Boolean
+    ): Boolean {
+        if (enabled && loadstring.isBlank()) return false
+
+        val autoFileName = userAutoFileName(userFileName)
+
+        if (enabled) {
+            if (!isAutoexecuteAvailable()) return false
+            writeMod(autoFileName, loadstring)
+        } else {
+            deleteMod(autoFileName)
+        }
+
+        return isModPresent(autoFileName) == enabled
+    }
+
     private fun applyMod(fileName: String, content: String, enabled: Boolean) {
         if (enabled) {
             if (!isAutoexecuteAvailable()) {

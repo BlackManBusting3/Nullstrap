@@ -189,6 +189,7 @@
     <string name="menu_mods_save_failed">Could not save the mod.</string>
     <string name="menu_mods_delete_failed">Could not delete the mod.</string>
     <string name="menu_mods_edit_mod_title">Edit mod</string>
+    <string name="menu_mods_toggle_failed">Could not toggle this mod.</string>
 
     <!-- Menu: Settings -->
     <string name="menu_settings_accordion_description_appearence">Configure how Chevstrap looks.</string>

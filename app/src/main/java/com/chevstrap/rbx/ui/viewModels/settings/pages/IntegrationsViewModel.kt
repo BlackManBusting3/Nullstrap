@@ -102,7 +102,14 @@ class IntegrationsViewModel {
             }
             App.config.data.showGameActivity = value
 
+            App.logger.writeLine(
+                "IntegrationsViewModel",
+                "Discord Rich Presence setting changed to $value"
+            )
+
             if (value) {
+                WatcherService.start(App.appContext)
+                CustomWatcher.getInstance().ensureRunning()
                 CustomWatcher.resumeRpc()
             } else {
                 CustomWatcher.stopRpc()
