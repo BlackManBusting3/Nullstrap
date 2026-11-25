@@ -37,7 +37,7 @@ object DynamicIslandMonitor {
     private var running = false
     private var currentInfo: DynamicIslandInfo? = null
 
-    private val tickRunnable = Runnable {
+    private val tickRunnable: Runnable = Runnable {
         if (running) {
             refreshInternal()
             mainHandler.removeCallbacks(tickRunnable)
@@ -185,24 +185,11 @@ object DynamicIslandMonitor {
             return
         }
 
-        val state = session.playbackState
-        val now = System.currentTimeMillis()
-        val lastUpdate = state?.lastUpdateTime ?: 0L
-        val speed = state?.playbackSpeed ?: 1f
-        val playing = state?.state == PlaybackState.STATE_PLAYING
-
         val elapsed =
-            (state?.position ?: 0L) +
-                    if (
-                        playing &&
-                        lastUpdate > 0L
-                    ) {
-                        ((now - lastUpdate) * speed)
-                            .toLong()
-                            .coerceAtLeast(0L)
-                    } else {
-                        0L
-                    }
+            session.playbackState
+                ?.position
+                ?.coerceAtLeast(0L)
+                ?: 0L
 
         val duration =
             metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
