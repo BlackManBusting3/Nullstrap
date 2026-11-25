@@ -108,8 +108,6 @@ class IntegrationsViewModel {
             )
 
             if (value) {
-                WatcherService.start(App.appContext)
-                CustomWatcher.getInstance().ensureRunning()
                 CustomWatcher.resumeRpc()
             } else {
                 CustomWatcher.stopRpc()

@@ -74,6 +74,16 @@
 			android:exported="false"
 			android:foregroundServiceType="dataSync" />
 
+		<!-- Dynamic Island Notification Listener -->
+		<service
+			android:name=".integrations.DynamicIslandNotificationListener"
+			android:exported="true"
+			android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+			<intent-filter>
+				<action android:name="android.service.notification.NotificationListenerService" />
+			</intent-filter>
+		</service>
+
 		<!-- Optional Apache HTTP Legacy -->
 		<uses-library
 			android:name="org.apache.http.legacy"

@@ -13,6 +13,7 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.chevstrap.rbx.integrations.DynamicIslandMonitor
 import com.chevstrap.rbx.integrations.FpsMonitor
 
 class WatcherService : Service() {
@@ -35,11 +36,13 @@ class WatcherService : Service() {
         super.onCreate()
         startFg()
         FpsMonitor.start()
+        DynamicIslandMonitor.start(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startFg()
         FpsMonitor.start()
+        DynamicIslandMonitor.start(this)
         handler.removeCallbacks(watchdog)
         handler.postDelayed(watchdog, if (intent == null) 0L else WATCHDOG_INTERVAL_MS)
         return START_STICKY
@@ -48,6 +51,7 @@ class WatcherService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(watchdog)
         FpsMonitor.stop()
+        DynamicIslandMonitor.stop()
         fgStarted = false
         CustomWatcher.stopRpc()
         runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
@@ -55,6 +59,7 @@ class WatcherService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        DynamicIslandMonitor.stop()
         CustomWatcher.stopRpc()
         super.onTaskRemoved(rootIntent)
     }

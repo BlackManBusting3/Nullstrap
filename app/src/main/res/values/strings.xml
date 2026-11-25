@@ -93,6 +93,7 @@
     <string name="dialog_feature_requires_discord_login">This feature cannot be used without logging in with Discord first.</string>
     <string name="dialog_feature_requires_notification_permission">This feature cannot be used unless notification permission is granted.</string>
     <string name="dialog_feature_requires_overlay_permission">This feature cannot be used unless permission to display over other apps is granted.</string>
+    <string name="dialog_feature_requires_notification_access">This feature cannot be used unless notification access is granted to Chevstrap.</string>
     <string name="dialog_mods_delta_autoexecute_missing">You don\'t have &quot;Delta&quot; installed with Autoexecute enabled.</string>
 
     <!-- Enums -->
@@ -190,6 +191,14 @@
     <string name="menu_mods_delete_failed">Could not delete the mod.</string>
     <string name="menu_mods_edit_mod_title">Edit mod</string>
     <string name="menu_mods_toggle_failed">Could not toggle this mod.</string>
+    <string name="menu_mods_dynamic_island_title">Dynamic Island</string>
+    <string name="menu_mods_dynamic_island_description">Shows an overlay with the title, time, artist, artwork, and app name of the media currently playing in the background. Requires display over other apps and notification access.</string>
+    <string name="menu_mods_fps_unlock_title">Unlock FPS</string>
+    <string name="menu_mods_fps_unlock_description">Writes only setfpscap(N) and TaskSchedulerTargetFps N to Autoexecute, using the FPS cap value below. Turn off to remove only this part.</string>
+    <string name="menu_mods_anti_lag_title">Anti lag</string>
+    <string name="menu_mods_anti_lag_description">Writes only the lighting, terrain, and effects anti-lag block to Autoexecute. Turn off to remove only this part.</string>
+    <string name="menu_mods_fps_cap_title">FPS cap value</string>
+    <string name="menu_mods_fps_cap_description">Number N used by Unlock FPS: setfpscap(N) and TaskSchedulerTargetFps N. Accepted range is 1-240; default 120.</string>
 
     <!-- Menu: Settings -->
     <string name="menu_settings_accordion_description_appearence">Configure how Chevstrap looks.</string>

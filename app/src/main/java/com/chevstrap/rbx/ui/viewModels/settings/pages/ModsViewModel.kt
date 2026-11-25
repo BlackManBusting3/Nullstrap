@@ -1,8 +1,13 @@
 package com.chevstrap.rbx.ui.viewModels.settings.pages
 
+import android.provider.Settings
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
+import com.chevstrap.rbx.SettingsActivity
+import com.chevstrap.rbx.WatcherService
 import com.chevstrap.rbx.extensions.ResourceManagerEx
+import com.chevstrap.rbx.integrations.DynamicIslandMonitor
+import com.chevstrap.rbx.ui.DynamicIslandOverlay
 import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.utility.RootShell
 import java.io.File
@@ -61,6 +66,49 @@ class ModsViewModel {
                     )
                 )
             }
+        }
+
+    var dynamicIslandEnabled: Boolean
+        get() {
+            val context = App.appContext ?: return false
+
+            return overlayPermissionGranted(context) &&
+                    notificationAccessGranted(context) &&
+                    App.config.data.dynamicIslandEnabled
+        }
+        set(value) {
+            if (!value) {
+                App.config.data.dynamicIslandEnabled = false
+                DynamicIslandMonitor.stop()
+                DynamicIslandOverlay.dismiss()
+                return
+            }
+
+            val context = App.appContext ?: return
+
+            if (!overlayPermissionGranted(context)) {
+                (App.savedFragmentActivity as? SettingsActivity)
+                    ?.requestOverlayPermission()
+
+                showMessage(
+                    R.string.dialog_feature_requires_overlay_permission
+                )
+                return
+            }
+
+            if (!notificationAccessGranted(context)) {
+                (App.savedFragmentActivity as? SettingsActivity)
+                    ?.requestNotificationListenerAccess()
+
+                showMessage(
+                    R.string.dialog_feature_requires_notification_access
+                )
+                return
+            }
+
+            App.config.data.dynamicIslandEnabled = true
+            WatcherService.start(context)
+            DynamicIslandMonitor.start(context)
         }
 
     fun isAutoexecuteAvailable(): Boolean {
@@ -164,6 +212,32 @@ class ModsViewModel {
 
     private fun rootAvailable(): Boolean {
         return App.config.data.useRootAccess && RootShell.isRootGranted()
+    }
+
+    private fun overlayPermissionGranted(context: android.content.Context): Boolean {
+        return Settings.canDrawOverlays(context)
+    }
+
+    private fun notificationAccessGranted(context: android.content.Context): Boolean {
+        val listeners =
+            Settings.Secure.getString(
+                context.contentResolver,
+                "enabled_notification_listeners"
+            ) ?: return false
+
+        return listeners
+            .split(':')
+            .any { it.substringBefore("/") == context.packageName }
+    }
+
+    private fun showMessage(stringResId: Int) {
+        Frontend.showMessageBox(
+            App.savedFragmentActivity,
+            ResourceManagerEx.getStringOrEmpty(
+                App.appContext,
+                stringResId
+            )
+        )
     }
 
     private fun getFpsModState(): FpsModState {

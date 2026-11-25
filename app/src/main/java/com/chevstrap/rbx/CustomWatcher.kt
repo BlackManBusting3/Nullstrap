@@ -131,7 +131,8 @@ class CustomWatcher private constructor() {
             return data.showGameActivity ||
                     data.serverLocationIndicatorEnabled ||
                     data.activityTrackerEnabled ||
-                    data.fpsOverlayEnabled
+                    data.fpsOverlayEnabled ||
+                    data.dynamicIslandEnabled
         }
 
         @JvmStatic

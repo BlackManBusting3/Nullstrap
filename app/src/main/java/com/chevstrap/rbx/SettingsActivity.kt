@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.chevstrap.rbx.extensions.ResourceManagerEx
+import com.chevstrap.rbx.integrations.DynamicIslandMonitor
 import com.chevstrap.rbx.extensions.applySystemBarInsets
 import com.chevstrap.rbx.models.persistable.ConfigData
 import com.chevstrap.rbx.ui.Frontend
@@ -497,8 +498,28 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    fun requestNotificationListenerAccess() {
+        try {
+            startActivity(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            )
+        } catch (_: ActivityNotFoundException) {
+            Frontend.showMessageBox(
+                App.savedFragmentActivity,
+                ResourceManagerEx.getStringOrEmpty(
+                    App.appContext,
+                    R.string.dialog_feature_requires_notification_access
+                )
+            )
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+
+        if (App.config.data.dynamicIslandEnabled) {
+            DynamicIslandMonitor.refresh(applicationContext)
+        }
 
         if (overlayPermissionRequested) {
             overlayPermissionRequested = false

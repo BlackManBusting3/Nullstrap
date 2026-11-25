@@ -212,12 +212,11 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
     fun setCurrentGame() {
         if (
             isDisposed ||
-            isStopped ||
             !App.config.data.showGameActivity
         ) {
             App.logger.writeLine(
                 "RobloxDiscordRPC::setCurrentGame",
-                "Skipped (disposed=$isDisposed, stopped=$isStopped, enabled=${App.config.data.showGameActivity})"
+                "Skipped (disposed=$isDisposed, enabled=${App.config.data.showGameActivity})"
             )
             return
         }

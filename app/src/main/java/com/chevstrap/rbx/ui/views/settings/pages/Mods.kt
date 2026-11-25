@@ -73,5 +73,69 @@ object Mods {
                 ModsViewModel::nullGuiEnabled
             )
         )
+
+        fragment.addToggle(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_description
+            ),
+            parent,
+            MethodPair(
+                viewModel,
+                ModsViewModel::dynamicIslandEnabled
+            )
+        )
+
+        fragment.addToggle(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_fps_unlock_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_fps_unlock_description
+            ),
+            parent,
+            MethodPair(
+                viewModel,
+                ModsViewModel::fpsUnlockEnabled
+            )
+        )
+
+        fragment.addToggle(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_anti_lag_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_anti_lag_description
+            ),
+            parent,
+            MethodPair(
+                viewModel,
+                ModsViewModel::antiLagEnabled
+            )
+        )
+
+        fragment.addTextbox(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_fps_cap_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_fps_cap_description
+            ),
+            parent,
+            MethodPair(
+                viewModel,
+                ModsViewModel::fpsCapText
+            )
+        )
     }
 }
