@@ -7,7 +7,7 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.appDirectories.CommonAppData
 import com.chevstrap.rbx.ui.FpsOverlay
 import com.chevstrap.rbx.utility.RootShell
-import kotlin.math.roundToInt
+import java.util.Locale
 
 object FpsMonitor {
 
@@ -319,17 +319,16 @@ object FpsMonitor {
             return null
         }
 
-        val sortedDeltas = samples.zipWithNext()
-            .map { it.second - it.first }
-            .filter { it > 0L }
-            .sorted()
-
-        if (sortedDeltas.isEmpty()) {
+        val span = samples.last() - samples.first()
+        if (span <= 0L) {
             return null
         }
 
-        val medianDelta = sortedDeltas[sortedDeltas.size / 2].toDouble()
-        val fps = (NANOS_PER_SECOND / medianDelta).roundToInt()
-        return if (fps in 1..240) fps.toString() else null
+        val fps = (samples.size - 1) * NANOS_PER_SECOND / span.toDouble()
+        return if (fps in 1.0..240.0) {
+            String.format(Locale.US, "%.1f", fps)
+        } else {
+            null
+        }
     }
 }

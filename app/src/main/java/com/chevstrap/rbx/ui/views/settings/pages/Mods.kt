@@ -6,6 +6,8 @@ import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.ModsViewModel
+import org.json.JSONArray
+import org.json.JSONObject
 
 object Mods {
 
@@ -87,6 +89,144 @@ object Mods {
             MethodPair(
                 viewModel,
                 ModsViewModel::dynamicIslandEnabled
+            )
+        )
+
+        fun option(labelRes: Int, value: String): JSONObject =
+            JSONObject()
+                .put(
+                    "label",
+                    ResourceManagerEx.getStringOrEmpty(context, labelRes)
+                )
+                .put("value", value)
+
+        fragment.addSection(
+            parent,
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_section_dynamic_island_appearance
+            )
+        )
+
+        fragment.addDropdown(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_position_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_position_description
+            ),
+            parent,
+            JSONArray()
+                .put(
+                    option(
+                        R.string.enum_dynamic_island_position_top_center,
+                        "top_center"
+                    )
+                )
+                .put(
+                    option(
+                        R.string.enums_presets_integrations_overlay_position_top_left,
+                        "top_left"
+                    )
+                )
+                .put(
+                    option(
+                        R.string.enums_presets_integrations_overlay_position_top_right,
+                        "top_right"
+                    )
+                )
+                .put(
+                    option(
+                        R.string.enums_presets_integrations_overlay_position_bottom_left,
+                        "bottom_left"
+                    )
+                )
+                .put(
+                    option(
+                        R.string.enum_dynamic_island_position_bottom_center,
+                        "bottom_center"
+                    )
+                )
+                .put(
+                    option(
+                        R.string.enums_presets_integrations_overlay_position_bottom_right,
+                        "bottom_right"
+                    )
+                ),
+            MethodPair(
+                viewModel,
+                ModsViewModel::dynamicIslandPosition
+            )
+        )
+
+        fragment.addDropdown(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_size_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_size_description
+            ),
+            parent,
+            JSONArray()
+                .put(JSONObject().put("label", "75%").put("value", "75"))
+                .put(JSONObject().put("label", "100%").put("value", "100"))
+                .put(JSONObject().put("label", "125%").put("value", "125"))
+                .put(JSONObject().put("label", "150%").put("value", "150")),
+            MethodPair(
+                viewModel,
+                ModsViewModel::dynamicIslandScale
+            )
+        )
+
+        fragment.addTextbox(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_opacity_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_opacity_description
+            ),
+            parent,
+            MethodPair(
+                viewModel,
+                ModsViewModel::dynamicIslandOpacity
+            )
+        )
+
+        fragment.addTextbox(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_radius_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_radius_description
+            ),
+            parent,
+            MethodPair(
+                viewModel,
+                ModsViewModel::dynamicIslandCornerRadius
+            )
+        )
+
+        fragment.addTextbox(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_offset_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_dynamic_island_offset_description
+            ),
+            parent,
+            MethodPair(
+                viewModel,
+                ModsViewModel::dynamicIslandOffsetDp
             )
         )
 

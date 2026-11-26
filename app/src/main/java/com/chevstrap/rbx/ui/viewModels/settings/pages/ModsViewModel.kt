@@ -111,6 +111,80 @@ class ModsViewModel {
             DynamicIslandMonitor.start(context)
         }
 
+    var dynamicIslandPosition: String
+        get() = App.config.data.dynamicIslandPosition
+            .takeIf { it in DYNAMIC_ISLAND_POSITIONS }
+            ?: "top_center"
+        set(value) {
+            App.config.data.dynamicIslandPosition =
+                value.takeIf { it in DYNAMIC_ISLAND_POSITIONS }
+                    ?: "top_center"
+        }
+
+    var dynamicIslandScale: String
+        get() = normalizeIntSetting(
+            App.config.data.dynamicIslandScale,
+            50,
+            200,
+            100
+        ).toString()
+        set(value) {
+            App.config.data.dynamicIslandScale = normalizeIntSetting(
+                value,
+                50,
+                200,
+                100
+            )
+        }
+
+    var dynamicIslandOpacity: String
+        get() = normalizeIntSetting(
+            App.config.data.dynamicIslandOpacity,
+            10,
+            100,
+            90
+        ).toString()
+        set(value) {
+            App.config.data.dynamicIslandOpacity = normalizeIntSetting(
+                value,
+                10,
+                100,
+                90
+            )
+        }
+
+    var dynamicIslandCornerRadius: String
+        get() = normalizeIntSetting(
+            App.config.data.dynamicIslandCornerRadius,
+            0,
+            48,
+            24
+        ).toString()
+        set(value) {
+            App.config.data.dynamicIslandCornerRadius = normalizeIntSetting(
+                value,
+                0,
+                48,
+                24
+            )
+        }
+
+    var dynamicIslandOffsetDp: String
+        get() = normalizeIntSetting(
+            App.config.data.dynamicIslandOffsetDp,
+            0,
+            200,
+            24
+        ).toString()
+        set(value) {
+            App.config.data.dynamicIslandOffsetDp = normalizeIntSetting(
+                value,
+                0,
+                200,
+                24
+            )
+        }
+
     fun isAutoexecuteAvailable(): Boolean {
         if (File(AUTOEXECUTE_DIR).isDirectory) return true
         return rootAvailable() && RootShell.isDirectory(AUTOEXECUTE_DIR)
@@ -280,6 +354,25 @@ class ModsViewModel {
         }
     }
 
+    private fun normalizeIntSetting(
+        value: Int,
+        min: Int,
+        max: Int,
+        default: Int
+    ): Int = value.takeIf { it in min..max } ?: default
+
+    private fun normalizeIntSetting(
+        value: String,
+        min: Int,
+        max: Int,
+        default: Int
+    ): Int {
+        val digits = value.filter { it.isDigit() }.take(3)
+        return digits.toIntOrNull()
+            ?.coerceIn(min, max)
+            ?: default
+    }
+
     private fun normalizeFpsCap(value: String): String {
         val digits = value.filter { it.isDigit() }.take(3)
         val number = digits.toIntOrNull() ?: return DEFAULT_FPS_CAP
@@ -361,6 +454,16 @@ class ModsViewModel {
 
         private const val FPS_ANTI_LAG_FILE = "ChevstrapFpsUnlockerAntiLag"
         private const val DEFAULT_FPS_CAP = "120"
+
+        private val DYNAMIC_ISLAND_POSITIONS =
+            setOf(
+                "top_center",
+                "top_left",
+                "top_right",
+                "bottom_left",
+                "bottom_center",
+                "bottom_right"
+            )
         private const val MAX_FPS_CAP = 240
 
         private val FPS_CAP_REGEX =

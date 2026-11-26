@@ -17,6 +17,7 @@ import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.ui.components.ComponentUtils
+import com.chevstrap.rbx.ui.components.holders.DropdownResult
 import com.chevstrap.rbx.ui.components.holders.TextboxResult
 import com.chevstrap.rbx.ui.components.holders.ToggleResult
 import com.chevstrap.rbx.ui.viewModels.MethodAction
@@ -28,6 +29,7 @@ import com.chevstrap.rbx.ui.views.customDialogs.ModEditorFragment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 
 class ModsFragment : Fragment() {
     var manager: ConfigManager? = null
@@ -109,6 +111,27 @@ class ModsFragment : Fragment() {
         parent?.addView(textbox.textboxView)
 
         return textbox
+    }
+
+    fun addDropdown(
+        name: String?,
+        description: String?,
+        parent: LinearLayout?,
+        jsonArray: JSONArray?,
+        method: MethodPair<*, String>?
+    ): DropdownResult? {
+        method ?: return null
+
+        val dropdown = ComponentUtils.addDropdown(
+            context,
+            name,
+            description,
+            jsonArray,
+            method
+        )
+
+        parent?.addView(dropdown.dropDownView)
+        return dropdown
     }
 
     fun addButton(

@@ -2,15 +2,19 @@ package com.chevstrap.rbx.ui
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
@@ -18,7 +22,7 @@ import com.chevstrap.rbx.integrations.DynamicIslandInfo
 
 object DynamicIslandOverlay {
 
-    private const val TOP_MARGIN_DP = 24
+    private const val DEFAULT_OFFSET_DP = 24
     private const val ART_SIZE_PX = 128
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -55,6 +59,13 @@ object DynamicIslandOverlay {
         val existingView = currentView
 
         if (existingView != null) {
+            applyAppearance(existingView, context)
+            runCatching {
+                windowManager.updateViewLayout(
+                    existingView,
+                    buildParams(context)
+                )
+            }
             updateViews(existingView, info)
             return
         }
@@ -65,24 +76,11 @@ object DynamicIslandOverlay {
                 null
             ) ?: return
 
+        applyAppearance(view, context)
         updateViews(view, info)
 
-        val params =
-            WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                PixelFormat.TRANSLUCENT
-            ).apply {
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                y = dpToPx(context, TOP_MARGIN_DP)
-            }
-
         try {
-            windowManager.addView(view, params)
+            windowManager.addView(view, buildParams(context))
             currentView = view
         } catch (e: Exception) {
             App.logger.writeLine(
@@ -90,6 +88,122 @@ object DynamicIslandOverlay {
                 "Failed to add overlay: ${e.message}"
             )
         }
+    }
+
+    private fun buildParams(context: Context): WindowManager.LayoutParams {
+        val position = configPosition()
+        val offset = configOffset()
+        val bottom = position.startsWith("bottom")
+
+        val gravity =
+            when (position) {
+                "top_left" -> Gravity.TOP or Gravity.START
+                "top_right" -> Gravity.TOP or Gravity.END
+                "bottom_left" -> Gravity.BOTTOM or Gravity.START
+                "bottom_center" -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                "bottom_right" -> Gravity.BOTTOM or Gravity.END
+                else -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            }
+
+        return WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            this.gravity = gravity
+            this.y = if (bottom) -dpToPx(context, offset) else dpToPx(context, offset)
+        }
+    }
+
+    private fun applyAppearance(
+        view: View,
+        context: Context
+    ) {
+        val scale = configScale()
+        val root = view.findViewById<LinearLayout>(R.id.dynamic_island_root)
+
+        root.minWidth = dpToPx(context, (260 * scale).toInt())
+
+        val padding = dpToPx(context, (10 * scale).toInt())
+        root.setPadding(padding, padding, padding, padding)
+
+        val artwork = view.findViewById<ImageView>(R.id.dynamic_island_art)
+        artwork.layoutParams.width = dpToPx(context, (48 * scale).toInt())
+        artwork.layoutParams.height = dpToPx(context, (48 * scale).toInt())
+
+        setScaledTextSize(
+            view,
+            R.id.dynamic_island_title,
+            14f,
+            scale,
+            context
+        )
+        setScaledTextSize(
+            view,
+            R.id.dynamic_island_time,
+            12f,
+            scale,
+            context
+        )
+        setScaledTextSize(
+            view,
+            R.id.dynamic_island_artist,
+            12f,
+            scale,
+            context
+        )
+        setScaledTextSize(
+            view,
+            R.id.dynamic_island_app,
+            11f,
+            scale,
+            context
+        )
+
+        val opacity = configOpacity()
+        val alpha = (opacity * 255f / 100f).toInt().coerceIn(0, 255)
+
+        root.background =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(
+                    Color.argb(
+                        alpha,
+                        0x12,
+                        0x12,
+                        0x12
+                    )
+                )
+                setStroke(
+                    dpToPx(context, 1),
+                    Color.argb(
+                        0x4D,
+                        0xFF,
+                        0xFF,
+                        0xFF
+                    )
+                )
+                cornerRadius = dpToPx(context, configCornerRadius()).toFloat()
+            }
+
+        view.requestLayout()
+    }
+
+    private fun setScaledTextSize(
+        view: View,
+        id: Int,
+        baseSp: Float,
+        scale: Float,
+        context: Context
+    ) {
+        view.findViewById<TextView>(id).setTextSize(
+            TypedValue.COMPLEX_UNIT_PX,
+            spToPx(context, (baseSp * scale).toInt()).toFloat()
+        )
     }
 
     private fun updateViews(
@@ -120,7 +234,7 @@ object DynamicIslandOverlay {
         val bitmap = info.artwork
         if (bitmap != null) {
             artwork.setImageBitmap(
-                scaleBitmap(bitmap)
+                scaleBitmap(bitmap, configScale())
             )
         } else {
             artwork.setImageResource(
@@ -149,11 +263,40 @@ object DynamicIslandOverlay {
             Context.WINDOW_SERVICE
         ) as? WindowManager
 
-    private fun scaleBitmap(bitmap: Bitmap): Bitmap {
+    private fun configPosition(): String =
+        runCatching {
+            App.config.data.dynamicIslandPosition
+        }.getOrDefault("top_center")
+
+    private fun configScale(): Float =
+        runCatching {
+            (App.config.data.dynamicIslandScale / 100f).coerceIn(0.5f, 2f)
+        }.getOrDefault(1f)
+
+    private fun configOpacity(): Int =
+        runCatching {
+            App.config.data.dynamicIslandOpacity.coerceIn(10, 100)
+        }.getOrDefault(90)
+
+    private fun configCornerRadius(): Int =
+        runCatching {
+            App.config.data.dynamicIslandCornerRadius.coerceIn(0, 48)
+        }.getOrDefault(24)
+
+    private fun configOffset(): Int =
+        runCatching {
+            App.config.data.dynamicIslandOffsetDp.coerceIn(0, 200)
+        }.getOrDefault(DEFAULT_OFFSET_DP)
+
+    private fun scaleBitmap(
+        bitmap: Bitmap,
+        scale: Float
+    ): Bitmap {
+        val maxPx = ART_SIZE_PX * scale
         val ratio =
             minOf(
-                ART_SIZE_PX.toFloat() / bitmap.width,
-                ART_SIZE_PX.toFloat() / bitmap.height,
+                maxPx / bitmap.width,
+                maxPx / bitmap.height,
                 1f
             )
 
@@ -176,4 +319,10 @@ object DynamicIslandOverlay {
         dp: Int
     ): Int =
         (dp * context.resources.displayMetrics.density).toInt()
+
+    private fun spToPx(
+        context: Context,
+        sp: Int
+    ): Int =
+        (sp * context.resources.displayMetrics.scaledDensity).toInt()
 }
