@@ -80,7 +80,7 @@ class BehaviourFragment : Fragment() {
     fun addButton(
         name: String?,
         description: String?,
-        parent: LinearLayout,
+        parent: LinearLayout?,
         method: MethodAction,
     ) {
         val button =  ComponentUtils.addButton(
@@ -91,7 +91,7 @@ class BehaviourFragment : Fragment() {
             method
         )
 
-        parent.addView(button.buttonView)
+        parent?.addView(button.buttonView)
     }
 
     fun addTextbox(
