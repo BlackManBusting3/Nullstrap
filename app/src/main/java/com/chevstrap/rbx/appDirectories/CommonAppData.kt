@@ -31,45 +31,16 @@ abstract class CommonAppData {
 
     fun getRobloxDirectory(includeFiles: Boolean): String? {
         val packageName = this.executablePackage ?: return null
+        val candidates = getDataDirCandidates(packageName, includeFiles)
 
-        try {
-            val dataDir = App.appContext!!
-                .packageManager
-                .getApplicationInfo(packageName, 0)
-                .dataDir
+        App.logger.writeLine(
+            "CommonAppData::getRobloxDirectory",
+            "candidates for $packageName: $candidates"
+        )
 
-            if (dataDir != null) {
-                return if (includeFiles) {
-                    File(dataDir, "files").absolutePath
-                } else {
-                    File(dataDir).absolutePath
-                }
-            } else {
-                App.logger.writeLine(
-                    "CommonAppData::getRobloxDirectory",
-                    "dataDir is null"
-                )
-            }
-        } catch (e: PackageManager.NameNotFoundException) {
-            App.logger.writeLine(
-                "CommonAppData::getRobloxDirectory",
-                "failed getting package $packageName (missing <queries> entry or not installed)"
-            )
-            App.logger.writeException(
-                "CommonAppData::getRobloxDirectory",
-                e
-            )
-        }
-
-        val fallback = App.appContext!!.filesDir.absolutePath
-            .replace(
-                "/" + App.appContext!!.packageName + "/",
-                "/$packageName/"
-            )
-
-        val result = if (includeFiles) "$fallback/" else fallback.removeSuffix("/files")
-        App.logger.writeLine("CommonAppData::getRobloxDirectory", "using fallback path for $packageName: $result")
-        return result
+        candidates.firstOrNull { isDirectDirReadable(it) }?.let { return it }
+        candidates.firstOrNull { isRootDirReadable(it) }?.let { return it }
+        return candidates.firstOrNull()
     }
 
     fun isDirectAccessAvailable(): Boolean {
@@ -170,29 +141,74 @@ abstract class CommonAppData {
     fun isAccessible(): Boolean = getAccessMode() != RobloxAccessMode.NONE
 
     fun getDataDirForPackage(packageName: String, includeFiles: Boolean): String? {
-        try {
-            val dataDir = App.appContext!!.packageManager.getApplicationInfo(packageName, 0).dataDir
-            if (dataDir != null) {
-                return if (includeFiles) File(dataDir, "files").absolutePath else File(dataDir).absolutePath
+        val candidates = getDataDirCandidates(packageName, includeFiles)
+
+        App.logger.writeLine(
+            "CommonAppData::getDataDirForPackage",
+            "candidates for $packageName: $candidates"
+        )
+
+        candidates.firstOrNull { isDirectDirReadable(it) }?.let { return it }
+        candidates.firstOrNull { isRootDirReadable(it) }?.let { return it }
+        return candidates.firstOrNull()
+    }
+
+    private fun getDataDirCandidates(packageName: String, includeFiles: Boolean): List<String> {
+        val candidates = linkedSetOf<String>()
+
+        fun addCandidate(path: String?) {
+            if (path.isNullOrBlank()) return
+            val value = if (includeFiles) {
+                if (path.endsWith("/files")) path else "$path/files"
+            } else {
+                path.removeSuffix("/files")
             }
-        } catch (_: PackageManager.NameNotFoundException) {
-        } catch (e: Exception) {
-            App.logger.writeException("CommonAppData::getDataDirForPackage", e)
+            candidates.add(value)
         }
 
-        val guess = try {
-            val fb = App.appContext!!.filesDir.absolutePath.replace("/" + App.appContext!!.packageName + "/", "/$packageName/")
-            if (includeFiles) fb else fb.removeSuffix("/files")
+        try {
+            val dataDir = App.appContext!!.packageManager.getApplicationInfo(packageName, 0).dataDir
+            addCandidate(dataDir)
+        } catch (_: PackageManager.NameNotFoundException) {
+        } catch (e: Exception) {
+            App.logger.writeException("CommonAppData::getDataDirCandidates", e)
+        }
+
+        val self = App.appContext!!.packageName
+        val filesDir = try {
+            App.appContext!!.filesDir.absolutePath
         } catch (_: Exception) {
             null
         }
 
-        val canonical = if (includeFiles) "/data/data/$packageName/files" else "/data/data/$packageName"
-        return when {
-            guess == null -> canonical
-            guess.startsWith("/data/user/") -> canonical
-            else -> guess
+        if (filesDir != null) {
+            addCandidate(filesDir.replace("/$self/", "/$packageName/"))
+
+            Regex("""/virtual/data/user/[^/]+/""")
+                .find(filesDir)
+                ?.let { match ->
+                    addCandidate(
+                        filesDir.substring(
+                            0,
+                            match.range.last + 1
+                        ) + packageName
+                    )
+                }
+
+            Regex("""/virtual/data/""")
+                .find(filesDir)
+                ?.let { match ->
+                    val prefix = filesDir.substring(
+                        0,
+                        match.range.last + 1
+                    )
+                    addCandidate("${prefix}user/0/$packageName")
+                    addCandidate("${prefix}app/$packageName")
+                }
         }
+
+        addCandidate("/data/data/$packageName")
+        return candidates.toList()
     }
 
     private fun isDirectDirReadable(dataDir: String): Boolean {
