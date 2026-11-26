@@ -5,10 +5,10 @@ import com.chevstrap.rbx.ui.viewModels.GlobalViewModel
 
 class AboutViewModel {
 
-    fun fsPage() {
+    fun javaPage() {
         GlobalViewModel.openWebpage(
             App.appContext,
-            "https://github.com/FrosSky"
+            CREATOR_PROFILE_URL
         )
     }
 
@@ -19,17 +19,10 @@ class AboutViewModel {
         )
     }
 
-    fun projectWikiPage() {
-        GlobalViewModel.openWebpage(
-            App.appContext,
-            App.PROJECT_WIKI
-        )
-    }
-
     fun projectRepositoryPage() {
         GlobalViewModel.openWebpage(
             App.appContext,
-            "https://github.com/" + App.PROJECT_REPOSITORY
+            REPOSITORY_URL
         )
     }
 
@@ -38,5 +31,13 @@ class AboutViewModel {
             App.appContext,
             "https://github.com/bloxstraplabs/bloxstrap/tree/main/Bloxstrap"
         )
+    }
+
+    companion object {
+        private const val CREATOR_PROFILE_URL =
+            "https://github.com/BlackManBusting3"
+
+        private const val REPOSITORY_URL =
+            "https://github.com/BlackManBusting3/Chevstrap-Expanded"
     }
 }

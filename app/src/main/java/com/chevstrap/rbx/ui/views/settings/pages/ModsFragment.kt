@@ -17,6 +17,8 @@ import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.ui.components.ComponentUtils
+import com.chevstrap.rbx.ui.components.GlassStyle
+import com.chevstrap.rbx.ui.components.GlassStyleVariant
 import com.chevstrap.rbx.ui.components.holders.DropdownResult
 import com.chevstrap.rbx.ui.components.holders.TextboxResult
 import com.chevstrap.rbx.ui.components.holders.ToggleResult
@@ -70,6 +72,110 @@ class ModsFragment : Fragment() {
     fun addSection(parent: LinearLayout, text: String?) {
         val section = ComponentUtils.addSection(context, text)
         parent.addView(section.sectionContainer)
+    }
+
+    fun addModRowWithSettings(
+        name: String?,
+        description: String?,
+        parent: LinearLayout,
+        toggleMethod: MethodPair<*, Boolean>,
+        settingsBuilder: (LinearLayout) -> Unit
+    ): ToggleResult? {
+        val context = context ?: return null
+        val density = resources.displayMetrics.density
+
+        val row = LinearLayout(context)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(
+            (12 * density).toInt(),
+            (10 * density).toInt(),
+            (12 * density).toInt(),
+            (10 * density).toInt()
+        )
+
+        GlassStyle.apply(
+            row,
+            GlassStyleVariant.BUTTON,
+            18f
+        )
+
+        val toggle = ComponentUtils.addToggle(
+            context,
+            name,
+            description,
+            toggleMethod
+        ) ?: return null
+
+        val toggleView = toggle.toggleView ?: return null
+
+        toggleView.layoutParams = LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        )
+
+        row.addView(toggleView)
+
+        val settingsButton = ComponentUtils.addSmallButton(
+            context,
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_mods_settings
+            ),
+            row
+        )
+
+        settingsButton.buttonView?.let {
+            row.addView(it)
+        }
+
+        val settingsPanel = LinearLayout(context)
+        settingsPanel.orientation = LinearLayout.VERTICAL
+        settingsPanel.visibility = View.GONE
+        settingsPanel.setPadding(
+            (12 * density).toInt(),
+            (6 * density).toInt(),
+            (12 * density).toInt(),
+            (10 * density).toInt()
+        )
+
+        settingsBuilder(settingsPanel)
+
+        parent.addView(
+            row,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (6 * density).toInt()
+            }
+        )
+
+        parent.addView(
+            settingsPanel,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        settingsButton.buttonOne?.setOnClickListener {
+            settingsPanel.visibility =
+                if (settingsPanel.visibility == View.GONE) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
+        }
+
+        toggle.onToggleClick = ToggleResult.OnToggleClickListener { _, enabled ->
+            if (!enabled) {
+                settingsPanel.visibility = View.GONE
+            }
+        }
+
+        return toggle
     }
 
     fun addToggle(

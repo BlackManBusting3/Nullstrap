@@ -52,6 +52,59 @@ class ModsViewModel {
             )
         }
 
+    var performanceSettingsEnabled: Boolean
+        get() {
+            val state = getFpsModState()
+            return state.fpsUnlockEnabled || state.antiLagEnabled
+        }
+        set(value) {
+            val state = getFpsModState()
+
+            if (!value) {
+                applyFpsMod(
+                    state.copy(
+                        fpsUnlockEnabled = false,
+                        antiLagEnabled = false
+                    )
+                )
+                return
+            }
+
+            val antiLag =
+                performanceMode == PERFORMANCE_MODE_ANTI_LAG
+
+            applyFpsMod(
+                state.copy(
+                    fpsUnlockEnabled = !antiLag,
+                    antiLagEnabled = antiLag
+                )
+            )
+        }
+
+    var performanceMode: String
+        get() = currentPerformanceMode()
+        set(value) {
+            val mode =
+                if (value == PERFORMANCE_MODE_ANTI_LAG) {
+                    PERFORMANCE_MODE_ANTI_LAG
+                } else {
+                    PERFORMANCE_MODE_FPS_UNLOCK
+                }
+
+            App.config.data.performanceMode = mode
+
+            val state = getFpsModState()
+
+            applyFpsMod(
+                state.copy(
+                    fpsUnlockEnabled =
+                        mode == PERFORMANCE_MODE_FPS_UNLOCK,
+                    antiLagEnabled =
+                        mode == PERFORMANCE_MODE_ANTI_LAG
+                )
+            )
+        }
+
     var fpsCapText: String
         get() = normalizeFpsCap(App.config.data.fpsUnlockCap)
         set(value) {
@@ -314,6 +367,20 @@ class ModsViewModel {
         )
     }
 
+    private fun currentPerformanceMode(): String {
+        val state = getFpsModState()
+
+        if (state.antiLagEnabled && !state.fpsUnlockEnabled) {
+            return PERFORMANCE_MODE_ANTI_LAG
+        }
+
+        return if (App.config.data.performanceMode == PERFORMANCE_MODE_ANTI_LAG) {
+            PERFORMANCE_MODE_ANTI_LAG
+        } else {
+            PERFORMANCE_MODE_FPS_UNLOCK
+        }
+    }
+
     private fun getFpsModState(): FpsModState {
         val content = readMod(FPS_ANTI_LAG_FILE)
             ?: return FpsModState(
@@ -454,6 +521,9 @@ class ModsViewModel {
 
         private const val FPS_ANTI_LAG_FILE = "ChevstrapFpsUnlockerAntiLag"
         private const val DEFAULT_FPS_CAP = "120"
+
+        private const val PERFORMANCE_MODE_FPS_UNLOCK = "fps_unlock"
+        private const val PERFORMANCE_MODE_ANTI_LAG = "anti_lag"
 
         private val DYNAMIC_ISLAND_POSITIONS =
             setOf(

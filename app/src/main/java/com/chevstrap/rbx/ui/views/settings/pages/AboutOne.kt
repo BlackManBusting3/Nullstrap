@@ -76,19 +76,6 @@ object AboutOne {
         uiHelpers.addButton(
             ResourceManagerEx.getStringOrEmpty(
                 App.appContext,
-                R.string.about_help_and_information
-            ),
-            "",
-            parentLayout,
-            MethodAction {
-                viewModel.projectWikiPage()
-            },
-            1
-        )
-
-        uiHelpers.addButton(
-            ResourceManagerEx.getStringOrEmpty(
-                App.appContext,
                 R.string.common_discord_server
             ),
             "",
@@ -105,11 +92,11 @@ object AboutOne {
         parentLayout: LinearLayout?
     ) {
         uiHelpers.addButton(
-            "FrosSky",
+            "Java",
             "",
             parentLayout,
             MethodAction {
-                viewModel.fsPage()
+                viewModel.javaPage()
             },
             2
         )
