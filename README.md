@@ -1,5 +1,5 @@
 > [!CAUTION]
-> The only official places to download Chevstrap is this GitHub repository. Any other websites offering downloads or claiming to be us are not controlled by us.
+> The only official places to download "Nullstrap" is this GitHub repository. Any other websites offering downloads or claiming to be us are not controlled by us.
 
 <div align="center">
 
@@ -15,10 +15,10 @@
 [![Stars][badge-repo-stars]][repo-stargazer]
 [![Discord][badge-discord]][discord-invite]
 
-Chevstrap is a third-party Android launcher for Roblox, specifically designed for Android and based on [Bloxstrap](https://github.com/bloxstraplabs/bloxstrap).
+Nullstrap is a third-party Android launcher for Roblox, specifically designed for Android and based on [Bloxstrap](https://github.com/bloxstraplabs/bloxstrap).
 
 Would you like to join our community server?
-[Discord Server](https://discord.gg/2UcmM842h4)
+[Discord Server](https://discord.gg/FTfSJfHErX)
 
 ----
 
@@ -29,16 +29,18 @@ Would you like to join our community server?
 - A practical Discord Rich Presence feature that lets your friends know which Roblox game you're currently playing. However, it uses a Discord Gateway connection, **Use this at your own risk.**
 - See where your server is currently located (via [ipinfo.io](https://ipinfo.io/) API).
 - Game History lets you view games you've previously played and return to the same Roblox server, unless the server has expired, is no longer available, or is a reserved server that cannot be rejoined.
+- Full Third parry client support with "Mods" and Auto execute manager
+- Fflags support for normal and modified clients
 
 ## Installation
 
-1. Download the [latest release of Chevstrap](https://github.com/FrosSky/Chevstrap/releases/latest).
+1. Download the [latest release of Nullstrap](https://github.com/BlackManBusting3/Chevstrap-Expanded/releases).
 2. Install the APK on your Android device.
 3. Once installed, open Chevstrap and begin using it.
 
 ## System Requirements
-- OS Version: Android 8.0 through 16
-- RAM: 3GB minimum
+- OS Version: Android 8.0 through 16+
+- RAM: 2GB minimum
 - Graphics API: OpenGL ES 3.0 or later
 
 ## Build
@@ -64,11 +66,11 @@ A: No, it's not malware. The source code is public, so you can check it yourself
 
 #### Q: Can I get banned for using Chevstrap?
 
-A: No. As long as you have never used exploits, including modified Roblox clients or process injectors, and only run the native Roblox client available on the [Google Play](https://play.google.com/store/apps/details?id=com.roblox.client), and your Virtual Space doesn’t improperly manipulate the Roblox client’s memory, you should be fine. [learn more here](https://github.com/FrosSky/Chevstrap/wiki/Why-you-can't-get-banned-by-Chevstrap)
+A: No. As long as you have never used modified Roblox clients or process injectors, and only run the native Roblox client available on the [Google Play](https://play.google.com/store/apps/details?id=com.roblox.client), and your Virtual Space doesn’t improperly manipulate the Roblox client’s memory, you should be fine. [learn more here](https://github.com/FrosSky/Chevstrap/wiki/Why-you-can't-get-banned-by-Chevstrap)
 
-#### Q: Does Chevstrap require root access?
+#### Q: Does Nullstrap require root access?
 
-A: No. Chevstrap does not require root access and works on non-rooted Android devices. In fact, Roblox itself does not allow rooted or jailbroken devices, so rooting your device is not required or recommended for using Chevstrap. You can read more about this in [Roblox's Anti-cheat Messages.](https://en.help.roblox.com/hc/en-us/articles/24275616578708-Anti-cheat-Messages)
+A: Kinda, It can require root (superuser) / Shizuku access to use RPC or client modification features but a virtual space such as Dualspace can work :D
 
 [badge-repo-license]: https://img.shields.io/github/license/FrosSky/Chevstrap?style=flat-square&color=28BC88
 [badge-repo-downloads]: https://img.shields.io/github/downloads/FrosSky/Chevstrap/latest/total?style=flat-square&color=28BC88
@@ -83,4 +85,4 @@ A: No. Chevstrap does not require root access and works on non-rooted Android de
 [repo-latest]: https://github.com/FrosSky/Chevstrap/releases/latest
 [repo-stargazer]: https://github.com/FrosSky/Chevstrap/stargazers
 
-[discord-invite]: https://discord.com/invite/2UcmM842h4
+[discord-invite]: https://discord.gg/FTfSJfHErX
