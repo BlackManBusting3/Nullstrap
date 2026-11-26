@@ -298,6 +298,14 @@ class ModsFragment : Fragment() {
 
         Mods.addEveryPresets(requireContext(), parent, this)
 
+        addSection(
+            parent,
+            ResourceManagerEx.getStringOrEmpty(
+                requireContext(),
+                R.string.menu_mods_section_my_mods
+            )
+        )
+
         addButton(
             ResourceManagerEx.getStringOrEmpty(
                 requireContext(),
@@ -335,14 +343,6 @@ class ModsFragment : Fragment() {
 
                 if (summaries.isEmpty()) return@withContext
 
-                addSection(
-                    container,
-                    ResourceManagerEx.getStringOrEmpty(
-                        requireContext(),
-                        R.string.menu_mods_section_my_mods
-                    )
-                )
-
                 for (mod in summaries) {
                     addUserModRow(
                         container,
@@ -363,7 +363,7 @@ class ModsFragment : Fragment() {
     ) {
         val context = context ?: return
         val density = resources.displayMetrics.density
-        val isDark = App.config.data.appThemeInApp == "dark"
+        val isDark = App.config.data.appThemeInApp != "light"
 
         val row = LinearLayout(context)
         row.orientation = LinearLayout.HORIZONTAL

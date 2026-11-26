@@ -41,10 +41,7 @@ object Mods {
                 context,
                 R.string.menu_mods_ai_agents_title
             ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_ai_agents_description
-            ),
+            null,
             parent,
             MethodPair(
                 viewModel,
@@ -57,10 +54,7 @@ object Mods {
                 context,
                 R.string.menu_mods_mspaint_title
             ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_mspaint_description
-            ),
+            null,
             parent,
             MethodPair(
                 viewModel,
@@ -73,10 +67,7 @@ object Mods {
                 context,
                 R.string.menu_mods_null_gui_title
             ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_null_gui_description
-            ),
+            null,
             parent,
             MethodPair(
                 viewModel,
@@ -247,32 +238,35 @@ object Mods {
             )
         ) { settings ->
 
-            fragment.addDropdown(
+            fragment.addToggle(
                 ResourceManagerEx.getStringOrEmpty(
                     context,
-                    R.string.menu_mods_performance_mode_title
+                    R.string.menu_mods_fps_unlock_title
                 ),
                 ResourceManagerEx.getStringOrEmpty(
                     context,
-                    R.string.menu_mods_performance_mode_description
+                    R.string.menu_mods_fps_unlock_description
                 ),
                 settings,
-                JSONArray()
-                    .put(
-                        option(
-                            R.string.menu_mods_performance_mode_fps_unlock,
-                            "fps_unlock"
-                        )
-                    )
-                    .put(
-                        option(
-                            R.string.menu_mods_performance_mode_anti_lag,
-                            "anti_lag"
-                        )
-                    ),
                 MethodPair(
                     viewModel,
-                    ModsViewModel::performanceMode
+                    ModsViewModel::fpsUnlockEnabled
+                )
+            )
+
+            fragment.addToggle(
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_anti_lag_title
+                ),
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_anti_lag_description
+                ),
+                settings,
+                MethodPair(
+                    viewModel,
+                    ModsViewModel::antiLagEnabled
                 )
             )
 

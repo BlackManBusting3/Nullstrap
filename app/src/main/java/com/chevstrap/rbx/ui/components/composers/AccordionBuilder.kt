@@ -86,7 +86,7 @@ object AccordionBuilder {
 
         imageViewButton.setBackgroundResource(R.drawable.arrow_down)
 
-        val isDark = App.config.data.appThemeInApp == "dark"
+        val isDark = App.config.data.appThemeInApp != "light"
 
         val videoUri: String =
             App.config.data.backgroundImageUri

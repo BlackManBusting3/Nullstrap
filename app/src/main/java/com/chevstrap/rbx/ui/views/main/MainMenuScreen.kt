@@ -101,7 +101,7 @@ class MainMenuScreen(
 
     private fun setupTheme() {
         val isDark =
-            App.config.data.appThemeInApp == "dark"
+            App.config.data.appThemeInApp != "light"
 
         linearBackground.setBackgroundResource(
             if (isDark) {

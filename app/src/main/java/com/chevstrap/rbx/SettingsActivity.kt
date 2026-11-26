@@ -15,6 +15,8 @@ import androidx.activity.result.contract.ActivityResultContracts.GetContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import com.chevstrap.rbx.appDirectories.RobloxAccessMode
+import com.chevstrap.rbx.appDirectories.RobloxClientData
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.integrations.DynamicIslandMonitor
 import com.chevstrap.rbx.extensions.applySystemBarInsets
@@ -23,12 +25,13 @@ import com.chevstrap.rbx.ui.Frontend
 import com.chevstrap.rbx.ui.components.ResponsiveLayout
 import com.chevstrap.rbx.ui.views.settings.pages.AboutOneFragment
 import com.chevstrap.rbx.ui.views.settings.pages.AccountFragment
-import com.chevstrap.rbx.ui.views.settings.pages.BehaviourFragment
 import com.chevstrap.rbx.ui.views.settings.pages.ChevstrapFragment
+import com.chevstrap.rbx.ui.views.settings.pages.LauncherHomeFragment
 import com.chevstrap.rbx.ui.views.settings.pages.IntegrationsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LogViewerFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LoginWebFragment
 import com.chevstrap.rbx.ui.views.settings.pages.ModsFragment
+import com.chevstrap.rbx.ui.views.settings.pages.SettingsHomeFragment
 import com.chevstrap.rbx.ui.views.settings.SettingsScreen
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import com.chevstrap.rbx.utility.AppPermissions
@@ -52,6 +55,7 @@ class SettingsActivity : AppCompatActivity() {
         applySystemBarInsets()
 
         App.savedSettingsActivity = this
+        App.savedMainActivity = this
 
         viewModel = ViewModelProvider(this)[
             SettingsScreenViewModel::class.java
@@ -90,19 +94,19 @@ class SettingsActivity : AppCompatActivity() {
 
         findViewById<android.widget.LinearLayout>(
             R.id.button_close
-        ).setOnClickListener {
+        )?.setOnClickListener {
             showMessageBoxUnsavedChanges()
         }
 
         findViewById<android.widget.LinearLayout>(
             R.id.button_save
-        ).setOnClickListener {
+        )?.setOnClickListener {
             App.config.save()
         }
 
         findViewById<android.widget.LinearLayout>(
             R.id.button_saveandlaunch
-        ).setOnClickListener {
+        )?.setOnClickListener {
             launchClient()
         }
     }
@@ -148,6 +152,12 @@ class SettingsActivity : AppCompatActivity() {
         )
 
         setupListeners()
+        checkFirst()
+
+        if (CustomWatcher.isWatchingEnabled()) {
+            WatcherService.start(applicationContext)
+            CustomWatcher.resumeRpc()
+        }
 
         settingsScreen.updateTheme(
             App.config.data.appThemeInApp
@@ -155,7 +165,7 @@ class SettingsActivity : AppCompatActivity() {
             window.decorView.post {
                 if (!isFinishing && !isDestroyed) {
                     movePage(
-                        SettingsScreenViewModel.PAGE_INTEGRATIONS
+                        SettingsScreenViewModel.PAGE_LAUNCHER
                     )
                 }
             }
@@ -168,13 +178,15 @@ class SettingsActivity : AppCompatActivity() {
         )
 
         App.config.listen(ConfigData::appThemeInApp) { value ->
-            settingsScreen.updateTheme(value) {
-                refreshCurrentPage()
+            runOnUiThread {
+                settingsScreen.updateTheme(value) {
+                    refreshCurrentPage()
+                }
             }
         }
 
         App.config.listen(ConfigData::backgroundImageUri) { _ ->
-            settingsScreen.refreshLinear27 {
+            runOnUiThread {
                 settingsScreen.updateTheme(App.config.data.appThemeInApp) {
                     refreshCurrentPage()
                 }
@@ -182,63 +194,114 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private val smallModeListener: (Boolean) -> Unit =
-        { isSmallMode ->
+    private val smallModeListener:
+            (Boolean) -> Unit = { isSmall ->
 
+        runOnUiThread {
             settingsScreen.updateSmallMode(
-                isSmallMode
+                isSmall
             )
-
-            settingsScreen.refreshLinear27 {
-                refreshCurrentPage()
-            }
         }
+    }
 
     override fun onConfigurationChanged(
         newConfig: Configuration
     ) {
 
-        super.onConfigurationChanged(newConfig)
-
-        App.isSmallMode =
-            ResponsiveLayout.isSmallMode(newConfig)
-
-        settingsScreen.updateSmallMode(
-            App.isSmallMode
+        super.onConfigurationChanged(
+            newConfig
         )
 
-        settingsScreen.refreshLinear27 {
-            refreshCurrentPage()
-        }
+        val newSmallMode =
+            ResponsiveLayout.isSmallMode(
+                newConfig
+            )
+
+        App.isSmallMode =
+            newSmallMode
+
+        settingsScreen.updateSmallMode(
+            newSmallMode
+        )
+    }
+
+    fun movePage(whatPage: String) {
+        movePage(
+            whatPage,
+            false,
+            null
+        )
     }
 
     fun movePage(
         whatPage: String,
-        text: String? = null
+        text: String?
+    ) {
+        movePage(
+            whatPage,
+            false,
+            text
+        )
+    }
+
+    fun movePage(
+        whatPage: String,
+        backPage: Boolean,
+        text: String?
     ) {
 
-        if (!viewModel.moveToPage(whatPage, text)) {
+        try {
 
-            if (!viewModel.isValidPage(whatPage)) {
-
-                Frontend.showExceptionDialog(
-                    App.savedFragmentActivity,
-                    ResourceManagerEx.getStringOrEmpty(
-                        App.appContext,
-                        R.string.dialog_failed_to_navigate_to_a_page
-                    ),
-                    IllegalArgumentException(
-                        "Unknown page: $whatPage"
-                    )
+            if (
+                backPage &&
+                viewModel.currentPage == whatPage
+            ) {
+                viewModel.setPage(
+                    null,
+                    null
                 )
             }
 
-            return
-        }
+            if (
+                !viewModel.moveToPage(
+                    whatPage,
+                    text
+                )
+            ) {
+                return
+            }
 
-        settingsScreen.setCurrentMenuButton(
-            whatPage
-        )
+            settingsScreen
+                .getContentContainer()
+                ?.animate()
+                ?.alpha(0f)
+                ?.setDuration(120L)
+                ?.withEndAction {
+                    proceedToNextPage(
+                        whatPage,
+                        text
+                    )
+                }
+                ?.start()
+                ?: proceedToNextPage(whatPage, text)
+
+        } catch (e: Exception) {
+
+            Frontend.showExceptionDialog(
+                App.savedFragmentActivity,
+                ResourceManagerEx.getStringOrEmpty(
+                    App.appContext,
+                    R.string.dialog_failed_to_navigate_to_a_page
+                ),
+                e
+            )
+        }
+    }
+
+    private fun proceedToNextPage(
+        whatPage: String,
+        text: String?
+    ) {
 
         val fragment = try {
 
@@ -343,10 +406,10 @@ class SettingsActivity : AppCompatActivity() {
                 ModsFragment()
 
             SettingsScreenViewModel.PAGE_LAUNCHER ->
-                BehaviourFragment()
+                LauncherHomeFragment()
 
             SettingsScreenViewModel.PAGE_SETTINGS ->
-                ChevstrapFragment()
+                SettingsHomeFragment()
 
             SettingsScreenViewModel.PAGE_ABOUT ->
                 AboutOneFragment()
@@ -369,67 +432,110 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun registerImagePicker() {
+    fun handleImagePicker() {
+        val intent = Intent(
+            Intent.ACTION_OPEN_DOCUMENT
+        ).apply {
+            addCategory(
+                Intent.CATEGORY_OPENABLE
+            )
 
-        imagePickerLauncher =
-            registerForActivityResult(
-                GetContent()
-            ) { uri ->
+            type = "image/*"
 
-                if (uri == null) {
-                    return@registerForActivityResult
-                }
+            flags =
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+        }
 
-                val path =
-                    saveBackgroundImage(uri)
-                        ?: return@registerForActivityResult
-
-                App.config.data.backgroundImageUri = path
-                App.config.checkForChanges()
-            }
-    }
-
-    private fun setupBackButton() {
-
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-
-                override fun handleOnBackPressed() {
-                    showMessageBoxUnsavedChanges()
-                }
-            }
+        imagePickerLauncher.launch(
+            intent.type
         )
     }
 
-    fun saveBackgroundImage(uri: Uri): String? {
+    fun saveImageAndUpdateState(
+        uri: Uri?
+    ) {
 
-        return try {
+        if (uri == null) return
 
-            val file = File(
-                App.appContext?.filesDir,
-                "custom_background.png"
-            )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
 
-            App.appContext
-                ?.contentResolver
-                ?.openInputStream(uri)
+            lifecycleScope.launch {
+
+                saveImageAsync(uri)
+
+                settingsScreen.updateTheme(
+                    App.config.data.appThemeInApp
+                ) {
+                    refreshCurrentPage()
+                }
+            }
+
+        } else {
+
+            lifecycleScope.launch {
+
+                if (!AppPermissions.request(
+                        this@SettingsActivity,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    )
+                ) {
+                    return@launch
+                }
+
+                saveImageAsync(uri)
+
+                settingsScreen.updateTheme(
+                    App.config.data.appThemeInApp
+                ) {
+                    refreshCurrentPage()
+                }
+            }
+        }
+    }
+
+    private suspend fun saveImageAsync(
+        uri: Uri
+    ) {
+
+            val folder =
+                File(Paths.localAppData)
+
+        if (!folder.exists()) {
+            folder.mkdirs()
+        }
+
+        val targetFile =
+            File(folder, "background.png")
+
+        try {
+
+            contentResolver
+                .openInputStream(uri)
                 ?.use { input ->
 
-                    FileOutputStream(file).use { output ->
+                    FileOutputStream(
+                        targetFile
+                    ).use { output ->
                         input.copyTo(output)
                     }
                 }
-                ?: return null
 
-            if (file.exists()) {
-                file.absolutePath
-            } else {
-                null
-            }
+            App.config.data.backgroundImageUri =
+                targetFile.absolutePath
 
-        } catch (_: Exception) {
-            null
+            App.config.save()
+
+        } catch (e: Exception) {
+
+            Frontend.showExceptionDialog(
+                App.savedFragmentActivity,
+                ResourceManagerEx.getStringOrEmpty(
+                    App.appContext,
+                    R.string.dialog_failed_to_save_background
+                ),
+                e
+            )
         }
     }
 
@@ -437,10 +543,11 @@ class SettingsActivity : AppCompatActivity() {
 
         return try {
 
-            val file = File(
-                App.appContext?.filesDir,
-                "custom_background.png"
-            )
+            val file =
+                File(
+                    Paths.localAppData,
+                    "background.png"
+                )
 
             if (file.exists()) {
                 file.delete()
@@ -454,45 +561,126 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    fun requestNotificationPermission() {
+    private fun checkFirst() {
+        val robloxData =
+            RobloxClientData()
 
-        if (
-            Build.VERSION.SDK_INT <
-            Build.VERSION_CODES.TIRAMISU
-        ) {
+        val directSuccess = try {
+            robloxData.isDirectAccessAvailable()
+        } catch (_: Exception) {
+            false
+        }
+
+        if (directSuccess) {
+            App.logger.writeLine("SettingsActivity::checkFirst", "Roblox directory accessible directly (${RobloxAccessMode.DIRECT})")
             return
         }
 
-        lifecycleScope.launch {
+        Thread {
+            val mode = try {
+                robloxData.getAccessMode()
+            } catch (e: Exception) {
+                App.logger.writeException("SettingsActivity::checkFirst", e)
+                RobloxAccessMode.NONE
+            }
 
-            AppPermissions.request(
-                this@SettingsActivity,
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-        }
+            App.logger.writeLine("SettingsActivity::checkFirst", "Roblox access mode: $mode")
+
+            if (mode != RobloxAccessMode.NONE) return@Thread
+
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                Frontend.showMessageBoxWithRunnable(
+                    this,
+                    ResourceManagerEx.getStringOrEmpty(
+                        App.appContext,
+                        R.string.dialog_access_to_roblox_directories_is_blocked
+                    ) +
+                            " " + "https://github.com/FrosSky/Chevstrap/wiki/Access-to-Roblox-directories-is-blocked",
+                    false,
+                    { finish() },
+                    null
+                )
+            }
+        }.start()
+    }
+
+    private fun setupBackButton() {
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+
+                override fun handleOnBackPressed() {
+
+                    when (viewModel.currentPage) {
+
+                        SettingsScreenViewModel.PAGE_LOG_VIEWER ->
+                            movePage(
+                                SettingsScreenViewModel.PAGE_SETTINGS
+                            )
+
+                        SettingsScreenViewModel.PAGE_LOGGED,
+                        SettingsScreenViewModel.PAGE_LOGIN_WEB ->
+                            movePage(
+                                SettingsScreenViewModel.PAGE_SETTINGS
+                            )
+
+                        else ->
+                            showMessageBoxUnsavedChanges()
+                    }
+                }
+            }
+        )
+    }
+
+    private fun registerImagePicker() {
+
+        imagePickerLauncher =
+            registerForActivityResult(
+                GetContent()
+            ) { uri ->
+
+                saveImageAndUpdateState(uri)
+            }
     }
 
     fun requestOverlayPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        if (Settings.canDrawOverlays(this)) return
+
         overlayPermissionRequested = true
 
-        try {
-            startActivity(
-                Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName")
-                )
-            )
-        } catch (_: ActivityNotFoundException) {
-            overlayPermissionRequested = false
+        Frontend.showMessageBoxWithRunnable(
+            App.savedFragmentActivity,
+            ResourceManagerEx.getStringOrEmpty(
+                App.appContext,
+                R.string.dialog_feature_requires_overlay_permission
+            ),
+            true,
+            {
+                try {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:$packageName")
+                        )
+                    )
+                } catch (_: ActivityNotFoundException) {
+                    overlayPermissionRequested = false
 
-            Frontend.showMessageBox(
-                App.savedFragmentActivity,
-                ResourceManagerEx.getStringOrEmpty(
-                    App.appContext,
-                    R.string.dialog_feature_requires_overlay_permission
-                )
-            )
-        }
+                    Frontend.showMessageBox(
+                        App.savedFragmentActivity,
+                        ResourceManagerEx.getStringOrEmpty(
+                            App.appContext,
+                            R.string.dialog_feature_requires_overlay_permission
+                        )
+                    )
+                }
+            },
+            {
+                overlayPermissionRequested = false
+            }
+        )
     }
 
     fun requestNotificationListenerAccess() {
@@ -514,6 +702,10 @@ class SettingsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
 
+        if (App.config.data.showGameActivity) {
+            CustomWatcher.resumeRpc()
+        }
+
         if (App.config.data.dynamicIslandEnabled) {
             DynamicIslandMonitor.refresh(applicationContext)
         }
@@ -525,6 +717,23 @@ class SettingsActivity : AppCompatActivity() {
             } catch (_: Exception) {
             }
         }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(
+            requestCode,
+            permissions,
+            grantResults
+        )
+
+        AppPermissions.handleResult(
+            requestCode,
+            grantResults
+        )
     }
 
     fun showMessageBoxUnsavedChanges() {

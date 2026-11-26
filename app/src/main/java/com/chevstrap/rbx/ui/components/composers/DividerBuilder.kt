@@ -23,7 +23,7 @@ object DividerBuilder {
         divider.layoutParams = params
 
         val dark =
-            App.config.data.appThemeInApp == "dark"
+            App.config.data.appThemeInApp != "light"
 
         divider.setBackgroundColor(
             if (dark)

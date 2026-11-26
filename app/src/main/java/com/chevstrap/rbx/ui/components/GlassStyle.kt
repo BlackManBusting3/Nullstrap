@@ -42,20 +42,18 @@ object GlassStyle {
         val strokeWidth = (density + 0.5f).toInt().coerceAtLeast(1)
 
         val base =
-            GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                palette.colors
-            ).apply {
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
                 cornerRadius = radius
+                setColor(palette.color)
                 setStroke(strokeWidth, palette.stroke)
             }
 
         val highlight =
-            GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(palette.highlight, Color.TRANSPARENT)
-            ).apply {
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
                 cornerRadius = radius
+                setColor(Color.TRANSPARENT)
             }
 
         return LayerDrawable(
@@ -82,12 +80,9 @@ object GlassStyle {
         val density = view.resources.displayMetrics.density
         val strokeWidth = (density + 0.5f).toInt().coerceAtLeast(1)
 
-        drawable.setOrientation(
-            GradientDrawable.Orientation.TOP_BOTTOM
-        )
-
-        drawable.setColors(palette.colors)
+        drawable.shape = GradientDrawable.RECTANGLE
         drawable.cornerRadius = radiusDp * density
+        drawable.setColor(palette.color)
         drawable.setStroke(strokeWidth, palette.stroke)
 
         return drawable
@@ -96,19 +91,15 @@ object GlassStyle {
     @JvmStatic
     fun strokeColor(isDark: Boolean): Int {
         return if (isDark) {
-            "#59FFFFFF".toColorInt()
+            "#262B3A".toColorInt()
         } else {
-            "#80FFFFFF".toColorInt()
+            "#D8DCE8".toColorInt()
         }
     }
 
     @JvmStatic
     fun highlightColor(isDark: Boolean): Int {
-        return if (isDark) {
-            "#26FFFFFF".toColorInt()
-        } else {
-            "#66FFFFFF".toColorInt()
-        }
+        return Color.TRANSPARENT
     }
 
     @JvmStatic
@@ -124,221 +115,111 @@ object GlassStyle {
         variant: GlassStyleVariant
     ): Float {
         return when (variant) {
-            GlassStyleVariant.PANEL -> 22f
-            GlassStyleVariant.BUTTON -> 30f
-            GlassStyleVariant.TEXTBOX -> 20f
-            GlassStyleVariant.DROPDOWN -> 30f
-            GlassStyleVariant.ACCENT -> 30f
-            GlassStyleVariant.NEUTRAL -> 30f
+            GlassStyleVariant.PANEL -> 18f
+            GlassStyleVariant.BUTTON -> 14f
+            GlassStyleVariant.TEXTBOX -> 14f
+            GlassStyleVariant.DROPDOWN -> 14f
+            GlassStyleVariant.ACCENT -> 14f
+            GlassStyleVariant.NEUTRAL -> 14f
             GlassStyleVariant.MENU_ACTIVE -> 14f
-            GlassStyleVariant.MENU_INACTIVE -> 10f
+            GlassStyleVariant.MENU_INACTIVE -> 14f
         }
     }
 
     private fun palette(
         variant: GlassStyleVariant
-    ): GlassPalette {
-        val isDark =
-            App.config.data.appThemeInApp == "dark"
+    ): SolidPalette {
+        val isDark = App.config.data.appThemeInApp != "light"
 
-        return when (variant) {
-            GlassStyleVariant.PANEL -> {
-                if (isDark) {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#401A1A22".toColorInt(),
-                            "#33111118".toColorInt(),
-                            "#266A1FB0".toColorInt()
-                        ),
-                        stroke = "#40FFFFFF".toColorInt(),
-                        highlight = "#1FFFFFFF".toColorInt()
-                    )
-                } else {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#CCFFFFFF".toColorInt(),
-                            "#99F3ECFF".toColorInt(),
-                            "#66E8DDF5".toColorInt()
-                        ),
-                        stroke = "#66FFFFFF".toColorInt(),
-                        highlight = "#4DFFFFFF".toColorInt()
-                    )
-                }
+        return if (isDark) {
+            when (variant) {
+                GlassStyleVariant.PANEL -> SolidPalette(
+                    color = "#161A24".toColorInt(),
+                    stroke = "#262B3A".toColorInt()
+                )
+
+                GlassStyleVariant.BUTTON -> SolidPalette(
+                    color = "#161A24".toColorInt(),
+                    stroke = "#262B3A".toColorInt()
+                )
+
+                GlassStyleVariant.TEXTBOX -> SolidPalette(
+                    color = "#1C2030".toColorInt(),
+                    stroke = "#262B3A".toColorInt()
+                )
+
+                GlassStyleVariant.DROPDOWN -> SolidPalette(
+                    color = "#1C2030".toColorInt(),
+                    stroke = "#262B3A".toColorInt()
+                )
+
+                GlassStyleVariant.ACCENT -> SolidPalette(
+                    color = "#A78BFA".toColorInt(),
+                    stroke = "#C4B5FD".toColorInt()
+                )
+
+                GlassStyleVariant.NEUTRAL -> SolidPalette(
+                    color = "#1C2030".toColorInt(),
+                    stroke = "#262B3A".toColorInt()
+                )
+
+                GlassStyleVariant.MENU_ACTIVE -> SolidPalette(
+                    color = "#241C38".toColorInt(),
+                    stroke = "#A78BFA".toColorInt()
+                )
+
+                GlassStyleVariant.MENU_INACTIVE -> SolidPalette(
+                    color = "#161A24".toColorInt(),
+                    stroke = "#262B3A".toColorInt()
+                )
             }
+        } else {
+            when (variant) {
+                GlassStyleVariant.PANEL -> SolidPalette(
+                    color = "#F5F7FB".toColorInt(),
+                    stroke = "#D8DCE8".toColorInt()
+                )
 
-            GlassStyleVariant.BUTTON -> {
-                if (isDark) {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#4D202028".toColorInt(),
-                            "#3A15151C".toColorInt(),
-                            "#2A6A1FB0".toColorInt()
-                        ),
-                        stroke = "#59FFFFFF".toColorInt(),
-                        highlight = "#26FFFFFF".toColorInt()
-                    )
-                } else {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#E6FFFFFF".toColorInt(),
-                            "#B3EFE7FF".toColorInt(),
-                            "#80E8DDF5".toColorInt()
-                        ),
-                        stroke = "#80FFFFFF".toColorInt(),
-                        highlight = "#66FFFFFF".toColorInt()
-                    )
-                }
-            }
+                GlassStyleVariant.BUTTON -> SolidPalette(
+                    color = "#FFFFFF".toColorInt(),
+                    stroke = "#D8DCE8".toColorInt()
+                )
 
-            GlassStyleVariant.TEXTBOX -> {
-                if (isDark) {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#331A1A22".toColorInt(),
-                            "#26111118".toColorInt(),
-                            "#1F6A1FB0".toColorInt()
-                        ),
-                        stroke = "#40FFFFFF".toColorInt(),
-                        highlight = "#1FFFFFFF".toColorInt()
-                    )
-                } else {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#B3FFFFFF".toColorInt(),
-                            "#80F7F1FF".toColorInt(),
-                            "#66E8DDF5".toColorInt()
-                        ),
-                        stroke = "#66FFFFFF".toColorInt(),
-                        highlight = "#4DFFFFFF".toColorInt()
-                    )
-                }
-            }
+                GlassStyleVariant.TEXTBOX -> SolidPalette(
+                    color = "#FFFFFF".toColorInt(),
+                    stroke = "#D8DCE8".toColorInt()
+                )
 
-            GlassStyleVariant.DROPDOWN -> {
-                if (isDark) {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#3D262626".toColorInt(),
-                            "#2A1F1F26".toColorInt(),
-                            "#206A1FB0".toColorInt()
-                        ),
-                        stroke = "#4DFFFFFF".toColorInt(),
-                        highlight = "#26FFFFFF".toColorInt()
-                    )
-                } else {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#CCFFFFFF".toColorInt(),
-                            "#99F7F1FF".toColorInt(),
-                            "#66DADADA".toColorInt()
-                        ),
-                        stroke = "#66FFFFFF".toColorInt(),
-                        highlight = "#4DFFFFFF".toColorInt()
-                    )
-                }
-            }
+                GlassStyleVariant.DROPDOWN -> SolidPalette(
+                    color = "#FFFFFF".toColorInt(),
+                    stroke = "#D8DCE8".toColorInt()
+                )
 
-            GlassStyleVariant.ACCENT -> {
-                if (isDark) {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#D96A1FB0".toColorInt(),
-                            "#B2550FA0".toColorInt(),
-                            "#99330D70".toColorInt()
-                        ),
-                        stroke = "#80FFFFFF".toColorInt(),
-                        highlight = "#3DFFFFFF".toColorInt()
-                    )
-                } else {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#E6B55CFF".toColorInt(),
-                            "#B3A259FF".toColorInt(),
-                            "#806A1FB0".toColorInt()
-                        ),
-                        stroke = "#99FFFFFF".toColorInt(),
-                        highlight = "#66FFFFFF".toColorInt()
-                    )
-                }
-            }
+                GlassStyleVariant.ACCENT -> SolidPalette(
+                    color = "#8B5CF6".toColorInt(),
+                    stroke = "#A78BFA".toColorInt()
+                )
 
-            GlassStyleVariant.NEUTRAL -> {
-                if (isDark) {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#D91A1A1F".toColorInt(),
-                            "#B3141418".toColorInt(),
-                            "#990D0D10".toColorInt()
-                        ),
-                        stroke = "#59FFFFFF".toColorInt(),
-                        highlight = "#26FFFFFF".toColorInt()
-                    )
-                } else {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#CC1A1A1F".toColorInt(),
-                            "#B3141418".toColorInt(),
-                            "#990D0D10".toColorInt()
-                        ),
-                        stroke = "#59FFFFFF".toColorInt(),
-                        highlight = "#26FFFFFF".toColorInt()
-                    )
-                }
-            }
+                GlassStyleVariant.NEUTRAL -> SolidPalette(
+                    color = "#ECEFF5".toColorInt(),
+                    stroke = "#D8DCE8".toColorInt()
+                )
 
-            GlassStyleVariant.MENU_ACTIVE -> {
-                if (isDark) {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#B3661FB0".toColorInt(),
-                            "#804D1690".toColorInt(),
-                            "#66330D70".toColorInt()
-                        ),
-                        stroke = "#59FFFFFF".toColorInt(),
-                        highlight = "#26FFFFFF".toColorInt()
-                    )
-                } else {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#CCE8DDF5".toColorInt(),
-                            "#99D8C7F0".toColorInt(),
-                            "#66B55CFF".toColorInt()
-                        ),
-                        stroke = "#80FFFFFF".toColorInt(),
-                        highlight = "#66FFFFFF".toColorInt()
-                    )
-                }
-            }
+                GlassStyleVariant.MENU_ACTIVE -> SolidPalette(
+                    color = "#EDE9FE".toColorInt(),
+                    stroke = "#8B5CF6".toColorInt()
+                )
 
-            GlassStyleVariant.MENU_INACTIVE -> {
-                if (isDark) {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#1AFFFFFF".toColorInt(),
-                            "#14FFFFFF".toColorInt(),
-                            "#0DFFFFFF".toColorInt()
-                        ),
-                        stroke = "#26FFFFFF".toColorInt(),
-                        highlight = "#14FFFFFF".toColorInt()
-                    )
-                } else {
-                    GlassPalette(
-                        colors = intArrayOf(
-                            "#33FFFFFF".toColorInt(),
-                            "#26FFFFFF".toColorInt(),
-                            "#1AFFFFFF".toColorInt()
-                        ),
-                        stroke = "#59FFFFFF".toColorInt(),
-                        highlight = "#4DFFFFFF".toColorInt()
-                    )
-                }
+                GlassStyleVariant.MENU_INACTIVE -> SolidPalette(
+                    color = "#FFFFFF".toColorInt(),
+                    stroke = "#D8DCE8".toColorInt()
+                )
             }
         }
     }
 
-    private data class GlassPalette(
-        val colors: IntArray,
-        val stroke: Int,
-        val highlight: Int
+    private data class SolidPalette(
+        val color: Int,
+        val stroke: Int
     )
 }

@@ -123,7 +123,7 @@ class MessageboxFragment : DialogFragment() {
         val drawable = GradientDrawable()
         drawable.cornerRadius = 30f
 
-        if (App.config.data.appThemeInApp == "dark") {
+        if (App.config.data.appThemeInApp != "light") {
             drawable.setColor("#070707".toColorInt())
             drawable.setStroke(1, "#353535".toColorInt())
         } else if (App.config.data.appThemeInApp == "light") {
@@ -162,7 +162,7 @@ class MessageboxFragment : DialogFragment() {
                 drawable.setColor("#EFEFEF".toColorInt())
                 drawable.setStroke(5, "#EAEAEA".toColorInt())
             }
-        } else if (App.config.data.appThemeInApp == "dark") {
+        } else if (App.config.data.appThemeInApp != "light") {
             if (useTransparent) {
                 drawable.setColor("#99060606".toColorInt())
                 drawable.setStroke(5, "#99151515".toColorInt())
@@ -174,7 +174,7 @@ class MessageboxFragment : DialogFragment() {
 
         if (App.config.data.appThemeInApp == "light") {
             textview3!!.setTextColor("#000000".toColorInt())
-        } else if (App.config.data.appThemeInApp == "dark") {
+        } else if (App.config.data.appThemeInApp != "light") {
             textview3!!.setTextColor("#FFFFFF".toColorInt())
         }
 

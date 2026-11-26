@@ -104,7 +104,7 @@ class ModEditorFragment : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: android.os.Bundle?): Dialog {
         val context = requireContext()
         val density = resources.displayMetrics.density
-        val isDark = App.config.data.appThemeInApp == "dark"
+        val isDark = App.config.data.appThemeInApp != "light"
         val textColor = if (isDark) "#FFFFFF".toColorInt() else "#000000".toColorInt()
         val hintColor = "#808080".toColorInt()
 

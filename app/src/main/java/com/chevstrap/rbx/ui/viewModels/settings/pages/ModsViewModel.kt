@@ -70,13 +70,10 @@ class ModsViewModel {
                 return
             }
 
-            val antiLag =
-                performanceMode == PERFORMANCE_MODE_ANTI_LAG
-
             applyFpsMod(
                 state.copy(
-                    fpsUnlockEnabled = !antiLag,
-                    antiLagEnabled = antiLag
+                    fpsUnlockEnabled = true,
+                    antiLagEnabled = true
                 )
             )
         }
@@ -93,16 +90,11 @@ class ModsViewModel {
 
             App.config.data.performanceMode = mode
 
-            val state = getFpsModState()
-
-            applyFpsMod(
-                state.copy(
-                    fpsUnlockEnabled =
-                        mode == PERFORMANCE_MODE_FPS_UNLOCK,
-                    antiLagEnabled =
-                        mode == PERFORMANCE_MODE_ANTI_LAG
-                )
-            )
+            if (mode == PERFORMANCE_MODE_ANTI_LAG) {
+                antiLagEnabled = true
+            } else {
+                fpsUnlockEnabled = true
+            }
         }
 
     var fpsCapText: String
@@ -112,7 +104,7 @@ class ModsViewModel {
             App.config.data.fpsUnlockCap = cap
 
             val state = getFpsModState()
-            if (state.fpsUnlockEnabled) {
+            if (state.fpsUnlockEnabled || state.antiLagEnabled) {
                 applyFpsMod(
                     state.copy(
                         fpsCap = cap

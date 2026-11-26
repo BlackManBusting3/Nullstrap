@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ConfigData(
     var activityTrackerEnabled: Boolean = false,
-    var appThemeInApp: String = "dark",
+    var appThemeInApp: String = "midnight",
     var backgroundImageUri: String = "",
     var showGameActivity: Boolean = false,
     var allowActivityJoining: Boolean = false,

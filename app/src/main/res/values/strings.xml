@@ -89,6 +89,7 @@
     <string name="dialog_remove_custom_background">Are you sure you want to remove your custom background image and restore the default background?</string>
     <string name="dialog_failed_to_navigate_to_a_page">Failed to navigate to a page. More information:</string>
     <string name="dialog_failed_to_refresh_page">An issue occurred while refreshing a page. More information:</string>
+    <string name="dialog_failed_to_save_background">An issue occurred while saving the custom background. More information:</string>
     <string name="dialog_feature_requires_discord_login">This feature cannot be used without logging in with Discord first.</string>
     <string name="dialog_feature_requires_notification_permission">This feature cannot be used unless notification permission is granted.</string>
     <string name="dialog_feature_requires_overlay_permission">This feature cannot be used unless permission to display over other apps is granted.</string>
@@ -108,6 +109,7 @@
     <string name="enums_presets_integrations_overlay_position_bottom_right">Bottom right</string>
     <string name="enums_presets_integrations_overlay_position_top_left">Top left</string>
     <string name="enums_presets_integrations_overlay_position_top_right">Top right</string>
+    <string name="enums_presets_settings_app_theme_in_app_midnight">Midnight</string>
     <string name="enums_presets_settings_app_theme_in_app_dark">Dark</string>
     <string name="enums_presets_settings_app_theme_in_app_light">Light</string>
 
@@ -179,12 +181,12 @@
     <string name="menu_mods_null_gui_description">Adds the Null Gui script to Delta Autoexecute.</string>
     <string name="menu_mods_add_mod_title">Add mod</string>
     <string name="menu_mods_add_mod_description">Create your own mod. Files are saved to Download/ChevstrapMods.</string>
-    <string name="menu_mods_section_my_mods">My Mods</string>
+    <string name="menu_mods_section_my_mods">Custom mods</string>
     <string name="menu_mods_edit">Edit</string>
     <string name="menu_mods_delete">Delete</string>
     <string name="menu_mods_settings">Settings</string>
     <string name="menu_mods_performance_settings_title">peformance settings</string>
-    <string name="menu_mods_performance_settings_description">Choose one performance mod at a time and set the FPS cap.</string>
+    <string name="menu_mods_performance_settings_description">Enable FPS unlocker and anti lag together and set the FPS cap.</string>
     <string name="menu_mods_performance_mode_title">Performance mode</string>
     <string name="menu_mods_performance_mode_description">Enable only the FPS unlocker or anti lag.</string>
     <string name="menu_mods_performance_mode_fps_unlock">FPS unlocker</string>
@@ -232,7 +234,8 @@
     <string name="menu_settings_open_logs_viewer_title">Logs Viewer Menu</string>
 
     <!-- Menu -->
-    <string name="menu_title">Chevstrap menu</string>
+    <string name="menu_title">NullStrap</string>
+    <string name="menu_settings_title">Settings</string>
 
     <!-- Notifications -->
     <string name="notification_connected_to_a_server">Connected to a server</string>

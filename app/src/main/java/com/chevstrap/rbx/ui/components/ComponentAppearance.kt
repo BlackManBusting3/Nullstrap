@@ -57,7 +57,7 @@ object ComponentAppearance {
                 GlassStyleVariant.DROPDOWN
             )
 
-        val isDark = App.config.data.appThemeInApp == "dark"
+        val isDark = App.config.data.appThemeInApp != "light"
 
         val arrow = ContextCompat.getDrawable(
             spinner.context,

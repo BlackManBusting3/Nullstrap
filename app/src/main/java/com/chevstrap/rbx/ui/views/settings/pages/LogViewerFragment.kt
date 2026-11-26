@@ -54,7 +54,7 @@ class LogViewerFragment : Fragment() {
     private fun applyTheme() {
         val drawable = GradientDrawable()
 
-        if (App.config.data.appThemeInApp == "dark") {
+        if (App.config.data.appThemeInApp != "light") {
             drawable.setColor("#111111".toColorInt())
             drawable.setStroke(2, "#070707".toColorInt())
             editText.setTextColor(0xFFFFFFFF.toInt())

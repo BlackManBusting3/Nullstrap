@@ -292,7 +292,7 @@ class LogExplorerFragment : DialogFragment() {
             }
 
             val dark =
-                App.config.data.appThemeInApp == "dark"
+                App.config.data.appThemeInApp != "light"
 
             val useTransparent =
                 App.config.data.backgroundImageUri.isNotEmpty()
@@ -638,7 +638,7 @@ class LogExplorerFragment : DialogFragment() {
 
         private fun applyTheme() {
             val dark =
-                App.config.data.appThemeInApp == "dark"
+                App.config.data.appThemeInApp != "light"
 
             container.background =
                 GradientDrawable().apply {
