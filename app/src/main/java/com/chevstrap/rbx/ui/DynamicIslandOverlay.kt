@@ -126,7 +126,7 @@ object DynamicIslandOverlay {
         val scale = configScale()
         val root = view.findViewById<LinearLayout>(R.id.dynamic_island_root)
 
-        root.minWidth = dpToPx(context, (260 * scale).toInt())
+        root.minimumWidth = dpToPx(context, (260 * scale).toInt())
 
         val padding = dpToPx(context, (10 * scale).toInt())
         root.setPadding(padding, padding, padding, padding)
