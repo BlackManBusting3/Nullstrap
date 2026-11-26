@@ -12,6 +12,7 @@ import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.BehaviourViewModel
 import com.chevstrap.rbx.ui.viewModels.settings.pages.ChevstrapViewModel
 import com.chevstrap.rbx.ui.viewModels.settings.pages.IntegrationsViewModel
+import com.chevstrap.rbx.ui.viewModels.settings.pages.LauncherHomeViewModel
 import org.json.JSONArray
 import org.json.JSONObject
 
