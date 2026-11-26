@@ -8,6 +8,7 @@ object RootShell {
     private const val TAG = "RootShell"
     private const val DEFAULT_TIMEOUT_MS = 10_000L
     private const val ROOT_CACHE_MS = 30_000L
+    private const val ROBLOX_PROBE_PATH = "/data/data/com.roblox.client"
 
     data class CommandResult(val exitCode: Int, val stdout: String, val stderr: String)
 
@@ -56,6 +57,12 @@ object RootShell {
     @Synchronized
     fun isRootGranted(force: Boolean = false): Boolean {
         if (PrivilegedShell.isGranted()) {
+            if (cachedRootGranted != true) {
+                cachedSuMode = null
+                App.logger.writeLine("$TAG::isRootGranted", "root access granted via Shizuku; resetting cached su mode")
+            }
+            cachedRootGranted = true
+            cachedAt = System.currentTimeMillis()
             App.logger.writeLine("$TAG::isRootGranted", "granted via Shizuku")
             return true
         }
@@ -73,6 +80,11 @@ object RootShell {
             false
         }
 
+        if (granted && cachedRootGranted != true) {
+            cachedSuMode = null
+            App.logger.writeLine("$TAG::isRootGranted", "root access granted; resetting cached su mode")
+        }
+
         cachedRootGranted = granted
         cachedAt = now
         App.logger.writeLine("$TAG::isRootGranted", "root granted=$granted")
@@ -81,6 +93,7 @@ object RootShell {
 
     @JvmStatic
     fun requestRootPermission(): Boolean {
+        clearCache()
         PrivilegedShell.requestPermission()
         return isRootGranted(force = true)
     }
@@ -97,14 +110,33 @@ object RootShell {
     fun detectSuMode(force: Boolean = false): SuMode {
         if (!force) cachedSuMode?.let { return it }
 
-        val mode = when {
-            rawSu(arrayOf("su", "-mm", "-c", "id")).isUidZero() -> SuMode.MM
-            rawSu(arrayOf("su", "-c", "nsenter -t 1 -m id")).isUidZero() -> SuMode.NSENTER
-            else -> SuMode.PLAIN
+        val pathProbe = "id && test -e $ROBLOX_PROBE_PATH"
+        val mmUid = rawSu(arrayOf("su", "-mm", "-c", "id"))
+        val nsUid = rawSu(arrayOf("su", "-c", "nsenter -t 1 -m -- id"))
+        val plainUid = rawSu(arrayOf("su", "-c", "id"))
+        val mmPath = if (mmUid.isUidZero()) rawSu(arrayOf("su", "-mm", "-c", pathProbe)) else null
+        val nsPath = if (nsUid.isUidZero()) rawSu(arrayOf("su", "-c", "nsenter -t 1 -m -- sh -c ${esc(pathProbe)}")) else null
+        val plainPath = if (plainUid.isUidZero()) rawSu(arrayOf("su", "-c", pathProbe)) else null
+
+        val detected = when {
+            mmPath?.isUidZero() == true -> SuMode.MM
+            nsPath?.isUidZero() == true -> SuMode.NSENTER
+            plainPath?.isUidZero() == true -> SuMode.PLAIN
+            mmUid.isUidZero() -> SuMode.MM
+            nsUid.isUidZero() -> SuMode.NSENTER
+            plainUid.isUidZero() -> SuMode.PLAIN
+            else -> null
         }
-        cachedSuMode = mode
-        App.logger.writeLine("$TAG::detectSuMode", "su mode=$mode")
-        return mode
+
+        if (detected == null) {
+            cachedSuMode = null
+            App.logger.writeLine("$TAG::detectSuMode", "su mode unavailable; will retry")
+            return SuMode.PLAIN
+        }
+
+        cachedSuMode = detected
+        App.logger.writeLine("$TAG::detectSuMode", "su mode=$detected")
+        return detected
     }
 
     private fun rawSu(argv: Array<String>, timeoutMs: Long = 8_000L): RawSuResult {
@@ -145,13 +177,20 @@ object RootShell {
 
     @JvmStatic
     fun execAsRootBytes(command: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): RawResult {
-        PrivilegedShell.execBytes(command, timeoutMs)?.let { return it }
+        val privileged = PrivilegedShell.execBytes(command, timeoutMs)
+        if (privileged != null && privileged.exitCode == 0) return privileged
 
+        val suResult = execViaSu(command, timeoutMs)
+        if (privileged == null || suResult.exitCode == 0) return suResult
+        return if (privileged.stdout.isNotEmpty() || privileged.stderr.isNotEmpty()) privileged else suResult
+    }
+
+    private fun execViaSu(command: String, timeoutMs: Long): RawResult {
         var process: Process? = null
         try {
             val argv = when (detectSuMode()) {
                 SuMode.MM -> arrayOf("su", "-mm", "-c", command)
-                SuMode.NSENTER -> arrayOf("su", "-c", "nsenter -t 1 -m sh -c ${esc(command)}")
+                SuMode.NSENTER -> arrayOf("su", "-c", "nsenter -t 1 -m -- sh -c ${esc(command)}")
                 SuMode.PLAIN -> arrayOf("su", "-c", command)
             }
             val p = Runtime.getRuntime().exec(argv)
@@ -200,25 +239,26 @@ object RootShell {
         process?.destroy()
     }
 
-    @JvmStatic
-    fun exists(path: String): Boolean {
+    private fun testPathViaPrivilegedShell(path: String, flag: String): Boolean {
+        val command = "test $flag ${esc(path)}"
+        val privileged = PrivilegedShell.execBytes(command, 8_000L)
+        if (privileged != null && privileged.exitCode == 0) return true
         return try {
-            if (execAsRoot("ls -ld ${esc(path)} 2>/dev/null", 8_000L).exitCode == 0) return true
-            execAsRoot("test -e ${esc(path)} && echo EXISTS || echo MISSING", 8_000L).stdout.contains("EXISTS")
+            execViaSu(command, 8_000L).exitCode == 0
         } catch (e: Exception) {
-            App.logger.writeException("$TAG::exists", e)
+            App.logger.writeException("$TAG::testPathViaPrivilegedShell", e)
             false
         }
     }
 
     @JvmStatic
+    fun exists(path: String): Boolean {
+        return testPathViaPrivilegedShell(path, "-e")
+    }
+
+    @JvmStatic
     fun isDirectory(path: String): Boolean {
-        return try {
-            execAsRoot("test -d ${esc(path)} && echo ISDIR || echo NOTDIR", 8_000L).stdout.contains("ISDIR")
-        } catch (e: Exception) {
-            App.logger.writeException("$TAG::isDirectory", e)
-            false
-        }
+        return testPathViaPrivilegedShell(path, "-d")
     }
 
     @JvmStatic
@@ -265,7 +305,7 @@ object RootShell {
         for (p in paths) {
             val mm = rawSu(arrayOf("su", "-mm", "-c", "ls -ld ${esc(p)} 2>&1"), 10_000L)
             sb.append("[su-mm ls-ld $p] exit=${mm.exitCode} out=${mm.stdout.trim().take(300)}\n")
-            val ns = rawSu(arrayOf("su", "-c", "nsenter -t 1 -m ls -ld ${esc(p)} 2>&1"), 10_000L)
+            val ns = rawSu(arrayOf("su", "-c", "nsenter -t 1 -m -- ls -ld ${esc(p)} 2>&1"), 10_000L)
             sb.append("[nsenter ls-ld $p] exit=${ns.exitCode} out=${ns.stdout.trim().take(300)}\n")
         }
         val ownPkg = App.appContext?.packageName ?: "com.chevstrap.rbx"

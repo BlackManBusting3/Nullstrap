@@ -38,8 +38,12 @@ class ActivityWatcher {
     @Volatile
     var isInExperience = false
 
-    @Volatile
-    var isEnableRPC = false
+    val isEnableRPC: Boolean
+        get() = try {
+            App.config.data.showGameActivity
+        } catch (_: Exception) {
+            false
+        }
 
     @Volatile
     @JvmField
@@ -79,7 +83,6 @@ class ActivityWatcher {
             return
         }
 
-        isEnableRPC = App.config.data.showGameActivity
         discordRPC = CustomWatcher.getInstance().robloxDiscordRPC
 
         if (accessMode == RobloxAccessMode.ROOT) {
@@ -848,7 +851,6 @@ class ActivityWatcher {
             NotifyIconWrapper.hideDiscordRpcVisibilityNotification(it)
         }
 
-        isEnableRPC = App.config.data.showGameActivity
         discordRPC?.stopRPC()
     }
 

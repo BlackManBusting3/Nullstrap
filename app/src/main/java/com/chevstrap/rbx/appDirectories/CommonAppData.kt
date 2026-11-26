@@ -13,6 +13,10 @@ enum class RobloxAccessMode {
 
 abstract class CommonAppData {
     abstract val executablePackage: String?
+
+    private data class VirtualPaths(val at: Long, val paths: List<String>)
+    private val virtualPathCache = mutableMapOf<String, VirtualPaths>()
+
     val executablePath: String?
         get() {
             try {
@@ -207,8 +211,44 @@ abstract class CommonAppData {
                 }
         }
 
+        virtualSpaceCandidates(packageName).forEach { addCandidate(it) }
+
         addCandidate("/data/data/$packageName")
         return candidates.toList()
+    }
+
+    @Synchronized
+    private fun virtualSpaceCandidates(packageName: String): List<String> {
+        val now = System.currentTimeMillis()
+        val cached = virtualPathCache[packageName]
+        if (cached != null && now - cached.at < 15_000L) return cached.paths
+        if (!isRootAccessEnabledByConfig() || !RootShell.isRootGranted()) return emptyList()
+
+        val quotedPackage = RootShell.esc(packageName)
+        val patterns = listOf(
+            "/data/data/*/virtual/data/user/*/$quotedPackage",
+            "/data/user/0/*/virtual/data/user/*/$quotedPackage",
+            "/data/data/*/virtual/data/user/0/$quotedPackage",
+            "/data/user/0/*/virtual/data/user/0/$quotedPackage",
+            "/data/data/*/virtual/app/$quotedPackage",
+            "/data/user/0/*/virtual/app/$quotedPackage"
+        )
+        val command = "ls -d ${patterns.joinToString(" ")} 2>/dev/null | sort -u | head -40"
+
+        val paths = try {
+            RootShell.execAsRoot(command, 10_000L).stdout.lineSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toList()
+        } catch (e: Exception) {
+            App.logger.writeException("CommonAppData::virtualSpaceCandidates", e)
+            emptyList()
+        }
+
+        if (paths.isNotEmpty()) {
+            virtualPathCache[packageName] = VirtualPaths(now, paths)
+        }
+        return paths
     }
 
     private fun isDirectDirReadable(dataDir: String): Boolean {
