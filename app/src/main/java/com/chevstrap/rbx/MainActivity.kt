@@ -10,6 +10,7 @@ import com.chevstrap.rbx.appDirectories.RobloxClientData
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.extensions.applySystemBarInsets
 import com.chevstrap.rbx.ui.Frontend
+import com.chevstrap.rbx.ui.components.ResponsiveLayout
 import com.chevstrap.rbx.ui.views.main.MainMenuScreen
 import com.chevstrap.rbx.ui.viewModels.main.MainMenuScreenViewModel
 
@@ -71,7 +72,7 @@ class MainActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
 
         App.isSmallMode =
-            newConfig.screenWidthDp < 600
+            ResponsiveLayout.isSmallMode(newConfig)
     }
 
     private val smallModeListener: (Boolean) -> Unit =

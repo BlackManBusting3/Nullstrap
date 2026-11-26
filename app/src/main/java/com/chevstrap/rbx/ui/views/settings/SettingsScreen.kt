@@ -18,6 +18,9 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
 import com.chevstrap.rbx.extensions.ResourceManagerEx
+import com.chevstrap.rbx.ui.components.GlassStyle
+import com.chevstrap.rbx.ui.components.GlassStyleVariant
+import com.chevstrap.rbx.ui.components.ResponsiveLayout
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import kotlin.math.round
 
@@ -41,8 +44,6 @@ class SettingsScreen(
         mutableListOf<MenuButton>()
 
     private var currentMenuButton: MenuButton? = null
-
-    private val wideScreenWidthDp = 600
 
     private lateinit var linear20: LinearLayout
     private lateinit var textview5: TextView
@@ -239,33 +240,19 @@ class SettingsScreen(
             container
         )
 
-        val density =
-            activity.resources.displayMetrics.density
-
         val activeBackground =
-            GradientDrawable().apply {
-                cornerRadius =
-                    10f * density
-
-                setStroke(
-                    0,
-                    Color.TRANSPARENT
-                )
-
-                setColor(
-                    Color.TRANSPARENT
-                )
-            }
+            GlassStyle.configure(
+                GradientDrawable(),
+                container,
+                GlassStyleVariant.MENU_ACTIVE
+            )
 
         val inactiveBackground =
-            GradientDrawable().apply {
-                cornerRadius =
-                    5f * density
-
-                setColor(
-                    Color.TRANSPARENT
-                )
-            }
+            GlassStyle.configure(
+                GradientDrawable(),
+                container,
+                GlassStyleVariant.MENU_INACTIVE
+            )
 
         val menuButton =
             MenuButton(
@@ -325,10 +312,13 @@ class SettingsScreen(
     ) {
 
         textView.visibility =
-            if (App.isSmallMode) {
-                View.GONE
-            } else {
+            if (ResponsiveLayout.showMenuLabels(
+                    activity.resources.configuration
+                )
+            ) {
                 View.VISIBLE
+            } else {
+                View.GONE
             }
     }
 
@@ -344,8 +334,10 @@ class SettingsScreen(
             App.config.data.appThemeInApp ==
                     "dark"
 
-        val isSmallMode =
-            App.isSmallMode
+        val showMenuLabels =
+            ResponsiveLayout.showMenuLabels(
+                activity.resources.configuration
+            )
 
         button.nameView
             .animate()
@@ -371,12 +363,10 @@ class SettingsScreen(
          */
         if (selected) {
 
-            button.activeBackground.setColor(
-                if (isDark) {
-                    "#060606".toColorInt()
-                } else {
-                    "#FFFFFF".toColorInt()
-                }
+            GlassStyle.configure(
+                button.activeBackground,
+                button.container,
+                GlassStyleVariant.MENU_ACTIVE
             )
 
             button.container.background =
@@ -386,14 +376,14 @@ class SettingsScreen(
                 button.activeIcon
             )
 
-            if (isSmallMode) {
+            if (!showMenuLabels) {
 
                 button.nameView.visibility =
                     View.GONE
 
                 button.container.doOnLayout {
 
-                    if (!App.isSmallMode) {
+                    if (showMenuLabels) {
                         return@doOnLayout
                     }
 
@@ -458,8 +448,10 @@ class SettingsScreen(
 
         } else {
 
-            button.inactiveBackground.setColor(
-                Color.TRANSPARENT
+            GlassStyle.configure(
+                button.inactiveBackground,
+                button.container,
+                GlassStyleVariant.MENU_INACTIVE
             )
 
             button.container.background =
@@ -473,7 +465,7 @@ class SettingsScreen(
                 }
             )
 
-            if (isSmallMode) {
+            if (!showMenuLabels) {
 
                 button.nameView.visibility =
                     View.GONE
@@ -595,15 +587,25 @@ class SettingsScreen(
         val params =
             linear27.layoutParams
 
+        val density =
+            activity.resources.displayMetrics.density
+
         params.width =
-            if (isSmallMode) {
-                200
-            } else {
-                400
-            }
+            (
+                    ResponsiveLayout.sidebarWidthDp(
+                        activity.resources.configuration
+                    ) * density + 0.5f
+                    ).toInt()
 
         linear27.layoutParams =
             params
+
+        linear27.setPadding(
+            GlassStyle.pxFromDp(linear27, 2f),
+            GlassStyle.pxFromDp(linear27, 2f),
+            GlassStyle.pxFromDp(linear27, 2f),
+            GlassStyle.pxFromDp(linear27, 2f)
+        )
 
         updateAllButtons()
     }
@@ -775,14 +777,20 @@ class SettingsScreen(
                         GradientDrawable().apply {
 
                             cornerRadius =
-                                20f
+                                GlassStyle.pxFromDp(
+                                    lineardark,
+                                    20f
+                                ).toFloat()
 
                             setColor(
                                 currentBg
                             )
 
                             setStroke(
-                                2,
+                                GlassStyle.pxFromDp(
+                                    lineardark,
+                                    1f
+                                ),
                                 currentStroke
                             )
                         }
@@ -931,40 +939,20 @@ class SettingsScreen(
         button: LinearLayout
     ) {
 
-        val drawable =
-            GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    "#8A3FD1".toColorInt(),
-                    "#6A1FB0".toColorInt()
-                )
-            ).apply {
-
-                cornerRadius =
-                    30f
-            }
-
-        button.background =
-            drawable
+        GlassStyle.apply(
+            button,
+            GlassStyleVariant.ACCENT
+        )
     }
 
     fun styleButtonBlack(
         button: LinearLayout
     ) {
 
-        val drawable =
-            GradientDrawable().apply {
-
-                cornerRadius =
-                    30f
-
-                setColor(
-                    "#111111".toColorInt()
-                )
-            }
-
-        button.background =
-            drawable
+        GlassStyle.apply(
+            button,
+            GlassStyleVariant.NEUTRAL
+        )
     }
 
     fun styleButtonTransparent(

@@ -150,7 +150,7 @@
 	<LinearLayout
 		android:id="@+id/linear24"
 		android:layout_width="match_parent"
-		android:layout_height="50dp"
+		android:layout_height="@dimen/settings_bottom_bar_height"
 		android:background="@android:color/transparent"
 		android:gravity="end"
 		android:orientation="horizontal"
@@ -160,8 +160,8 @@
 			android:id="@+id/button_saveandlaunch"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:layout_marginLeft="5dp"
-			android:layout_marginRight="5dp"
+			android:layout_marginLeft="@dimen/settings_button_margin"
+			android:layout_marginRight="@dimen/settings_button_margin"
 			android:background="#000000"
 			android:orientation="horizontal"
 			android:padding="8dp">
@@ -183,8 +183,8 @@
 			android:id="@+id/button_save"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:layout_marginLeft="5dp"
-			android:layout_marginRight="5dp"
+			android:layout_marginLeft="@dimen/settings_button_margin"
+			android:layout_marginRight="@dimen/settings_button_margin"
 			android:background="#000000"
 			android:orientation="horizontal"
 			android:padding="8dp">
@@ -206,8 +206,8 @@
 			android:id="@+id/button_close"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:layout_marginLeft="5dp"
-			android:layout_marginRight="5dp"
+			android:layout_marginLeft="@dimen/settings_button_margin"
+			android:layout_marginRight="@dimen/settings_button_margin"
 			android:background="#000000"
 			android:orientation="horizontal"
 			android:padding="8dp">

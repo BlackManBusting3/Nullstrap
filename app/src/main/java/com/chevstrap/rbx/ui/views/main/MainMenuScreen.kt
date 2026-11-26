@@ -2,7 +2,6 @@ package com.chevstrap.rbx.ui.views.main
 
 import android.app.Activity
 import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -10,6 +9,9 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.components.ComponentUtils
+import com.chevstrap.rbx.ui.components.GlassStyle
+import com.chevstrap.rbx.ui.components.GlassStyleVariant
+import com.chevstrap.rbx.ui.components.ResponsiveLayout
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.main.MainMenuScreenViewModel
 
@@ -17,10 +19,6 @@ class MainMenuScreen(
     private val activity: Activity,
     private val viewModel: MainMenuScreenViewModel
 ) {
-
-    companion object {
-        private const val WIDE_SCREEN_WIDTH_DP = 600
-    }
 
     private lateinit var linearBackground: LinearLayout
     private lateinit var linear2: LinearLayout
@@ -120,6 +118,25 @@ class MainMenuScreen(
                 R.drawable.logo_and_icon_light
             }
         )
+
+        GlassStyle.apply(
+            linear5,
+            GlassStyleVariant.PANEL,
+            26f
+        )
+
+        val padding =
+            GlassStyle.pxFromDp(
+                linear5,
+                6f
+            )
+
+        linear5.setPadding(
+            padding,
+            padding,
+            padding,
+            padding
+        )
     }
 
     private fun setupVersion() {
@@ -138,6 +155,9 @@ class MainMenuScreen(
     fun updateLayoutOrientation(
         isSmallMode: Boolean
     ) {
+        val configuration =
+            activity.resources.configuration
+
         val linear10Params =
             linear10.layoutParams as LinearLayout.LayoutParams
 
@@ -145,7 +165,45 @@ class MainMenuScreen(
             linear5.layoutParams as LinearLayout.LayoutParams
 
         val imageParams =
-            imageView.layoutParams as ViewGroup.MarginLayoutParams
+            imageView.layoutParams as LinearLayout.LayoutParams
+
+        val padding =
+            GlassStyle.pxFromDp(
+                linearBackground,
+                ResponsiveLayout.mainPaddingDp(configuration)
+                    .toFloat()
+            )
+
+        linearBackground.setPadding(
+            padding,
+            padding,
+            padding,
+            padding
+        )
+
+        imageParams.width =
+            GlassStyle.pxFromDp(
+                imageView,
+                ResponsiveLayout.mainLogoWidthDp(configuration)
+                    .toFloat()
+            )
+
+        imageParams.height =
+            GlassStyle.pxFromDp(
+                imageView,
+                if (ResponsiveLayout.isCompactLandscape(configuration)) {
+                    40f
+                } else {
+                    47f
+                }
+            )
+
+        imageParams.marginEnd =
+            GlassStyle.pxFromDp(
+                imageView,
+                ResponsiveLayout.mainLogoMarginDp(configuration)
+                    .toFloat()
+            )
 
         if (isSmallMode) {
             linear2.orientation =
@@ -172,7 +230,7 @@ class MainMenuScreen(
                 Gravity.CENTER
 
             linear5Params.width =
-                LinearLayout.LayoutParams.WRAP_CONTENT
+                LinearLayout.LayoutParams.MATCH_PARENT
 
             linear5Params.height =
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -211,10 +269,6 @@ class MainMenuScreen(
                 LinearLayout.LayoutParams.WRAP_CONTENT
 
             linear5Params.weight = 1f
-
-            imageParams.marginEnd =
-                (30 * activity.resources.displayMetrics.density)
-                    .toInt()
         }
 
         linear10.layoutParams =
@@ -230,7 +284,8 @@ class MainMenuScreen(
     }
 
     fun isSmallMode(): Boolean {
-        return activity.resources.configuration.screenWidthDp <
-                WIDE_SCREEN_WIDTH_DP
+        return ResponsiveLayout.isSmallMode(
+            activity.resources.configuration
+        )
     }
 }

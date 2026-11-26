@@ -1,5 +1,5 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="320dp"
+    android:layout_width="@dimen/overlay_max_width"
     android:layout_height="wrap_content"
     android:background="@drawable/server_info_overlay_background"
     android:elevation="12dp"

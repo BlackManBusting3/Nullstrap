@@ -20,6 +20,7 @@ import com.chevstrap.rbx.integrations.DynamicIslandMonitor
 import com.chevstrap.rbx.extensions.applySystemBarInsets
 import com.chevstrap.rbx.models.persistable.ConfigData
 import com.chevstrap.rbx.ui.Frontend
+import com.chevstrap.rbx.ui.components.ResponsiveLayout
 import com.chevstrap.rbx.ui.views.settings.pages.AboutOneFragment
 import com.chevstrap.rbx.ui.views.settings.pages.AccountFragment
 import com.chevstrap.rbx.ui.views.settings.pages.BehaviourFragment
@@ -43,8 +44,6 @@ class SettingsActivity : AppCompatActivity() {
     lateinit var imagePickerLauncher: ActivityResultLauncher<String>
 
     private var overlayPermissionRequested = false
-
-    private val wideScreenWidthDp = 600
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -142,7 +141,7 @@ class SettingsActivity : AppCompatActivity() {
         val config = resources.configuration
 
         App.isSmallMode =
-            config.screenWidthDp < wideScreenWidthDp
+            ResponsiveLayout.isSmallMode(config)
 
         settingsScreen.updateSmallMode(
             App.isSmallMode
@@ -201,10 +200,8 @@ class SettingsActivity : AppCompatActivity() {
 
         super.onConfigurationChanged(newConfig)
 
-        val isWideScreen =
-            newConfig.screenWidthDp >= wideScreenWidthDp
-
-        App.isSmallMode = !isWideScreen
+        App.isSmallMode =
+            ResponsiveLayout.isSmallMode(newConfig)
 
         settingsScreen.updateSmallMode(
             App.isSmallMode
