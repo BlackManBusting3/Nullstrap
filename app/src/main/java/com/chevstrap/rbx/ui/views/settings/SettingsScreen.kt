@@ -1,5 +1,6 @@
 package com.chevstrap.rbx.ui.views.settings
 
+import android.content.res.ColorStateList
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -253,7 +254,9 @@ class SettingsScreen(
     fun refreshAvatar() {
         val view = avatarView ?: return
         val nameView = activity.findViewById<TextView>(R.id.textview_account_name)
-        view.setImageResource(R.drawable.chevstrap_icon)
+        view.setImageResource(R.drawable.lucide_gamepad_2)
+        view.imageTintList = ColorStateList.valueOf("#A78BFA".toColorInt())
+        view.setPadding(6, 6, 6, 6)
         view.background = activity.getDrawable(R.drawable.avatar_circle)
         view.clipToOutline = false
         nameView?.text = "Guest"
@@ -298,11 +301,13 @@ class SettingsScreen(
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 if (PrefsManager.getToken().isEmpty()) {
-                    view.setImageResource(R.drawable.chevstrap_icon)
+                    view.setImageResource(R.drawable.lucide_gamepad_2)
+                    view.imageTintList = ColorStateList.valueOf("#A78BFA".toColorInt())
                     return@runOnUiThread
                 }
                 val rounded = RoundedBitmapDrawableFactory.create(activity.resources, bitmap)
                 rounded.isCircular = true
+                view.imageTintList = null
                 view.setImageDrawable(rounded)
             }
         }

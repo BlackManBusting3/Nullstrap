@@ -131,49 +131,88 @@ class LauncherHomeFragment : Fragment() {
         return when {
             title.contains("verified", true) ->
                 Triple(
-                    R.drawable.about_icon,
+                    R.drawable.lucide_shield_check,
                     LauncherSampleUi.DANGER,
                     "#342027"
                 )
 
             title.contains("joining", true) ->
                 Triple(
-                    R.drawable.about_icon,
-                    "#34D399",
+                    R.drawable.lucide_user,
+                    LauncherSampleUi.SUCCESS,
                     "#122C25"
                 )
 
-            title.contains("custom presence", true) ||
-                    title.contains("overlay", true) ||
-                    title.contains("history", true) ||
-                    title.contains("played", true) ||
-                    title.contains("recent", true) ->
+            title.contains("fps", true) ->
                 Triple(
-                    R.drawable.warning_icon,
+                    R.drawable.lucide_zap,
+                    LauncherSampleUi.SUCCESS,
+                    "#122C25"
+                )
+
+            title.contains("anti lag", true) ->
+                Triple(
+                    R.drawable.lucide_activity,
                     LauncherSampleUi.WARNING,
                     "#312713"
                 )
 
-            title.contains("query server", true) ||
-                    title.contains("online status", true) ||
-                    title.contains("activity", true) ||
-                    title.contains("presence", true) ->
+            title.contains("overlay", true) ->
                 Triple(
-                    R.drawable.about_icon,
+                    R.drawable.lucide_layers,
+                    LauncherSampleUi.WARNING,
+                    "#312713"
+                )
+
+            title.contains("history", true) ||
+                    title.contains("played", true) ||
+                    title.contains("recent", true) ->
+                Triple(
+                    R.drawable.lucide_clock,
+                    LauncherSampleUi.WARNING,
+                    "#312713"
+                )
+
+            title.contains("custom presence", true) ->
+                Triple(
+                    R.drawable.lucide_sparkles,
+                    LauncherSampleUi.WARNING,
+                    "#312713"
+                )
+
+            title.contains("query server", true) ->
+                Triple(
+                    R.drawable.lucide_server,
+                    "#C4B5FD",
+                    "#211D3A"
+                )
+
+            title.contains("online status", true) ->
+                Triple(
+                    R.drawable.lucide_user,
+                    "#C4B5FD",
+                    "#211D3A"
+                )
+
+            title.contains("activity", true) ||
+                    title.contains("presence", true) ||
+                    title.contains("rpc", true) ->
+                Triple(
+                    R.drawable.lucide_activity,
                     "#C4B5FD",
                     "#211D3A"
                 )
 
             title.contains("launch", true) ->
                 Triple(
-                    R.drawable.bootstrapper_icon,
+                    R.drawable.lucide_play,
                     LauncherSampleUi.ACCENT,
                     LauncherSampleUi.ACCENT_SOFT
                 )
 
             else ->
                 Triple(
-                    R.drawable.setting_icon,
+                    R.drawable.lucide_settings,
                     LauncherSampleUi.ACCENT,
                     LauncherSampleUi.ACCENT_SOFT
                 )

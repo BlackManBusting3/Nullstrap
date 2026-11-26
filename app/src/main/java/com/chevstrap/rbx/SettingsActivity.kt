@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -91,6 +92,14 @@ class SettingsActivity : AppCompatActivity() {
 
         settingsScreen
             .getContentContainer()
+
+        findViewById<android.widget.ImageView>(R.id.imageview_search)?.setOnClickListener {
+            val pages = arrayOf("Launcher", "Mods", "Settings", "About")
+            AlertDialog.Builder(this)
+                .setTitle("Search pages")
+                .setItems(pages) { _, which -> movePage(pages[which]) }
+                .show()
+        }
 
         findViewById<android.widget.LinearLayout>(
             R.id.button_close

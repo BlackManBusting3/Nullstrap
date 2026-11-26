@@ -35,7 +35,7 @@
 				android:contentDescription="@string/menu_title"
 				android:padding="9dp"
 				android:scaleType="centerInside"
-				android:src="@drawable/bootstrapper_icon"
+				android:src="@drawable/lucide_gamepad_2"
 				android:tint="#A78BFA" />
 
 			<LinearLayout
@@ -81,7 +81,7 @@
 			android:contentDescription="@string/menu_settings_title"
 			android:padding="10dp"
 			android:scaleType="centerInside"
-			android:src="@drawable/about_icon"
+			android:src="@drawable/lucide_search"
 			android:tint="#94A3B8" />
 
 		<LinearLayout
@@ -117,13 +117,12 @@
 				android:textSize="12sp"
 				android:textStyle="bold" />
 
-			<TextView
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
+			<ImageView
+				android:layout_width="16dp"
+				android:layout_height="16dp"
 				android:layout_marginStart="6dp"
-				android:text="›"
-				android:textColor="#64748B"
-				android:textSize="16sp" />
+				android:src="@drawable/lucide_chevron_down"
+				android:tint="#64748B" />
 
 		</LinearLayout>
 
@@ -242,7 +241,7 @@
 				android:id="@+id/nav_launcher_icon"
 				android:layout_width="22dp"
 				android:layout_height="22dp"
-				android:src="@drawable/bootstrapper_icon"
+				android:src="@drawable/nav_home"
 				android:tint="#64748B" />
 
 			<TextView
@@ -270,7 +269,7 @@
 				android:id="@+id/nav_mods_icon"
 				android:layout_width="22dp"
 				android:layout_height="22dp"
-				android:src="@drawable/about_icon"
+				android:src="@drawable/nav_sparkles"
 				android:tint="#64748B" />
 
 			<TextView
@@ -298,7 +297,7 @@
 				android:id="@+id/nav_settings_icon"
 				android:layout_width="22dp"
 				android:layout_height="22dp"
-				android:src="@drawable/setting_icon"
+				android:src="@drawable/nav_settings"
 				android:tint="#64748B" />
 
 			<TextView
@@ -326,7 +325,7 @@
 				android:id="@+id/nav_about_icon"
 				android:layout_width="22dp"
 				android:layout_height="22dp"
-				android:src="@drawable/about_icon"
+				android:src="@drawable/nav_info"
 				android:tint="#64748B" />
 
 			<TextView

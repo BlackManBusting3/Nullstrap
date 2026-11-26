@@ -11,6 +11,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.viewModels.MethodPair
@@ -57,12 +58,12 @@ object LauncherSampleUi {
         }
     }
 
-    fun accentGradient(): GradientDrawable {
+    fun accentGradient(context: Context, radiusDp: Float = 0f): GradientDrawable {
         return GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(ACCENT.toColorInt(), ACCENT_2.toColorInt())
         ).apply {
-            cornerRadius = 0f
+            cornerRadius = px(context, radiusDp).toFloat()
         }
     }
 
@@ -298,17 +299,19 @@ object LauncherSampleUi {
     }
 
     fun chevron(context: Context): View {
-        return label(
-            context,
-            "›",
-            18f,
-            MUTED,
-            true
-        ).apply {
-            gravity = Gravity.CENTER
+        return ImageView(context).apply {
             layoutParams = LinearLayout.LayoutParams(
                 px(context, 32f),
                 px(context, 32f)
+            )
+            setImageResource(R.drawable.lucide_chevron_right)
+            imageTintList = ColorStateList.valueOf(MUTED.toColorInt())
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(
+                px(context, 7f),
+                px(context, 7f),
+                px(context, 7f),
+                px(context, 7f)
             )
         }
     }
@@ -327,17 +330,12 @@ object LauncherSampleUi {
         ).apply {
             gravity = Gravity.CENTER
             minimumHeight = px(context, 44f)
-            background = accentGradient().apply {
-                cornerRadius = px(context, 10f).toFloat()
-            }
+            background = accentGradient(context, 10f)
             compoundDrawablePadding = px(context, 8f)
-            setCompoundDrawablesWithIntrinsicBounds(
-                R.drawable.bootstrapper_icon,
-                0,
-                0,
-                0
-            )
-            compoundDrawables[0]?.setTint("#04121B".toColorInt())
+            val play = ContextCompat.getDrawable(context, R.drawable.lucide_play)?.mutate()
+            play?.setBounds(0, 0, px(context, 16f), px(context, 16f))
+            play?.setTint("#04121B".toColorInt())
+            setCompoundDrawables(play, null, null, null)
             setOnClickListener { onClick() }
         }
     }
@@ -569,7 +567,9 @@ object LauncherSampleUi {
 
         fun render(checked: Boolean, enabled: Boolean) {
             track.background = if (checked) {
-                accentGradient()
+                accentGradient(context, 999f).apply {
+                    setStroke(px(context, 1f), BORDER_STRONG.toColorInt())
+                }
             } else {
                 rounded(
                     context,
@@ -609,8 +609,8 @@ object LauncherSampleUi {
         return holder
     }
 
-    class PillHolder(val view: View) {
-        fun setEnabled(value: Boolean) {
+    open class PillHolder(val view: View) {
+        open fun setEnabled(value: Boolean) {
             view.isEnabled = value
             view.alpha = if (value) 1f else 0.4f
         }
@@ -642,17 +642,25 @@ object LauncherSampleUi {
 
         val pill = label(
             context,
-            if (labels.isEmpty()) "" else "${labels[selected]}  ▾",
+            if (labels.isEmpty()) "" else labels[selected],
             12f,
             TEXT,
             true
         ).apply {
             maxWidth = px(context, 146f)
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            compoundDrawablePadding = px(context, 4f)
+            val down = ContextCompat.getDrawable(
+                context,
+                R.drawable.lucide_chevron_down
+            )?.mutate()
+            down?.setBounds(0, 0, px(context, 16f), px(context, 16f))
+            down?.setTint(SUBTLE.toColorInt())
+            setCompoundDrawables(null, null, down, null)
             setPadding(
                 px(context, 12f),
                 0,
-                px(context, 28f),
+                px(context, 12f),
                 0
             )
             minimumHeight = px(context, 34f)
@@ -676,7 +684,7 @@ object LauncherSampleUi {
                     selected
                 ) { dialog, which ->
                     selected = which
-                    pill.text = "${labels[which]}  ▾"
+                    pill.text = labels[which]
                     values.getOrNull(which)?.let { value ->
                         try {
                             method.set(value)

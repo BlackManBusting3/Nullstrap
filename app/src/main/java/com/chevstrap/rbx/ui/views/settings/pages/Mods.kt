@@ -91,14 +91,6 @@ object Mods {
             )
         ) { settings ->
 
-            fragment.addSection(
-                settings,
-                ResourceManagerEx.getStringOrEmpty(
-                    context,
-                    R.string.menu_mods_section_dynamic_island_appearance
-                )
-            )
-
             fragment.addDropdown(
                 ResourceManagerEx.getStringOrEmpty(
                     context,
@@ -120,18 +112,6 @@ object Mods {
                         option(
                             R.string.enums_presets_integrations_overlay_position_top_left,
                             "top_left"
-                        )
-                    )
-                    .put(
-                        option(
-                            R.string.enums_presets_integrations_overlay_position_top_right,
-                            "top_right"
-                        )
-                    )
-                    .put(
-                        option(
-                            R.string.enums_presets_integrations_overlay_position_bottom_left,
-                            "bottom_left"
                         )
                     )
                     .put(

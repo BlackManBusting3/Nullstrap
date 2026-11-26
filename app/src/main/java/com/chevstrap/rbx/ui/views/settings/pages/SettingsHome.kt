@@ -47,17 +47,8 @@ object SettingsHome {
             )
         )
 
-        fragment.addDropdown(
-            NullUiRows.string(
-                context,
-                R.string.menu_settings_app_theme_in_app_title,
-                "App Theme"
-            ),
-            null,
-            parent,
-            NullUiRows.options(
-                ThemeRecreated.entries.map { it.displayName to it.name }
-            ),
+        fragment.addThemeCards(
+            ThemeRecreated.entries.map { it.displayName to it.name },
             MethodPair(
                 chevstrap,
                 ChevstrapViewModel::appThemeInApp

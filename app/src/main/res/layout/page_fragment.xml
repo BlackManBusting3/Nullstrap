@@ -37,10 +37,10 @@
 				android:paddingBottom="0dp"
 				android:layout_marginStart="0dp"
 				android:text=""
-				android:textSize="11sp"
+				android:textSize="13sp"
 				android:textStyle="normal"
-				android:textColor="#A0A0A0"
-				android:maxLines="5"
+				android:textColor="#94A3B8"
+				android:maxLines="3"
 				android:ellipsize="none" />
 
 		</LinearLayout>

@@ -1,11 +1,13 @@
 package com.chevstrap.rbx.ui.views.settings.pages
 
-import android.graphics.drawable.GradientDrawable
+import android.content.res.ColorStateList
 import android.os.Bundle
+import android.widget.EditText
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
@@ -16,13 +18,6 @@ import com.chevstrap.rbx.ConfigManager
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
-import com.chevstrap.rbx.ui.components.ComponentUtils
-import com.chevstrap.rbx.ui.components.GlassStyle
-import com.chevstrap.rbx.ui.components.GlassStyleVariant
-import com.chevstrap.rbx.ui.components.holders.DropdownResult
-import com.chevstrap.rbx.ui.components.holders.TextboxResult
-import com.chevstrap.rbx.ui.components.holders.ToggleResult
-import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.ModsViewModel
 import com.chevstrap.rbx.ui.viewModels.settings.pages.UserModSummary
@@ -36,9 +31,7 @@ import org.json.JSONArray
 class ModsFragment : Fragment() {
     var manager: ConfigManager? = null
     private val modsViewModel = ModsViewModel()
-    private var linear1: LinearLayout? = null
-    private var textviewDesc: TextView? = null
-    private var descriptionContainer: LinearLayout? = null
+    private val rows = NullSampleRows { context }
     private var contentRoot: LinearLayout? = null
     private var userModsContainer: LinearLayout? = null
 
@@ -49,232 +42,28 @@ class ModsFragment : Fragment() {
     ): View {
         val view = inflater.inflate(R.layout.page_fragment, container, false)
         manager = ConfigManager.instance
-        try {
-            initialize(view)
-            initializeLogic()
-        } catch (_: Exception) {
-        }
-        App.savedFragmentActivity = this.requireActivity()
         return view
     }
 
-    private fun initialize(view: View) {
-        linear1 = view.findViewById(R.id.linear1)
-        descriptionContainer = view.findViewById(R.id.linear_desc)
-        textviewDesc = view.findViewById(R.id.textview_desc)
-    }
-
-    private fun initializeLogic() {
-        textviewDesc?.text = ResourceManagerEx.getStringOrEmpty(requireContext(), R.string.menu_mods_description)
-        linear1?.let { aStyleButton1(it) }
-    }
-
-    fun addSection(parent: LinearLayout, text: String?) {
-        val section = ComponentUtils.addSection(context, text)
-        parent.addView(section.sectionContainer)
-    }
-
-    fun addModRowWithSettings(
-        name: String?,
-        description: String?,
-        parent: LinearLayout,
-        toggleMethod: MethodPair<*, Boolean>,
-        settingsBuilder: (LinearLayout) -> Unit
-    ): ToggleResult? {
-        val context = context ?: return null
-        val density = resources.displayMetrics.density
-
-        val row = LinearLayout(context)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(
-            (12 * density).toInt(),
-            (10 * density).toInt(),
-            (12 * density).toInt(),
-            (10 * density).toInt()
-        )
-
-        GlassStyle.apply(
-            row,
-            GlassStyleVariant.BUTTON,
-            18f
-        )
-
-        val toggle = ComponentUtils.addToggle(
-            context,
-            name,
-            description,
-            toggleMethod
-        ) ?: return null
-
-        val toggleView = toggle.toggleView ?: return null
-
-        toggleView.layoutParams = LinearLayout.LayoutParams(
-            0,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            1f
-        )
-
-        row.addView(toggleView)
-
-        val settingsButton = ComponentUtils.addSmallButton(
-            context,
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_settings
-            ),
-            row
-        )
-
-        settingsButton.buttonView?.let {
-            row.addView(it)
-        }
-
-        val settingsPanel = LinearLayout(context)
-        settingsPanel.orientation = LinearLayout.VERTICAL
-        settingsPanel.visibility = View.GONE
-        settingsPanel.setPadding(
-            (12 * density).toInt(),
-            (6 * density).toInt(),
-            (12 * density).toInt(),
-            (10 * density).toInt()
-        )
-
-        settingsBuilder(settingsPanel)
-
-        parent.addView(
-            row,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = (6 * density).toInt()
-            }
-        )
-
-        parent.addView(
-            settingsPanel,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        )
-
-        settingsButton.buttonOne?.setOnClickListener {
-            settingsPanel.visibility =
-                if (settingsPanel.visibility == View.GONE) {
-                    View.VISIBLE
-                } else {
-                    View.GONE
-                }
-        }
-
-        toggle.onToggleClick = ToggleResult.OnToggleClickListener { _, enabled ->
-            if (!enabled) {
-                settingsPanel.visibility = View.GONE
-            }
-        }
-
-        return toggle
-    }
-
-    fun addToggle(
-        name: String?,
-        description: String?,
-        parent: LinearLayout?,
-        method: MethodPair<*, Boolean>?
-    ): ToggleResult? {
-        method ?: return null
-
-        val toggle = ComponentUtils.addToggle(
-            context,
-            name,
-            description,
-            method
-        )
-
-        parent?.addView(toggle.toggleView)
-
-        return toggle
-    }
-
-    fun addTextbox(
-        name: String?,
-        description: String?,
-        parent: LinearLayout?,
-        method: MethodPair<*, String>?
-    ): TextboxResult? {
-        method ?: return null
-
-        val textbox = ComponentUtils.addTextbox(
-            context,
-            name,
-            description,
-            method,
-            "number"
-        )
-
-        parent?.addView(textbox.textboxView)
-
-        return textbox
-    }
-
-    fun addDropdown(
-        name: String?,
-        description: String?,
-        parent: LinearLayout?,
-        jsonArray: JSONArray?,
-        method: MethodPair<*, String>?
-    ): DropdownResult? {
-        method ?: return null
-
-        val dropdown = ComponentUtils.addDropdown(
-            context,
-            name,
-            description,
-            jsonArray,
-            method
-        )
-
-        parent?.addView(dropdown.dropDownView)
-        return dropdown
-    }
-
-    fun addButton(
-        name: String?,
-        description: String?,
-        parent: LinearLayout?,
-        method: MethodAction
-    ) {
-        val button = ComponentUtils.addButton(
-            context,
-            name,
-            description,
-            method
-        )
-
-        parent?.addView(button.buttonView)
-    }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        view.findViewById<TextView>(R.id.textview_desc)?.text =
+            ResourceManagerEx.getStringOrEmpty(requireContext(), R.string.menu_mods_description)
+
         contentRoot = view.findViewById(R.id.linear2)
-        descriptionContainer = view.findViewById(R.id.linear_desc)
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val available = modsViewModel.isAutoexecuteAvailable()
-
             withContext(Dispatchers.Main) {
-                if (!isAdded) return@withContext
-
-                if (!available) {
-                    Frontend.showMessageBox(
-                        requireActivity(),
-                        ResourceManagerEx.getStringOrEmpty(
-                            requireContext(),
-                            R.string.dialog_mods_delta_autoexecute_missing
-                        )
+                if (!isAdded || available) return@withContext
+                Frontend.showMessageBox(
+                    requireActivity(),
+                    ResourceManagerEx.getStringOrEmpty(
+                        requireContext(),
+                        R.string.dialog_mods_delta_autoexecute_missing
                     )
-                }
+                )
             }
         }
 
@@ -284,49 +73,189 @@ class ModsFragment : Fragment() {
 
     override fun onDestroyView() {
         contentRoot = null
-        descriptionContainer = null
         userModsContainer = null
+        rows.reset()
         super.onDestroyView()
+    }
+
+    fun addSection(parent: LinearLayout, text: String?) {
+        rows.section(parent, text.orEmpty())
+    }
+
+    fun addToggle(
+        name: String?,
+        description: String?,
+        parent: LinearLayout?,
+        method: MethodPair<*, Boolean>?
+    ) {
+        method ?: return
+        val title = name.orEmpty()
+        rows.toggle(
+            id = "mod_${title.replace(Regex("[^A-Za-z0-9]"), "_")}",
+            title = title,
+            subtitle = description,
+            method = method,
+            icon = iconFor(title),
+            color = colorFor(title),
+            background = backgroundFor(title),
+            parent = parent
+        )
+    }
+
+    fun addTextbox(
+        name: String?,
+        description: String?,
+        parent: LinearLayout?,
+        method: MethodPair<*, String>?
+    ) {
+        method ?: return
+        val title = name.orEmpty()
+        rows.textValue(
+            title = title,
+            subtitle = description,
+            method = method,
+            icon = iconFor(title),
+            color = colorFor(title),
+            background = backgroundFor(title),
+            parent = parent
+        )
+    }
+
+    fun addDropdown(
+        name: String?,
+        description: String?,
+        parent: LinearLayout?,
+        jsonArray: JSONArray?,
+        method: MethodPair<*, String>?
+    ) {
+        method ?: return
+        val title = name.orEmpty()
+        rows.dropdown(
+            title = title,
+            subtitle = description,
+            options = jsonArray ?: JSONArray(),
+            method = method,
+            icon = iconFor(title),
+            color = colorFor(title),
+            background = backgroundFor(title),
+            parent = parent
+        )
+    }
+
+    fun addModRowWithSettings(
+        name: String?,
+        description: String?,
+        parent: LinearLayout,
+        toggleMethod: MethodPair<*, Boolean>,
+        settingsBuilder: (LinearLayout) -> Unit
+    ) {
+        val title = name.orEmpty()
+        rows.rowWithSettings(
+            title = title,
+            subtitle = description,
+            icon = iconFor(title),
+            color = colorFor(title),
+            background = backgroundFor(title),
+            toggleId = "mod_${title.replace(Regex("[^A-Za-z0-9]"), "_")}",
+            toggleMethod = toggleMethod,
+            parentId = null,
+            settingsBuilder = settingsBuilder,
+            parent = parent
+        )
     }
 
     private fun renderMods() {
         val parent = contentRoot ?: return
-
         parent.removeAllViews()
+        rows.reset()
 
-        descriptionContainer?.let { parent.addView(it) }
+        addSearchField(parent)
 
         Mods.addEveryPresets(requireContext(), parent, this)
 
-        addSection(
-            parent,
-            ResourceManagerEx.getStringOrEmpty(
-                requireContext(),
-                R.string.menu_mods_section_my_mods
+        val header = LauncherSampleUi.sectionTitle(
+            requireContext(),
+            "Custom mods"
+        )
+        header.addView(
+            LauncherSampleUi.smallButton(requireContext(), "Add") {
+                showEditor(null)
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LauncherSampleUi.px(requireContext(), 32f)
             )
         )
+        parent.addView(header)
 
-        addButton(
-            ResourceManagerEx.getStringOrEmpty(
-                requireContext(),
-                R.string.menu_mods_add_mod_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                requireContext(),
-                R.string.menu_mods_add_mod_description
-            ),
-            parent,
-            MethodAction {
-                showEditor(null)
-            }
-        )
-
-        val container = LinearLayout(requireContext())
-        container.orientation = LinearLayout.VERTICAL
-        userModsContainer = container
-        parent.addView(container)
+        val card = LauncherSampleUi.card(requireContext())
+        parent.addView(card)
+        userModsContainer = card
 
         loadUserMods()
+    }
+
+    private fun addSearchField(parent: LinearLayout) {
+        val ctx = requireContext()
+        val field = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = LauncherSampleUi.rounded(
+                ctx,
+                LauncherSampleUi.SURFACE,
+                14f,
+                LauncherSampleUi.BORDER
+            )
+            setPadding(
+                LauncherSampleUi.px(ctx, 12f),
+                0,
+                LauncherSampleUi.px(ctx, 12f),
+                0
+            )
+        }
+
+        val icon = ImageView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LauncherSampleUi.px(ctx, 18f),
+                LauncherSampleUi.px(ctx, 18f)
+            )
+            setImageResource(R.drawable.lucide_search)
+            imageTintList = ColorStateList.valueOf(LauncherSampleUi.SUBTLE.toColorInt())
+        }
+
+        val input = EditText(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+            hint = "Search mods"
+            setTextColor(LauncherSampleUi.TEXT.toColorInt())
+            setHintTextColor(LauncherSampleUi.SUBTLE.toColorInt())
+            background = null
+            isSingleLine = true
+        }
+
+        val clear = ImageView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LauncherSampleUi.px(ctx, 18f),
+                LauncherSampleUi.px(ctx, 18f)
+            )
+            setImageResource(R.drawable.lucide_x)
+            imageTintList = ColorStateList.valueOf(LauncherSampleUi.SUBTLE.toColorInt())
+            setOnClickListener { input.text?.clear() }
+        }
+
+        field.addView(icon)
+        field.addView(input)
+        field.addView(clear)
+        parent.addView(
+            field,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LauncherSampleUi.px(ctx, 46f)
+            )
+        )
     }
 
     private fun loadUserMods() {
@@ -340,8 +269,21 @@ class ModsFragment : Fragment() {
                 if (!isAdded || userModsContainer !== container) return@withContext
 
                 container.removeAllViews()
-
-                if (summaries.isEmpty()) return@withContext
+                if (summaries.isEmpty()) {
+                    LauncherSampleUi.addCardRow(
+                        container,
+                        LauncherSampleUi.row(
+                            requireContext(),
+                            "No custom mods yet",
+                            "Use Add to create one.",
+                            R.drawable.lucide_file_text,
+                            LauncherSampleUi.ACCENT,
+                            LauncherSampleUi.ACCENT_SOFT,
+                            null
+                        )
+                    )
+                    return@withContext
+                }
 
                 for (mod in summaries) {
                     addUserModRow(
@@ -361,63 +303,18 @@ class ModsFragment : Fragment() {
         mod: UserModSummary,
         enabled: Boolean
     ) {
-        val context = context ?: return
-        val density = resources.displayMetrics.density
-        val isDark = App.config.data.appThemeInApp != "light"
-
-        val row = LinearLayout(context)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(
-            (12 * density).toInt(),
-            (10 * density).toInt(),
-            (12 * density).toInt(),
-            (10 * density).toInt()
-        )
-
-        row.background = GradientDrawable().apply {
-            cornerRadius = 10f * density
-
-            if (isDark) {
-                setColor("#111111".toColorInt())
-                setStroke(
-                    (1 * density).toInt(),
-                    "#252525".toColorInt()
-                )
-            } else {
-                setColor("#FFFFFF".toColorInt())
-                setStroke(
-                    (1 * density).toInt(),
-                    "#C6C6C6".toColorInt()
-                )
-            }
-        }
-
+        val ctx = context ?: return
         val state = ToggleState(enabled)
         val method = MethodPair(state, ToggleState::value)
-        val toggle = addToggle(
-            mod.name,
-            mod.description.ifBlank { null },
-            row,
-            method
-        ) ?: return
+        var holder: LauncherSampleUi.SwitchHolder? = null
 
-        toggle.toggleView?.layoutParams = LinearLayout.LayoutParams(
-            0,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            1f
-        )
-
-        toggle.onToggleClick = ToggleResult.OnToggleClickListener { _, requested ->
-            toggle.isEnabled = false
-            toggle.toggleSwitch?.isClickable = false
-
+        holder = LauncherSampleUi.switch(ctx, enabled) { requested ->
+            holder?.setEnabled(false)
             val previous = !requested
 
             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                 val ok = if (requested) {
                     val loadstring = UserModsStore.readLoadstring(mod.fileName)
-
                     if (loadstring != null) {
                         modsViewModel.setUserModEnabled(
                             mod.fileName,
@@ -436,14 +333,13 @@ class ModsFragment : Fragment() {
                 }
 
                 withContext(Dispatchers.Main) {
-                    if (!isAdded || userModsContainer == null) return@withContext
+                    if (!isAdded) return@withContext
 
-                    toggle.isEnabled = true
-                    toggle.toggleSwitch?.isClickable = true
+                    holder?.setEnabled(true)
 
                     if (!ok) {
                         method.set(previous)
-
+                        holder?.setChecked(previous, notify = false)
                         Frontend.showMessageBox(
                             requireActivity(),
                             ResourceManagerEx.getStringOrEmpty(
@@ -456,48 +352,61 @@ class ModsFragment : Fragment() {
             }
         }
 
-        val actions = LinearLayout(context)
-        actions.orientation = LinearLayout.HORIZONTAL
-        actions.gravity = Gravity.END
-
-        val editButton = ComponentUtils.addSmallButton(
-            context,
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_edit
-            ),
-            actions
-        )
-        editButton.buttonView?.let { actions.addView(it) }
-
-        val deleteButton = ComponentUtils.addSmallButton(
-            context,
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_delete
-            ),
-            actions
-        )
-        deleteButton.buttonView?.let { actions.addView(it) }
-
-        editButton.buttonOne?.setOnClickListener {
+        val edit = LauncherSampleUi.smallButton(ctx, "Edit") {
             showEditor(mod)
         }
 
-        deleteButton.buttonOne?.setOnClickListener {
-            confirmDelete(mod)
+        val delete = ImageView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LauncherSampleUi.px(ctx, 32f),
+                LauncherSampleUi.px(ctx, 32f)
+            )
+            setImageResource(R.drawable.lucide_trash_2)
+            imageTintList = ColorStateList.valueOf(LauncherSampleUi.DANGER.toColorInt())
+            setPadding(
+                LauncherSampleUi.px(ctx, 7f),
+                LauncherSampleUi.px(ctx, 7f),
+                LauncherSampleUi.px(ctx, 7f),
+                LauncherSampleUi.px(ctx, 7f)
+            )
+            setOnClickListener { confirmDelete(mod) }
         }
 
-        row.addView(actions)
-
-        parent.addView(
-            row,
+        val controls = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        controls.addView(holder!!.view)
+        controls.addView(
+            edit,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = (6 * density).toInt()
+                marginStart = LauncherSampleUi.px(ctx, 8f)
             }
+        )
+        controls.addView(
+            delete,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = LauncherSampleUi.px(ctx, 8f)
+            }
+        )
+
+        LauncherSampleUi.addCardRow(
+            parent,
+            LauncherSampleUi.row(
+                ctx,
+                mod.name,
+                mod.description.ifBlank { null },
+                R.drawable.lucide_file_text,
+                "#C4B5FD",
+                "#211D3A",
+                controls
+            )
         )
     }
 
@@ -508,16 +417,12 @@ class ModsFragment : Fragment() {
         dialog.setListener(createEditorListener())
 
         if (mod == null) {
-            dialog.show(
-                childFragmentManager,
-                "mod_editor"
-            )
+            dialog.show(childFragmentManager, "mod_editor")
             return
         }
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val loadstring = UserModsStore.readLoadstring(mod.fileName)
-
             withContext(Dispatchers.Main) {
                 if (!isAdded) return@withContext
 
@@ -526,11 +431,7 @@ class ModsFragment : Fragment() {
                     mod.description,
                     loadstring.orEmpty()
                 )
-
-                dialog.show(
-                    childFragmentManager,
-                    "mod_editor"
-                )
+                dialog.show(childFragmentManager, "mod_editor")
             }
         }
     }
@@ -539,18 +440,14 @@ class ModsFragment : Fragment() {
         val editor = childFragmentManager.findFragmentByTag("mod_editor") as? ModEditorFragment
             ?: return
 
-        if (editor.isListenerSet()) {
-            return
-        }
+        if (editor.isListenerSet()) return
 
         editor.setListener(createEditorListener())
 
         val originalFileName = editor.getOriginalFileName() ?: return
         val values = editor.getValues()
 
-        if (values.first.isNotEmpty() || values.third.isNotEmpty()) {
-            return
-        }
+        if (values.first.isNotEmpty() || values.third.isNotEmpty()) return
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val summary = UserModsStore.listSummaries().firstOrNull {
@@ -579,18 +476,9 @@ class ModsFragment : Fragment() {
                 originalFileName: String?
             ): String? {
                 val error = if (originalFileName == null) {
-                    UserModsStore.save(
-                        name,
-                        description,
-                        loadstring
-                    )
+                    UserModsStore.save(name, description, loadstring)
                 } else {
-                    UserModsStore.update(
-                        originalFileName,
-                        name,
-                        description,
-                        loadstring
-                    )
+                    UserModsStore.update(originalFileName, name, description, loadstring)
                 }
 
                 if (error == null) {
@@ -609,7 +497,8 @@ class ModsFragment : Fragment() {
                                 true
                             )
 
-                            if (enabled &&
+                            if (
+                                enabled &&
                                 !newFileName.equals(original, ignoreCase = true)
                             ) {
                                 modsViewModel.setUserModEnabled(
@@ -646,11 +535,7 @@ class ModsFragment : Fragment() {
                     val deleted = UserModsStore.delete(mod.fileName)
 
                     if (deleted) {
-                        modsViewModel.setUserModEnabled(
-                            mod.fileName,
-                            "",
-                            false
-                        )
+                        modsViewModel.setUserModEnabled(mod.fileName, "", false)
                     }
 
                     withContext(Dispatchers.Main) {
@@ -674,11 +559,61 @@ class ModsFragment : Fragment() {
         )
     }
 
-    private fun aStyleButton1(button: LinearLayout) {
-        val drawable = GradientDrawable()
-        drawable.cornerRadius = 30f
-        drawable.setColor("#151515".toColorInt())
-        button.background = drawable
+    private fun iconFor(title: String): Int {
+        return when {
+            title.contains("ai", true) ||
+                    title.contains("agent", true) -> R.drawable.lucide_bot
+
+            title.contains("paint", true) -> R.drawable.lucide_palette
+
+            title.contains("gui", true) ||
+                    title.contains("island", true) ||
+                    title.contains("layers", true) -> R.drawable.lucide_layers
+
+            title.contains("performance", true) ||
+                    title.contains("fps cap", true) -> R.drawable.lucide_gauge
+
+            title.contains("fps", true) -> R.drawable.lucide_zap
+
+            title.contains("lag", true) -> R.drawable.lucide_activity
+
+            title.contains("script", true) ||
+                    title.contains("mod", true) -> R.drawable.lucide_file_text
+
+            else -> R.drawable.lucide_settings
+        }
+    }
+
+    private fun colorFor(title: String): String {
+        return when {
+            title.contains("paint", true) ||
+                    title.contains("lag", true) -> LauncherSampleUi.WARNING
+
+            title.contains("performance", true) ||
+                    title.contains("fps", true) -> LauncherSampleUi.SUCCESS
+
+            title.contains("gui", true) ||
+                    title.contains("island", true) ||
+                    title.contains("script", true) -> "#C4B5FD"
+
+            else -> LauncherSampleUi.ACCENT
+        }
+    }
+
+    private fun backgroundFor(title: String): String {
+        return when {
+            title.contains("paint", true) ||
+                    title.contains("lag", true) -> "#312713"
+
+            title.contains("performance", true) ||
+                    title.contains("fps", true) -> "#122C25"
+
+            title.contains("gui", true) ||
+                    title.contains("island", true) ||
+                    title.contains("script", true) -> "#211D3A"
+
+            else -> LauncherSampleUi.ACCENT_SOFT
+        }
     }
 
     private class ToggleState(initial: Boolean) {
