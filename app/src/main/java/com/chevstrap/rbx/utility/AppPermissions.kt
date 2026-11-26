@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat
 import com.chevstrap.rbx.App
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 object AppPermissions {
     private val context
@@ -49,6 +50,23 @@ object AppPermissions {
                 requestCode
             )
         }
+    }
+
+    fun handleResult(
+        requestCode: Int,
+        grantResults: IntArray
+    ) {
+        val pending = pendingRequest ?: return
+
+        if (pending.requestCode != requestCode) return
+
+        pendingRequest = null
+        pending.continuation.resume(
+            grantResults.isNotEmpty() &&
+                    grantResults.all {
+                        it == PackageManager.PERMISSION_GRANTED
+                    }
+        )
     }
 
     fun areDeclined(vararg permissions: String): Boolean {

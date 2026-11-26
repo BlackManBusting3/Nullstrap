@@ -20,6 +20,14 @@ object Mods {
     ) {
         val parent = parentLayout ?: return
 
+        fun option(labelRes: Int, value: String): JSONObject =
+            JSONObject()
+                .put(
+                    "label",
+                    ResourceManagerEx.getStringOrEmpty(context, labelRes)
+                )
+                .put("value", value)
+
         fragment.addSection(
             parent,
             ResourceManagerEx.getStringOrEmpty(
@@ -33,10 +41,7 @@ object Mods {
                 context,
                 R.string.menu_mods_ai_agents_title
             ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_ai_agents_description
-            ),
+            null,
             parent,
             MethodPair(
                 viewModel,
@@ -49,10 +54,7 @@ object Mods {
                 context,
                 R.string.menu_mods_mspaint_title
             ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_mspaint_description
-            ),
+            null,
             parent,
             MethodPair(
                 viewModel,
@@ -65,10 +67,7 @@ object Mods {
                 context,
                 R.string.menu_mods_null_gui_title
             ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_null_gui_description
-            ),
+            null,
             parent,
             MethodPair(
                 viewModel,
@@ -76,7 +75,7 @@ object Mods {
             )
         )
 
-        fragment.addToggle(
+        fragment.addModRowWithSettings(
             ResourceManagerEx.getStringOrEmpty(
                 context,
                 R.string.menu_mods_dynamic_island_title
@@ -90,192 +89,182 @@ object Mods {
                 viewModel,
                 ModsViewModel::dynamicIslandEnabled
             )
-        )
+        ) { settings ->
 
-        fun option(labelRes: Int, value: String): JSONObject =
-            JSONObject()
-                .put(
-                    "label",
-                    ResourceManagerEx.getStringOrEmpty(context, labelRes)
-                )
-                .put("value", value)
-
-        fragment.addSection(
-            parent,
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_section_dynamic_island_appearance
-            )
-        )
-
-        fragment.addDropdown(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_dynamic_island_position_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_dynamic_island_position_description
-            ),
-            parent,
-            JSONArray()
-                .put(
-                    option(
-                        R.string.enum_dynamic_island_position_top_center,
-                        "top_center"
-                    )
-                )
-                .put(
-                    option(
-                        R.string.enums_presets_integrations_overlay_position_top_left,
-                        "top_left"
-                    )
-                )
-                .put(
-                    option(
-                        R.string.enums_presets_integrations_overlay_position_top_right,
-                        "top_right"
-                    )
-                )
-                .put(
-                    option(
-                        R.string.enums_presets_integrations_overlay_position_bottom_left,
-                        "bottom_left"
-                    )
-                )
-                .put(
-                    option(
-                        R.string.enum_dynamic_island_position_bottom_center,
-                        "bottom_center"
-                    )
-                )
-                .put(
-                    option(
-                        R.string.enums_presets_integrations_overlay_position_bottom_right,
-                        "bottom_right"
-                    )
+            fragment.addDropdown(
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_position_title
                 ),
-            MethodPair(
-                viewModel,
-                ModsViewModel::dynamicIslandPosition
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_position_description
+                ),
+                settings,
+                JSONArray()
+                    .put(
+                        option(
+                            R.string.enum_dynamic_island_position_top_center,
+                            "top_center"
+                        )
+                    )
+                    .put(
+                        option(
+                            R.string.enums_presets_integrations_overlay_position_top_left,
+                            "top_left"
+                        )
+                    )
+                    .put(
+                        option(
+                            R.string.enum_dynamic_island_position_bottom_center,
+                            "bottom_center"
+                        )
+                    )
+                    .put(
+                        option(
+                            R.string.enums_presets_integrations_overlay_position_bottom_right,
+                            "bottom_right"
+                        )
+                    ),
+                MethodPair(
+                    viewModel,
+                    ModsViewModel::dynamicIslandPosition
+                )
             )
-        )
 
-        fragment.addDropdown(
+            fragment.addDropdown(
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_size_title
+                ),
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_size_description
+                ),
+                settings,
+                JSONArray()
+                    .put(JSONObject().put("label", "75%").put("value", "75"))
+                    .put(JSONObject().put("label", "100%").put("value", "100"))
+                    .put(JSONObject().put("label", "125%").put("value", "125"))
+                    .put(JSONObject().put("label", "150%").put("value", "150")),
+                MethodPair(
+                    viewModel,
+                    ModsViewModel::dynamicIslandScale
+                )
+            )
+
+            fragment.addTextbox(
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_opacity_title
+                ),
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_opacity_description
+                ),
+                settings,
+                MethodPair(
+                    viewModel,
+                    ModsViewModel::dynamicIslandOpacity
+                )
+            )
+
+            fragment.addTextbox(
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_radius_title
+                ),
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_radius_description
+                ),
+                settings,
+                MethodPair(
+                    viewModel,
+                    ModsViewModel::dynamicIslandCornerRadius
+                )
+            )
+
+            fragment.addTextbox(
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_offset_title
+                ),
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_dynamic_island_offset_description
+                ),
+                settings,
+                MethodPair(
+                    viewModel,
+                    ModsViewModel::dynamicIslandOffsetDp
+                )
+            )
+        }
+
+        fragment.addModRowWithSettings(
             ResourceManagerEx.getStringOrEmpty(
                 context,
-                R.string.menu_mods_dynamic_island_size_title
+                R.string.menu_mods_performance_settings_title
             ),
             ResourceManagerEx.getStringOrEmpty(
                 context,
-                R.string.menu_mods_dynamic_island_size_description
+                R.string.menu_mods_performance_settings_description
             ),
             parent,
-            JSONArray()
-                .put(JSONObject().put("label", "75%").put("value", "75"))
-                .put(JSONObject().put("label", "100%").put("value", "100"))
-                .put(JSONObject().put("label", "125%").put("value", "125"))
-                .put(JSONObject().put("label", "150%").put("value", "150")),
             MethodPair(
                 viewModel,
-                ModsViewModel::dynamicIslandScale
+                ModsViewModel::performanceSettingsEnabled
             )
-        )
+        ) { settings ->
 
-        fragment.addTextbox(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_dynamic_island_opacity_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_dynamic_island_opacity_description
-            ),
-            parent,
-            MethodPair(
-                viewModel,
-                ModsViewModel::dynamicIslandOpacity
+            fragment.addToggle(
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_fps_unlock_title
+                ),
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_fps_unlock_description
+                ),
+                settings,
+                MethodPair(
+                    viewModel,
+                    ModsViewModel::fpsUnlockEnabled
+                )
             )
-        )
 
-        fragment.addTextbox(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_dynamic_island_radius_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_dynamic_island_radius_description
-            ),
-            parent,
-            MethodPair(
-                viewModel,
-                ModsViewModel::dynamicIslandCornerRadius
+            fragment.addToggle(
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_anti_lag_title
+                ),
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_anti_lag_description
+                ),
+                settings,
+                MethodPair(
+                    viewModel,
+                    ModsViewModel::antiLagEnabled
+                )
             )
-        )
 
-        fragment.addTextbox(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_dynamic_island_offset_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_dynamic_island_offset_description
-            ),
-            parent,
-            MethodPair(
-                viewModel,
-                ModsViewModel::dynamicIslandOffsetDp
+            fragment.addTextbox(
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_fps_cap_title
+                ),
+                ResourceManagerEx.getStringOrEmpty(
+                    context,
+                    R.string.menu_mods_fps_cap_description
+                ),
+                settings,
+                MethodPair(
+                    viewModel,
+                    ModsViewModel::fpsCapText
+                )
             )
-        )
-
-        fragment.addToggle(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_fps_unlock_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_fps_unlock_description
-            ),
-            parent,
-            MethodPair(
-                viewModel,
-                ModsViewModel::fpsUnlockEnabled
-            )
-        )
-
-        fragment.addToggle(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_anti_lag_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_anti_lag_description
-            ),
-            parent,
-            MethodPair(
-                viewModel,
-                ModsViewModel::antiLagEnabled
-            )
-        )
-
-        fragment.addTextbox(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_fps_cap_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_mods_fps_cap_description
-            ),
-            parent,
-            MethodPair(
-                viewModel,
-                ModsViewModel::fpsCapText
-            )
-        )
+        }
     }
 }

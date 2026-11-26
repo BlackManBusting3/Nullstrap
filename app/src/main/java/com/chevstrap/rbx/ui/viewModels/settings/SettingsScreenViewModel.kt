@@ -92,7 +92,7 @@ class SettingsScreenViewModel : ViewModel() {
             }
 
             PAGE_SETTINGS -> {
-                "Chevstrap"
+                "NullStrap"
             }
 
             PAGE_ABOUT -> {

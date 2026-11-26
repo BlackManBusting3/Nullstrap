@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ConfigData(
     var activityTrackerEnabled: Boolean = false,
-    var appThemeInApp: String = "dark",
+    var appThemeInApp: String = "midnight",
     var backgroundImageUri: String = "",
     var showGameActivity: Boolean = false,
     var allowActivityJoining: Boolean = false,
@@ -24,6 +24,7 @@ data class ConfigData(
     var dynamicIslandCornerRadius: Int = 24,
     var dynamicIslandOffsetDp: Int = 24,
     var fpsUnlockCap: String = "120",
+    var performanceMode: String = "fps_unlock",
     var discordSetOnlineStatus: String = "online",
     var discordAllowCustomPresence: Boolean = false,
     var discordVerifiedCustomPresenceOnly: Boolean = false,

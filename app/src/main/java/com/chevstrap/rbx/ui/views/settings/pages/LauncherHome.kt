@@ -1,0 +1,360 @@
+package com.chevstrap.rbx.ui.views.settings.pages
+
+import android.content.Context
+import android.widget.LinearLayout
+import com.chevstrap.rbx.R
+import com.chevstrap.rbx.enums.DiscordStatusType
+import com.chevstrap.rbx.enums.LaunchMode
+import com.chevstrap.rbx.enums.OverlayPosition
+import com.chevstrap.rbx.ui.viewModels.MethodAction
+import com.chevstrap.rbx.ui.viewModels.MethodPair
+import com.chevstrap.rbx.ui.viewModels.settings.pages.BehaviourViewModel
+import com.chevstrap.rbx.ui.viewModels.settings.pages.IntegrationsViewModel
+import com.chevstrap.rbx.utility.RecentGamesStore
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+object LauncherHome {
+
+    fun addPresets(
+        context: Context,
+        parent: LinearLayout,
+        fragment: LauncherHomeFragment
+    ) {
+        val behaviour = NullUiRows.behaviourViewModel
+        val integrations = NullUiRows.integrationsViewModel
+
+        val robloxType =
+            LaunchMode.entries.firstOrNull {
+                it.name == behaviour.preferredRobloxApp
+            }?.displayName ?: "Global"
+
+        fragment.addHero(
+            parent,
+            NullUiRows.string(
+                context,
+                R.string.launch_menu_launch_roblox,
+                "Launch Roblox"
+            ),
+            NullUiRows.label(
+                context,
+                "nullstrap_launch_description",
+                "Bootstrap and launch with your preferred Roblox type."
+            ),
+            listOf(robloxType, "Root ready"),
+            MethodAction { NullUiRows.launcherHomeViewModel.launchRoblox() }
+        )
+
+        fragment.addSection(
+            parent,
+            NullUiRows.label(
+                context,
+                "nullstrap_launch_options_title",
+                "Launch options"
+            )
+        )
+
+        fragment.addDropdown(
+            NullUiRows.string(
+                context,
+                R.string.menu_behaviour_preferred_roblox_app_title,
+                "Roblox type"
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_behaviour_preferred_roblox_app_description
+            ),
+            parent,
+            NullUiRows.options(
+                LaunchMode.entries.map { it.displayName to it.name }
+            ),
+            MethodPair(
+                behaviour,
+                BehaviourViewModel::preferredRobloxApp
+            )
+        )
+
+        fragment.addSection(
+            parent,
+            NullUiRows.label(
+                context,
+                "nullstrap_rpc_title",
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_section_discord_rich_presence,
+                    "Discord Rich Presence"
+                )
+            )
+        )
+
+        fragment.addRpcRowWithSettings(
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_show_game_activity_title,
+                "Show game activity"
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_show_game_activity_description
+            ),
+            parent,
+            MethodPair(
+                integrations,
+                IntegrationsViewModel::showGameActivity
+            )
+        ) { panel ->
+            val identity = NullUiRows.discordIdentity(context)
+
+            fragment.addButton(
+                identity.first,
+                identity.second,
+                panel,
+                MethodAction { integrations.myDiscordAccountPage() }
+            )
+
+            fragment.addDropdown(
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_discord_status_title
+                ),
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_discord_status_description
+                ),
+                panel,
+                NullUiRows.options(
+                    DiscordStatusType.entries.map { it.displayName to it.name }
+                ),
+            MethodPair(
+                integrations,
+                IntegrationsViewModel::discordSetOnlineStatus
+            ),
+            parentId = "discord_show_game_activity"
+        )
+
+            fragment.addToggle(
+                "allow_activity_joining",
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_allow_activity_joining_title
+                ),
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_allow_activity_joining_description
+                ),
+                panel,
+                MethodPair(
+                    integrations,
+                    IntegrationsViewModel::allowActivityJoining
+                ),
+                "discord_show_game_activity"
+            )
+
+            fragment.addToggle(
+                "show_roblox_account",
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_show_roblox_account_title
+                ),
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_show_roblox_account_description
+                ),
+                panel,
+                MethodPair(
+                    integrations,
+                    IntegrationsViewModel::showRobloxAccount
+                ),
+                "discord_show_game_activity"
+            )
+
+            fragment.addToggle(
+                "discord_allow_custom_presence",
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_allow_custom_presence_title
+                ),
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_allow_custom_presence_description
+                ),
+                panel,
+                MethodPair(
+                    integrations,
+                    IntegrationsViewModel::discordAllowCustomPresence
+                ),
+                "discord_show_game_activity"
+            )
+
+            fragment.addToggle(
+                "discord_verified_custom_presence_only",
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_verified_custom_presence_only_title
+                ),
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_verified_custom_presence_only_description
+                ),
+                panel,
+                MethodPair(
+                    integrations,
+                    IntegrationsViewModel::discordVerifiedCustomPresenceOnly
+                ),
+                "discord_allow_custom_presence"
+            )
+        }
+
+        fragment.addSection(
+            parent,
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_title,
+                "Integrations"
+            )
+        )
+
+        fragment.addToggle(
+            "activity_tracking",
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_enable_activity_tracking_title
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_enable_activity_tracking_description
+            ),
+            parent,
+            MethodPair(
+                integrations,
+                IntegrationsViewModel::activityTrackerEnabled
+            )
+        )
+
+        fragment.addToggle(
+            "query_server_location",
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_query_server_location_title
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_query_server_location_description
+            ),
+            parent,
+            MethodPair(
+                integrations,
+                IntegrationsViewModel::queryServerLocation
+            ),
+            "activity_tracking"
+        )
+
+        fragment.addButton(
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_game_history_title
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_game_history_description
+            ),
+            parent,
+            MethodAction { integrations.serverHistoryDialog() }
+        )
+
+        fragment.addToggle(
+            "fps_overlay_enabled",
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_fps_overlay_title
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_fps_overlay_description
+            ),
+            parent,
+            MethodPair(
+                integrations,
+                IntegrationsViewModel::fpsOverlayEnabled
+            )
+        )
+
+        fragment.addDropdown(
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_fps_overlay_position_title
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_fps_overlay_position_description
+            ),
+            parent,
+            NullUiRows.options(
+                OverlayPosition.entries.map { it.displayName to it.name }
+            ),
+            MethodPair(
+                integrations,
+                IntegrationsViewModel::fpsOverlayPosition
+            ),
+            parentId = "fps_overlay_enabled"
+        )
+
+        fragment.addSection(
+            parent,
+            NullUiRows.label(
+                context,
+                "nullstrap_recent_activity_title",
+                "Recent activity"
+            )
+        )
+
+        val recentGames = RecentGamesStore.read(3)
+
+        if (recentGames.isEmpty()) {
+            fragment.addButton(
+                NullUiRows.label(
+                    context,
+                    "nullstrap_recent_activity_empty",
+                    "No recent games yet"
+                ),
+                NullUiRows.string(
+                    context,
+                    R.string.menu_integrations_game_history_description
+                ),
+                parent,
+                MethodAction { integrations.serverHistoryDialog() }
+            )
+        } else {
+            for (game in recentGames) {
+                fragment.addButton(
+                    game.name,
+                    lastPlayedLabel(game.playedAtMillis),
+                    parent,
+                    MethodAction { integrations.serverHistoryDialog() }
+                )
+            }
+        }
+    }
+
+    private fun lastPlayedLabel(playedAtMillis: Long): String {
+        val minutes = (
+                System.currentTimeMillis() - playedAtMillis
+                ) / 60_000L
+
+        return when {
+            minutes < 1L -> "Last played just now"
+            minutes < 60L -> "Last played $minutes min ago"
+            minutes < 1_440L -> "Last played ${minutes / 60L} h ago"
+            else -> {
+                val formatter =
+                    SimpleDateFormat(
+                        "MMM d, HH:mm",
+                        Locale.getDefault()
+                    )
+
+                "Last played ${formatter.format(Date(playedAtMillis))}"
+            }
+        }
+    }
+}

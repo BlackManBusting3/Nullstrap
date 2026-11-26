@@ -116,7 +116,7 @@ object ButtonBuilder {
         linearInfo.layoutParams = paramsInfo
 
         val isDark =
-            App.config.data.appThemeInApp == "dark"
+            App.config.data.appThemeInApp != "light"
 
         if (!isDark) {
             nameView.setTextColor("#000000".toColorInt())

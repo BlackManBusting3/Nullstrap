@@ -149,7 +149,7 @@ object DropdownBuilder {
         val popupBg = GradientDrawable()
 
         val isDark =
-            App.config.data.appThemeInApp == "dark"
+            App.config.data.appThemeInApp != "light"
 
         val videoUri =
             App.config.data.backgroundImageUri
