@@ -25,12 +25,13 @@ object LauncherHome {
         val behaviour = NullUiRows.behaviourViewModel
         val integrations = NullUiRows.integrationsViewModel
 
-        fragment.addSection(
-            parent,
-            NullUiRows.label(context, "nullstrap_launch_title", "Launch")
-        )
+        val robloxType =
+            LaunchMode.entries.firstOrNull {
+                it.name == behaviour.preferredRobloxApp
+            }?.displayName ?: "Global"
 
-        fragment.addButton(
+        fragment.addHero(
+            parent,
             NullUiRows.string(
                 context,
                 R.string.launch_menu_launch_roblox,
@@ -39,10 +40,19 @@ object LauncherHome {
             NullUiRows.label(
                 context,
                 "nullstrap_launch_description",
-                "Bootstrap and launch Roblox with NullStrap."
+                "Bootstrap and launch with your preferred Roblox type."
             ),
-            parent,
+            listOf(robloxType, "Root ready"),
             MethodAction { NullUiRows.launcherHomeViewModel.launchRoblox() }
+        )
+
+        fragment.addSection(
+            parent,
+            NullUiRows.label(
+                context,
+                "nullstrap_launch_options_title",
+                "Launch options"
+            )
         )
 
         fragment.addDropdown(
@@ -116,11 +126,12 @@ object LauncherHome {
                 NullUiRows.options(
                     DiscordStatusType.entries.map { it.displayName to it.name }
                 ),
-                MethodPair(
-                    integrations,
-                    IntegrationsViewModel::discordSetOnlineStatus
-                )
-            )
+            MethodPair(
+                integrations,
+                IntegrationsViewModel::discordSetOnlineStatus
+            ),
+            parentId = "discord_show_game_activity"
+        )
 
             fragment.addToggle(
                 "allow_activity_joining",
@@ -285,7 +296,8 @@ object LauncherHome {
             MethodPair(
                 integrations,
                 IntegrationsViewModel::fpsOverlayPosition
-            )
+            ),
+            parentId = "fps_overlay_enabled"
         )
 
         fragment.addSection(

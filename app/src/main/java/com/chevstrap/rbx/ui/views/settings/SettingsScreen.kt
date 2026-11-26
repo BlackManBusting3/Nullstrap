@@ -83,32 +83,32 @@ class SettingsScreen(
             containerId = R.id.nav_launcher,
             iconId = R.id.nav_launcher_icon,
             labelId = R.id.nav_launcher_label,
-            icon = R.drawable.bootstrapper_icon,
-            activeIcon = R.drawable.bootstrapper_icon_on
+            icon = R.drawable.nav_home,
+            activeIcon = R.drawable.nav_home
         )
         addNavItem(
             page = SettingsScreenViewModel.PAGE_MODS,
             containerId = R.id.nav_mods,
             iconId = R.id.nav_mods_icon,
             labelId = R.id.nav_mods_label,
-            icon = R.drawable.bootstrapper_icon,
-            activeIcon = R.drawable.bootstrapper_icon_on
+            icon = R.drawable.nav_sparkles,
+            activeIcon = R.drawable.nav_sparkles
         )
         addNavItem(
             page = SettingsScreenViewModel.PAGE_SETTINGS,
             containerId = R.id.nav_settings,
             iconId = R.id.nav_settings_icon,
             labelId = R.id.nav_settings_label,
-            icon = R.drawable.setting_icon,
-            activeIcon = R.drawable.setting_icon_on
+            icon = R.drawable.nav_settings,
+            activeIcon = R.drawable.nav_settings
         )
         addNavItem(
             page = SettingsScreenViewModel.PAGE_ABOUT,
             containerId = R.id.nav_about,
             iconId = R.id.nav_about_icon,
             labelId = R.id.nav_about_label,
-            icon = R.drawable.about_icon,
-            activeIcon = R.drawable.about_icon_on
+            icon = R.drawable.nav_info,
+            activeIcon = R.drawable.nav_info
         )
     }
 
@@ -158,9 +158,9 @@ class SettingsScreen(
     private fun updateNavItem(item: NavItem, selected: Boolean) {
         val isDark = App.config.data.appThemeInApp != "light"
         val activeColor = if (isDark) "#A78BFA".toColorInt() else "#7C3AED".toColorInt()
-        val inactiveColor = if (isDark) "#94A3B8".toColorInt() else "#64748B".toColorInt()
+        val inactiveColor = if (isDark) "#64748B".toColorInt() else "#7A8798".toColorInt()
         val bgColor = if (selected) {
-            if (isDark) "#241C38".toColorInt() else "#EDE9FE".toColorInt()
+            if (isDark) "#241C3A".toColorInt() else "#EDE4FF".toColorInt()
         } else {
             Color.TRANSPARENT
         }
@@ -215,20 +215,21 @@ class SettingsScreen(
 
     fun updateTheme(changedVal: String, refreshPage: () -> Unit) {
         val isDark = changedVal != "light"
-        val bg = if (isDark) "#0F1115".toColorInt() else "#F1F5F9".toColorInt()
-        val top = if (isDark) "#151822".toColorInt() else "#FFFFFF".toColorInt()
-        val divider = if (isDark) "#262B3A".toColorInt() else "#D8DCE8".toColorInt()
-        val title = if (isDark) "#F8FAFC".toColorInt() else "#0F172A".toColorInt()
-        val accent = if (isDark) "#A78BFA".toColorInt() else "#7C3AED".toColorInt()
+        val bg = if (isDark) "#0F1115".toColorInt() else "#E8EDF3".toColorInt()
+        val top = if (isDark) "#171C25".toColorInt() else "#FFFFFF".toColorInt()
+        val divider = if (isDark) "#2A3341".toColorInt() else "#D5DDE7".toColorInt()
+        val title = if (isDark) "#F4F7FB".toColorInt() else "#17202B".toColorInt()
+        val eyebrow = if (isDark) "#64748B".toColorInt() else "#7A8798".toColorInt()
 
         linearBackground?.setBackgroundColor(bg)
         lineardark?.setBackgroundColor(bg)
         activity.findViewById<View?>(R.id.top_bar)?.setBackgroundColor(top)
         bottomNav?.setBackgroundColor(top)
         activity.findViewById<View?>(R.id.linear24)?.setBackgroundColor(top)
+        activity.findViewById<View?>(R.id.top_bar_divider)?.setBackgroundColor(divider)
         linear024?.setBackgroundColor(divider)
         textview5?.setTextColor(title)
-        textview1?.setTextColor(accent)
+        textview1?.setTextColor(eyebrow)
 
         val imagePath = App.config.data.backgroundImageUri
         if (imagePath.isNotEmpty()) {
@@ -251,15 +252,28 @@ class SettingsScreen(
 
     fun refreshAvatar() {
         val view = avatarView ?: return
+        val nameView = activity.findViewById<TextView>(R.id.textview_account_name)
         view.setImageResource(R.drawable.chevstrap_icon)
-        view.background = null
+        view.background = activity.getDrawable(R.drawable.avatar_circle)
         view.clipToOutline = false
+        nameView?.text = "Guest"
 
         if (PrefsManager.getToken().isEmpty()) {
             return
         }
 
         val parts = App.userData.split("#", limit = 3)
+        val username = parts.getOrNull(0).orEmpty().trim()
+        val discriminator = parts.getOrNull(1).orEmpty().trim()
+
+        if (username.isNotEmpty()) {
+            nameView?.text = if (discriminator.isEmpty() || discriminator == "0") {
+                username
+            } else {
+                "$username#$discriminator"
+            }
+        }
+
         val avatarUrl = parts.getOrNull(2).orEmpty().trim()
         if (avatarUrl.isBlank()) {
             return
@@ -334,9 +348,9 @@ class SettingsScreen(
         divider.layoutParams = params
         divider.setBackgroundColor(
             if (App.config.data.appThemeInApp != "light") {
-                "#262B3A".toColorInt()
+                "#2A3341".toColorInt()
             } else {
-                "#D8DCE8".toColorInt()
+                "#D5DDE7".toColorInt()
             }
         )
         dividers += divider

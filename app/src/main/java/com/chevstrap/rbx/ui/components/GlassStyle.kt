@@ -91,9 +91,9 @@ object GlassStyle {
     @JvmStatic
     fun strokeColor(isDark: Boolean): Int {
         return if (isDark) {
-            "#262B3A".toColorInt()
+            "#2A3341".toColorInt()
         } else {
-            "#D8DCE8".toColorInt()
+            "#D5DDE7".toColorInt()
         }
     }
 
@@ -134,23 +134,23 @@ object GlassStyle {
         return if (isDark) {
             when (variant) {
                 GlassStyleVariant.PANEL -> SolidPalette(
-                    color = "#161A24".toColorInt(),
-                    stroke = "#262B3A".toColorInt()
+                    color = "#171C25".toColorInt(),
+                    stroke = "#2A3341".toColorInt()
                 )
 
                 GlassStyleVariant.BUTTON -> SolidPalette(
-                    color = "#161A24".toColorInt(),
-                    stroke = "#262B3A".toColorInt()
+                    color = "#171C25".toColorInt(),
+                    stroke = "#2A3341".toColorInt()
                 )
 
                 GlassStyleVariant.TEXTBOX -> SolidPalette(
-                    color = "#1C2030".toColorInt(),
-                    stroke = "#262B3A".toColorInt()
+                    color = "#1D2430".toColorInt(),
+                    stroke = "#2A3341".toColorInt()
                 )
 
                 GlassStyleVariant.DROPDOWN -> SolidPalette(
-                    color = "#1C2030".toColorInt(),
-                    stroke = "#262B3A".toColorInt()
+                    color = "#1D2430".toColorInt(),
+                    stroke = "#2A3341".toColorInt()
                 )
 
                 GlassStyleVariant.ACCENT -> SolidPalette(
@@ -159,40 +159,40 @@ object GlassStyle {
                 )
 
                 GlassStyleVariant.NEUTRAL -> SolidPalette(
-                    color = "#1C2030".toColorInt(),
-                    stroke = "#262B3A".toColorInt()
+                    color = "#1D2430".toColorInt(),
+                    stroke = "#2A3341".toColorInt()
                 )
 
                 GlassStyleVariant.MENU_ACTIVE -> SolidPalette(
-                    color = "#241C38".toColorInt(),
+                    color = "#241C3A".toColorInt(),
                     stroke = "#A78BFA".toColorInt()
                 )
 
                 GlassStyleVariant.MENU_INACTIVE -> SolidPalette(
-                    color = "#161A24".toColorInt(),
-                    stroke = "#262B3A".toColorInt()
+                    color = "#171C25".toColorInt(),
+                    stroke = "#2A3341".toColorInt()
                 )
             }
         } else {
             when (variant) {
                 GlassStyleVariant.PANEL -> SolidPalette(
                     color = "#F5F7FB".toColorInt(),
-                    stroke = "#D8DCE8".toColorInt()
+                    stroke = "#D5DDE7".toColorInt()
                 )
 
                 GlassStyleVariant.BUTTON -> SolidPalette(
                     color = "#FFFFFF".toColorInt(),
-                    stroke = "#D8DCE8".toColorInt()
+                    stroke = "#D5DDE7".toColorInt()
                 )
 
                 GlassStyleVariant.TEXTBOX -> SolidPalette(
                     color = "#FFFFFF".toColorInt(),
-                    stroke = "#D8DCE8".toColorInt()
+                    stroke = "#D5DDE7".toColorInt()
                 )
 
                 GlassStyleVariant.DROPDOWN -> SolidPalette(
                     color = "#FFFFFF".toColorInt(),
-                    stroke = "#D8DCE8".toColorInt()
+                    stroke = "#D5DDE7".toColorInt()
                 )
 
                 GlassStyleVariant.ACCENT -> SolidPalette(
@@ -202,7 +202,7 @@ object GlassStyle {
 
                 GlassStyleVariant.NEUTRAL -> SolidPalette(
                     color = "#ECEFF5".toColorInt(),
-                    stroke = "#D8DCE8".toColorInt()
+                    stroke = "#D5DDE7".toColorInt()
                 )
 
                 GlassStyleVariant.MENU_ACTIVE -> SolidPalette(
@@ -212,7 +212,7 @@ object GlassStyle {
 
                 GlassStyleVariant.MENU_INACTIVE -> SolidPalette(
                     color = "#FFFFFF".toColorInt(),
-                    stroke = "#D8DCE8".toColorInt()
+                    stroke = "#D5DDE7".toColorInt()
                 )
             }
         }
