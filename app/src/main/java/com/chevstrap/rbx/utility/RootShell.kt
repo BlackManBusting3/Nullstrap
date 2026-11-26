@@ -55,6 +55,11 @@ object RootShell {
     @JvmStatic
     @Synchronized
     fun isRootGranted(force: Boolean = false): Boolean {
+        if (PrivilegedShell.isGranted()) {
+            App.logger.writeLine("$TAG::isRootGranted", "granted via Shizuku")
+            return true
+        }
+
         val now = System.currentTimeMillis()
         if (!force && cachedRootGranted != null && now - cachedAt < ROOT_CACHE_MS) {
             return cachedRootGranted == true
@@ -75,7 +80,10 @@ object RootShell {
     }
 
     @JvmStatic
-    fun requestRootPermission(): Boolean = isRootGranted(force = true)
+    fun requestRootPermission(): Boolean {
+        PrivilegedShell.requestPermission()
+        return isRootGranted(force = true)
+    }
 
     @JvmStatic
     fun clearCache() {
@@ -137,6 +145,8 @@ object RootShell {
 
     @JvmStatic
     fun execAsRootBytes(command: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): RawResult {
+        PrivilegedShell.execBytes(command, timeoutMs)?.let { return it }
+
         var process: Process? = null
         try {
             val argv = when (detectSuMode()) {

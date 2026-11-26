@@ -18,8 +18,23 @@ android {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 1
+        versionCode = 3
         versionName = "2.0-custom"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     //buildFeatures {
@@ -33,6 +48,8 @@ dependencies {
     implementation(libs.material)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
 
     implementation(projects.gateway)
     implementation(projects.common)

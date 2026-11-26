@@ -3,6 +3,7 @@ package com.chevstrap.rbx.ui.viewModels.settings.pages
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.ConfigManager
 import com.chevstrap.rbx.enums.LaunchMode
+import com.chevstrap.rbx.utility.PrivilegedShell
 
 class BehaviourViewModel {
 
@@ -17,6 +18,10 @@ class BehaviourViewModel {
         set(value) {
             App.config.data.useRootAccess = value
         }
+
+    fun requestShizukuPermission() {
+        PrivilegedShell.requestPermission()
+    }
 
     var preferredRobloxApp: String
         get() {
