@@ -9,7 +9,6 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.enums.ServerType
 import com.chevstrap.rbx.models.apis.IPInfoResponse
 import com.chevstrap.rbx.models.entities.UniverseDetails.FetchCallback
-import com.chevstrap.rbx.utility.RecentGamesStore
 import kotlinx.serialization.json.Json
 import org.json.JSONException
 import org.json.JSONObject
@@ -47,8 +46,6 @@ class ActivityData(machineAddress: String? = "") {
                     callback(false)
                     return
                 }
-
-                detailsData.name?.let(RecentGamesStore::record)
 
                 if (lastUniverseId == detailsData.id) {
                     isTeleport = true

@@ -7,7 +7,7 @@ import com.chevstrap.rbx.SettingsActivity
 import com.chevstrap.rbx.enums.ThemeRecreated
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
-import com.chevstrap.rbx.ui.views.customDialogs.LogExplorerFragment
+import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import kotlin.collections.iterator
 
 class ChevstrapViewModel {
@@ -62,14 +62,6 @@ class ChevstrapViewModel {
     }
 
     fun logExplorer() {
-        val settingsActivity = App.savedSettingsActivity
-
-        if (settingsActivity is SettingsActivity) {
-            LogExplorerFragment().show(
-                settingsActivity.supportFragmentManager,
-                "LogExplorerDialog"
-            )
-        }
+        (App.savedSettingsActivity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LOGS)
     }
-
 }

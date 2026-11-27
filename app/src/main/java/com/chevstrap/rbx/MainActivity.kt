@@ -150,9 +150,16 @@ class MainActivity : AppCompatActivity() {
                             " " + "https://github.com/FrosSky/Chevstrap/wiki/Access-to-Roblox-directories-is-blocked",
                     false,
                     { finish() },
-                    null
+                    null,
+                    if (App.config.data.useRootAccess) getString(R.string.dialog_disable_root) to Runnable { disableRootAccess() } else getString(R.string.common_continue) to Runnable { }
                 )
             }
         }.start()
+    }
+
+    private fun disableRootAccess() {
+        App.config.data.useRootAccess = false
+        App.config.save()
+        App.logger.writeLine("MainActivity::disableRootAccess", "Root access disabled from blocked access dialog")
     }
 }

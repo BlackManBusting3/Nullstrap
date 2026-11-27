@@ -9,8 +9,7 @@ import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.integrations.DynamicIslandMonitor
 import com.chevstrap.rbx.ui.DynamicIslandOverlay
 import com.chevstrap.rbx.ui.Frontend
-import com.chevstrap.rbx.utility.RootShell
-import java.io.File
+import com.chevstrap.rbx.utility.AutoexecStore
 
 class ModsViewModel {
 
@@ -230,31 +229,13 @@ class ModsViewModel {
             )
         }
 
-    fun isAutoexecuteAvailable(): Boolean {
-        if (File(AUTOEXECUTE_DIR).isDirectory) return true
-        return rootAvailable() && RootShell.isDirectory(AUTOEXECUTE_DIR)
-    }
+    fun isAutoexecuteAvailable(): Boolean = AutoexecStore.isAvailable()
 
     fun userAutoFileName(userFileName: String): String {
         return "ChevstrapUser_$userFileName"
     }
 
-    fun listAutoexecuteFileNames(): Set<String> {
-        val direct = try {
-            File(AUTOEXECUTE_DIR)
-                .listFiles()
-                ?.map { it.name }
-                ?.toSet()
-        } catch (_: Exception) {
-            null
-        }
-
-        if (!direct.isNullOrEmpty()) return direct
-
-        if (!rootAvailable()) return emptySet()
-
-        return RootShell.listFileNames(AUTOEXECUTE_DIR).toSet()
-    }
+    fun listAutoexecuteFileNames(): Set<String> = AutoexecStore.listFileNames()
 
     fun isUserModEnabled(userFileName: String): Boolean {
         return isModPresent(userAutoFileName(userFileName))
@@ -292,46 +273,11 @@ class ModsViewModel {
         }
     }
 
-    private fun isModPresent(fileName: String): Boolean {
-        val file = File(AUTOEXECUTE_DIR, fileName)
+    private fun isModPresent(fileName: String): Boolean = AutoexecStore.exists(fileName)
 
-        if (file.isFile) return true
+    private fun writeMod(fileName: String, content: String) = AutoexecStore.write(fileName, content)
 
-        return rootAvailable() && RootShell.exists(file.absolutePath)
-    }
-
-    private fun writeMod(fileName: String, content: String) {
-        val file = File(AUTOEXECUTE_DIR, fileName)
-
-        try {
-            file.writeText(content)
-            return
-        } catch (_: Exception) {
-        }
-
-        if (!rootAvailable()) return
-
-        RootShell.execAsRoot(
-            "printf '%s' ${RootShell.esc(content)} > ${RootShell.esc(file.absolutePath)}"
-        )
-    }
-
-    private fun deleteMod(fileName: String) {
-        val file = File(AUTOEXECUTE_DIR, fileName)
-
-        try {
-            if (file.delete()) return
-        } catch (_: Exception) {
-        }
-
-        if (!rootAvailable()) return
-
-        RootShell.execAsRoot("rm -f ${RootShell.esc(file.absolutePath)}")
-    }
-
-    private fun rootAvailable(): Boolean {
-        return App.config.data.useRootAccess && RootShell.isRootGranted()
-    }
+    private fun deleteMod(fileName: String) = AutoexecStore.delete(fileName)
 
     private fun overlayPermissionGranted(context: android.content.Context): Boolean {
         return Settings.canDrawOverlays(context)
@@ -396,22 +342,7 @@ class ModsViewModel {
         )
     }
 
-    private fun readMod(fileName: String): String? {
-        val file = File(AUTOEXECUTE_DIR, fileName)
-
-        try {
-            if (file.isFile) return file.readText()
-        } catch (_: Exception) {
-        }
-
-        if (!rootAvailable()) return null
-
-        return try {
-            String(RootShell.readFromOffset(file.absolutePath, 0))
-        } catch (_: Exception) {
-            null
-        }
-    }
+    private fun readMod(fileName: String): String? = AutoexecStore.read(fileName)
 
     private fun normalizeIntSetting(
         value: Int,
@@ -496,20 +427,13 @@ class ModsViewModel {
     )
 
     companion object {
-        private const val AUTOEXECUTE_DIR = "/storage/emulated/0/Delta/Autoexecute"
-
         private const val AI_AGENTS_FILE = "InRobloxAIAgents"
-        private const val MSPAINT_FILE = "Mspaint"
+        private const val MSPAINT_FILE = "mspaint"
         private const val NULL_GUI_FILE = "NullscapeJavaGUI"
 
-        private const val AI_AGENTS_CONTENT =
-            "loadstring(game:HttpGet(\"https://raw.githubusercontent.com/CarlDV/ProjectUAI /main/dist/uai.lua\"))()"
-
-        private const val MSPAINT_CONTENT =
-            "loadstring(game:HttpGet(\"https://www.mspaint.cc/loader.luau\"))()ttpGet(\"https://www.mspaint.cc/loader.luau\"))()"
-
-        private const val NULL_GUI_CONTENT =
-            "loadstring(game:HttpGet('https://raw.githubusercontent.com/BlackManBusting3/Null-gui-fork/refs/heads/main/nullfinal.lua'))()"
+        private const val AI_AGENTS_CONTENT = """loadstring(game:HttpGet("https://raw.githubusercontent.com/CarlDV/ProjectUAI/main/dist/uai.lua"))()"""
+        private const val MSPAINT_CONTENT = """loadstring(game:HttpGet("https://www.mspaint.cc/loader.luau"))()"""
+        private const val NULL_GUI_CONTENT = """loadstring(game:HttpGet("https://raw.githubusercontent.com/BlackManBusting3/Null-gui-fork/refs/heads/main/nullfinal.lua"))()"""
 
         private const val FPS_ANTI_LAG_FILE = "ChevstrapFpsUnlockerAntiLag"
         private const val DEFAULT_FPS_CAP = "120"

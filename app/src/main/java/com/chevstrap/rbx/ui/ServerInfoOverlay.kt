@@ -1,20 +1,25 @@
 package com.chevstrap.rbx.ui
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.widget.TextView
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
+import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi
 
 object ServerInfoOverlay {
 
@@ -55,13 +60,8 @@ object ServerInfoOverlay {
     ) {
         dismissOnMain(immediate = true)
 
-        Toast.makeText(
-            context,
-            "$title\n$body",
-            Toast.LENGTH_LONG
-        ).show()
-
         if (!Settings.canDrawOverlays(context)) {
+            Toast.makeText(context, "$title\n$body", Toast.LENGTH_LONG).show()
             App.logger.writeLine(
                 "ServerInfoOverlay::show",
                 "Toast popup shown; overlay permission is not granted."
@@ -70,17 +70,11 @@ object ServerInfoOverlay {
         }
 
         val windowManager = getWindowManager(context) ?: return
-
-        val view = LayoutInflater.from(context).inflate(
-            R.layout.server_info_overlay,
-            null
-        )
-        view.findViewById<TextView>(R.id.server_info_title).text = title
-        view.findViewById<TextView>(R.id.server_info_body).text = body
+        val view = buildView(context, title, body)
 
         val margin = dpToPx(context, HORIZONTAL_MARGIN_DP)
         val params = WindowManager.LayoutParams(
-            dpToPx(context, OVERLAY_WIDTH_DP),
+            context.resources.getDimensionPixelSize(R.dimen.overlay_max_width),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -153,6 +147,34 @@ object ServerInfoOverlay {
             "ServerInfoOverlay::show",
             "Server info overlay displayed."
         )
+    }
+
+    private fun buildView(context: Context, title: String, body: String): View {
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(context, 14), dpToPx(context, 12), dpToPx(context, 16), dpToPx(context, 12))
+            background = LauncherSampleUi.rounded(context, FluentTheme.SURFACE, FluentTheme.OVERLAY_RADIUS, FluentTheme.BORDER_STRONG)
+            elevation = dpToPx(context, 12).toFloat()
+        }
+
+        val tile = FrameLayout(context).apply { background = LauncherSampleUi.rounded(context, FluentTheme.SUBTLE_FILL, FluentTheme.OVERLAY_RADIUS) }
+        tile.addView(ImageView(context).apply {
+            setImageResource(R.drawable.lucide_server)
+            imageTintList = ColorStateList.valueOf(FluentTheme.ACCENT.toColorInt())
+        }, FrameLayout.LayoutParams(dpToPx(context, 20), dpToPx(context, 20), Gravity.CENTER))
+        root.addView(tile, LinearLayout.LayoutParams(dpToPx(context, 40), dpToPx(context, 40)).apply { marginEnd = dpToPx(context, 12) })
+
+        val copy = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        copy.addView(LauncherSampleUi.label(context, "NullStrap", 11f, FluentTheme.SUBTLE))
+        copy.addView(LauncherSampleUi.label(context, title, 14f, FluentTheme.TEXT, true).apply { setPadding(0, dpToPx(context, 2), 0, 0) })
+        copy.addView(LauncherSampleUi.label(context, body, 13f, FluentTheme.MUTED).apply {
+            maxLines = Int.MAX_VALUE
+            ellipsize = null
+            setPadding(0, dpToPx(context, 2), 0, 0)
+        })
+        root.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        return root
     }
 
     private fun dismissOnMain(immediate: Boolean) {

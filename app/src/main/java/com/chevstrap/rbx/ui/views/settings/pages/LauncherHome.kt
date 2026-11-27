@@ -10,7 +10,7 @@ import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.BehaviourViewModel
 import com.chevstrap.rbx.ui.viewModels.settings.pages.IntegrationsViewModel
-import com.chevstrap.rbx.utility.RecentGamesStore
+import com.chevstrap.rbx.utility.GamesHistoryStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -25,11 +25,6 @@ object LauncherHome {
         val behaviour = NullUiRows.behaviourViewModel
         val integrations = NullUiRows.integrationsViewModel
 
-        val robloxType =
-            LaunchMode.entries.firstOrNull {
-                it.name == behaviour.preferredRobloxApp
-            }?.displayName ?: "Global"
-
         fragment.addHero(
             parent,
             NullUiRows.string(
@@ -37,12 +32,6 @@ object LauncherHome {
                 R.string.launch_menu_launch_roblox,
                 "Launch Roblox"
             ),
-            NullUiRows.label(
-                context,
-                "nullstrap_launch_description",
-                "Bootstrap and launch with your preferred Roblox type."
-            ),
-            listOf(robloxType, "Root ready"),
             MethodAction { NullUiRows.launcherHomeViewModel.launchRoblox() }
         )
 
@@ -59,7 +48,7 @@ object LauncherHome {
             NullUiRows.string(
                 context,
                 R.string.menu_behaviour_preferred_roblox_app_title,
-                "Roblox type"
+                "Selected Roblox App"
             ),
             NullUiRows.string(
                 context,
@@ -72,8 +61,11 @@ object LauncherHome {
             MethodPair(
                 behaviour,
                 BehaviourViewModel::preferredRobloxApp
-            )
+            ),
+            onChange = { fragment.onRobloxAppChanged() }
         )
+
+        fragment.addAppInfoCard()
 
         fragment.addSection(
             parent,
@@ -87,6 +79,8 @@ object LauncherHome {
                 )
             )
         )
+
+        fragment.addDiscordAccountRow(MethodAction { integrations.myDiscordAccountPage() })
 
         fragment.addRpcRowWithSettings(
             NullUiRows.string(
@@ -104,15 +98,6 @@ object LauncherHome {
                 IntegrationsViewModel::showGameActivity
             )
         ) { panel ->
-            val identity = NullUiRows.discordIdentity(context)
-
-            fragment.addButton(
-                identity.first,
-                identity.second,
-                panel,
-                MethodAction { integrations.myDiscordAccountPage() }
-            )
-
             fragment.addDropdown(
                 NullUiRows.string(
                     context,
@@ -250,19 +235,6 @@ object LauncherHome {
             "activity_tracking"
         )
 
-        fragment.addButton(
-            NullUiRows.string(
-                context,
-                R.string.menu_integrations_game_history_title
-            ),
-            NullUiRows.string(
-                context,
-                R.string.menu_integrations_game_history_description
-            ),
-            parent,
-            MethodAction { integrations.serverHistoryDialog() }
-        )
-
         fragment.addToggle(
             "fps_overlay_enabled",
             NullUiRows.string(
@@ -309,29 +281,41 @@ object LauncherHome {
             )
         )
 
-        val recentGames = RecentGamesStore.read(3)
+        fragment.addButton(
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_game_history_title,
+                "Games History"
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_game_history_description
+            ),
+            parent,
+            MethodAction { integrations.serverHistoryDialog() },
+            R.drawable.lucide_clock
+        )
+
+        val recentGames = GamesHistoryStore.recentGames(3)
 
         if (recentGames.isEmpty()) {
-            fragment.addButton(
+            fragment.addInfoRow(
                 NullUiRows.label(
                     context,
                     "nullstrap_recent_activity_empty",
                     "No recent games yet"
                 ),
-                NullUiRows.string(
-                    context,
-                    R.string.menu_integrations_game_history_description
-                ),
-                parent,
-                MethodAction { integrations.serverHistoryDialog() }
+                null,
+                R.drawable.lucide_gamepad_2
             )
         } else {
             for (game in recentGames) {
                 fragment.addButton(
-                    game.name,
-                    lastPlayedLabel(game.playedAtMillis),
+                    game.name.ifBlank { "Place ${game.placeId}" },
+                    lastPlayedLabel(game.timeJoined),
                     parent,
-                    MethodAction { integrations.serverHistoryDialog() }
+                    MethodAction { integrations.serverHistoryDialog() },
+                    R.drawable.lucide_gamepad_2
                 )
             }
         }

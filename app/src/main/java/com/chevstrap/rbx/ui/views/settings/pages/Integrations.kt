@@ -3,7 +3,6 @@ package com.chevstrap.rbx.ui.views.settings.pages
 import android.content.Context
 import android.widget.LinearLayout
 import com.chevstrap.rbx.App
-import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.enums.DiscordStatusType
 import com.chevstrap.rbx.enums.OverlayPosition
@@ -141,23 +140,6 @@ object Integrations {
                 context,
                 R.string.menu_integrations_section_discord_gateway
             )
-        )
-
-        fragment.addButton(
-            if (PrefsManager.getToken().isEmpty()) {
-                ResourceManagerEx.getStringOrEmpty(
-                    context,
-                    R.string.menu_integrations_login_with_discord_title
-                )
-            } else {
-                ResourceManagerEx.getStringOrEmpty(
-                    context,
-                    R.string.menu_integrations_discord_account_title
-                )
-            },
-            "",
-            parentLayout,
-            MethodAction { viewModel.myDiscordAccountPage() },
         )
 
         val array = JSONArray()

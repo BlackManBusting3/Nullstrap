@@ -114,4 +114,45 @@ object PrivilegedShell {
             runCatching { output?.close() }
         }
     }
+
+    fun uid(): Int = runCatching { Shizuku.getUid() }.getOrDefault(-1)
+
+    fun streamLines(command: String, isStopped: () -> Boolean, onLine: (String) -> Unit): Boolean {
+        if (!isGranted()) return false
+        val service = try {
+            IShizukuService.Stub.asInterface(Shizuku.getBinder() ?: return false) ?: return false
+        } catch (e: Exception) {
+            App.logger.writeException("$TAG::streamLines", e)
+            return false
+        }
+        val process = try {
+            service.newProcess(arrayOf("sh", "-c", command), null, null)
+        } catch (e: Exception) {
+            App.logger.writeException("$TAG::streamLines", e)
+            return false
+        }
+        runCatching { ParcelFileDescriptor.AutoCloseOutputStream(process.getOutputStream()).close() }
+        runCatching { ParcelFileDescriptor.AutoCloseInputStream(process.getErrorStream()).close() }
+
+        val watchdog = Thread {
+            while (!isStopped() && runCatching { process.alive() }.getOrDefault(false)) Thread.sleep(500)
+            runCatching { process.destroy() }
+        }
+        watchdog.isDaemon = true
+        watchdog.start()
+
+        try {
+            ParcelFileDescriptor.AutoCloseInputStream(process.getInputStream()).bufferedReader().use { reader ->
+                while (!isStopped()) {
+                    val line = reader.readLine() ?: break
+                    onLine(line)
+                }
+            }
+        } catch (e: Exception) {
+            if (!isStopped()) App.logger.writeException("$TAG::streamLines", e)
+        } finally {
+            runCatching { process.destroy() }
+        }
+        return true
+    }
 }

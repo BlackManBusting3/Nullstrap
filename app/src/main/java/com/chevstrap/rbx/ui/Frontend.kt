@@ -58,10 +58,11 @@ object Frontend {
 
     fun showMessageBoxWithRunnable(
         activity: FragmentActivity?, message: String?, useYes: Boolean,
-        onOk: Runnable?, onCancel: Runnable?
+        onOk: Runnable?, onCancel: Runnable?, extraButton: Pair<String, Runnable>? = null
     ) {
         val dialog = MessageboxFragment()
         dialog.setMessageText(message)
+        extraButton?.let { dialog.setExtraButton(it.first, it.second) }
 
         if (useYes) {
             dialog.replaceOKWithYes()

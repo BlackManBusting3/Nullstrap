@@ -7,11 +7,13 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
@@ -27,15 +29,20 @@ import com.chevstrap.rbx.ui.components.ResponsiveLayout
 import com.chevstrap.rbx.ui.views.settings.pages.AboutOneFragment
 import com.chevstrap.rbx.ui.views.settings.pages.AccountFragment
 import com.chevstrap.rbx.ui.views.settings.pages.ChevstrapFragment
+import com.chevstrap.rbx.ui.views.settings.pages.FFlagsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LauncherHomeFragment
 import com.chevstrap.rbx.ui.views.settings.pages.IntegrationsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LogViewerFragment
+import com.chevstrap.rbx.ui.views.settings.pages.LogsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LoginWebFragment
+import com.chevstrap.rbx.ui.views.settings.pages.GamesHistoryFragment
 import com.chevstrap.rbx.ui.views.settings.pages.ModsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.SettingsHomeFragment
 import com.chevstrap.rbx.ui.views.settings.SettingsScreen
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
+import com.chevstrap.rbx.ui.viewModels.settings.pages.FFlagsViewModel
 import com.chevstrap.rbx.utility.AppPermissions
+import com.chevstrap.rbx.utility.DiscordAccount
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
@@ -46,6 +53,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var settingsScreen: SettingsScreen
 
     lateinit var imagePickerLauncher: ActivityResultLauncher<String>
+    private lateinit var autoexecFolderLauncher: ActivityResultLauncher<Uri?>
 
     private var overlayPermissionRequested = false
 
@@ -94,10 +102,16 @@ class SettingsActivity : AppCompatActivity() {
             .getContentContainer()
 
         findViewById<android.widget.ImageView>(R.id.imageview_search)?.setOnClickListener {
-            val pages = arrayOf("Launcher", "Mods", "Settings", "About")
+            val pages = arrayOf(
+                SettingsScreenViewModel.PAGE_LAUNCHER,
+                SettingsScreenViewModel.PAGE_FFLAGS,
+                SettingsScreenViewModel.PAGE_MODS,
+                SettingsScreenViewModel.PAGE_SETTINGS,
+                SettingsScreenViewModel.PAGE_ABOUT
+            )
             AlertDialog.Builder(this)
                 .setTitle("Search pages")
-                .setItems(pages) { _, which -> movePage(pages[which]) }
+                .setItems(arrayOf(getString(R.string.menu_nav_launcher), getString(R.string.menu_fflags_title), getString(R.string.menu_mods_title), getString(R.string.menu_settings_title), getString(R.string.about_title))) { _, which -> movePage(pages[which]) }
                 .show()
         }
 
@@ -232,6 +246,10 @@ class SettingsActivity : AppCompatActivity() {
         settingsScreen.updateSmallMode(
             newSmallMode
         )
+    }
+
+    fun openDiscordAccount() {
+        movePage(if (DiscordAccount.isSignedIn) SettingsScreenViewModel.PAGE_LOGGED else SettingsScreenViewModel.PAGE_LOGIN_WEB)
     }
 
     fun movePage(whatPage: String) {
@@ -414,6 +432,9 @@ class SettingsActivity : AppCompatActivity() {
             SettingsScreenViewModel.PAGE_MODS ->
                 ModsFragment()
 
+            SettingsScreenViewModel.PAGE_FFLAGS ->
+                FFlagsFragment()
+
             SettingsScreenViewModel.PAGE_LAUNCHER ->
                 LauncherHomeFragment()
 
@@ -428,6 +449,11 @@ class SettingsActivity : AppCompatActivity() {
 
             SettingsScreenViewModel.PAGE_LOGIN_WEB ->
                 LoginWebFragment()
+
+            SettingsScreenViewModel.PAGE_GAMES_HISTORY ->
+                GamesHistoryFragment()
+
+            SettingsScreenViewModel.PAGE_LOGS -> LogsFragment()
 
             SettingsScreenViewModel.PAGE_LOG_VIEWER ->
                 LogViewerFragment.newInstance(
@@ -608,10 +634,18 @@ class SettingsActivity : AppCompatActivity() {
                             " " + "https://github.com/FrosSky/Chevstrap/wiki/Access-to-Roblox-directories-is-blocked",
                     false,
                     { finish() },
-                    null
+                    null,
+                    if (App.config.data.useRootAccess) getString(R.string.dialog_disable_root) to Runnable { disableRootAccess() } else getString(R.string.common_continue) to Runnable { }
                 )
             }
         }.start()
+    }
+
+    private fun disableRootAccess() {
+        App.config.data.useRootAccess = false
+        App.config.save()
+        App.logger.writeLine("SettingsActivity::disableRootAccess", "Root access disabled from blocked access dialog")
+        viewModel.currentPage?.let { movePage(it) }
     }
 
     private fun setupBackButton() {
@@ -623,13 +657,15 @@ class SettingsActivity : AppCompatActivity() {
 
                     when (viewModel.currentPage) {
 
-                        SettingsScreenViewModel.PAGE_LOG_VIEWER ->
-                            movePage(
-                                SettingsScreenViewModel.PAGE_SETTINGS
-                            )
+                        SettingsScreenViewModel.PAGE_LOG_VIEWER -> movePage(SettingsScreenViewModel.PAGE_LOGS)
 
-                        SettingsScreenViewModel.PAGE_LOGGED,
-                        SettingsScreenViewModel.PAGE_LOGIN_WEB ->
+                        SettingsScreenViewModel.PAGE_LOGS -> movePage(SettingsScreenViewModel.PAGE_SETTINGS)
+
+                        SettingsScreenViewModel.PAGE_LOGIN_WEB, SettingsScreenViewModel.PAGE_GAMES_HISTORY -> movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
+
+                        SettingsScreenViewModel.PAGE_LOGGED -> movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
+
+                        SettingsScreenViewModel.PAGE_ABOUT ->
                             movePage(
                                 SettingsScreenViewModel.PAGE_SETTINGS
                             )
@@ -651,6 +687,44 @@ class SettingsActivity : AppCompatActivity() {
 
                 saveImageAndUpdateState(uri)
             }
+
+        autoexecFolderLauncher = registerForActivityResult(OpenDocumentTree()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            val path = treeUriToPath(uri)
+            if (path == null) {
+                Frontend.showMessageBox(this, getString(R.string.menu_settings_autoexec_folder_invalid))
+                return@registerForActivityResult
+            }
+            setAutoexecuteDir(path)
+        }
+    }
+
+    fun pickAutoexecuteFolder() {
+        try {
+            autoexecFolderLauncher.launch(null)
+        } catch (_: ActivityNotFoundException) {
+            Frontend.showMessageBox(this, getString(R.string.menu_settings_autoexec_folder_invalid))
+        }
+    }
+
+    fun setAutoexecuteDir(path: String) {
+        App.config.data.autoexecuteDir = path
+        App.config.save()
+        FFlagsViewModel().sync()
+        refreshCurrentPage()
+    }
+
+    private fun treeUriToPath(uri: Uri): String? {
+        val docId = try {
+            DocumentsContract.getTreeDocumentId(uri)
+        } catch (_: Exception) {
+            return null
+        }
+        val volume = docId.substringBefore(':')
+        val relative = docId.substringAfter(':', "").trim('/')
+        val root = if (volume.equals("primary", true)) "/storage/emulated/0" else "/storage/$volume"
+        if (volume.isBlank() || volume.equals("raw", true)) return null
+        return if (relative.isEmpty()) root else "$root/$relative"
     }
 
     fun requestOverlayPermission() {
@@ -708,6 +782,11 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        App.saveConfigIfChanged()
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
 
@@ -746,24 +825,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     fun showMessageBoxUnsavedChanges() {
-        if (App.config.hasUnsavedChanges()) {
-
-            Frontend.showMessageBoxWithRunnable(
-                App.savedFragmentActivity,
-                ResourceManagerEx.getStringOrEmpty(
-                    App.appContext,
-                    R.string.dialog_unsaved_changes
-                ),
-                true,
-                {
-                    finish()
-                },
-                {}
-            )
-
-        } else {
-            finish()
-        }
+        App.saveConfigIfChanged()
+        finish()
     }
 
     override fun onDestroy() {

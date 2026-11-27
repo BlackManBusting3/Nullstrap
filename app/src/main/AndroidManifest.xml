@@ -6,6 +6,11 @@
 		<package android:name="com.roblox.client.vnggames" />
 		<package android:name="com.roblox.client.samsunggalaxy" />
 		<package android:name="moe.shizuku.privileged.api" />
+		<package android:name="me.weishu.kernelsu" />
+		<package android:name="com.rifsxd.ksunext" />
+		<package android:name="com.sukisu.ultra" />
+		<package android:name="me.bmax.apatch" />
+		<package android:name="com.topjohnwu.magisk" />
 	</queries>
 
 	<!-- Permissions -->
