@@ -36,7 +36,7 @@ Would you like to join our community server?
 
 1. Download the [latest release of Nullstrap](https://github.com/BlackManBusting3/Chevstrap-Expanded/releases).
 2. Install the APK on your Android device.
-3. Once installed, open Chevstrap and begin using it.
+3. Once installed, open Nullstrap and begin using it.
 
 ## System Requirements
 - OS Version: Android 8.0 through 16+
@@ -49,14 +49,6 @@ For building the app locally
 - Android Studio
 - Familiarity with Gradle, Kotlin
 
-> Clone the project
-```console
-git clone https://github.com/FrosSky/Chevstrap.git
-```
-> Building
-- Open Android Studio
-- Import the project
-- Click on Build and Run
 
 ## F.A.Q
 
@@ -72,17 +64,5 @@ A: No. As long as you have never used modified Roblox clients or process injecto
 
 A: Kinda, It can require root (superuser) / Shizuku access to use RPC or client modification features but a virtual space such as Dualspace can work :D
 
-[badge-repo-license]: https://img.shields.io/github/license/FrosSky/Chevstrap?style=flat-square&color=28BC88
-[badge-repo-downloads]: https://img.shields.io/github/downloads/FrosSky/Chevstrap/latest/total?style=flat-square&color=28BC88
-[badge-repo-downloads-total]: https://img.shields.io/github/downloads/FrosSky/Chevstrap/total?style=flat-square&color=28BC88
-[badge-repo-latest]: https://img.shields.io/github/v/release/FrosSky/Chevstrap?style=flat-square&color=28BC88
-[badge-repo-stars]: https://img.shields.io/github/stars/FrosSky/Chevstrap?style=flat-square&color=28BC88
-[badge-discord]: https://img.shields.io/discord/1529741126662225971?style=flat-square&logo=discord&logoColor=white&logoSize=auto&label=discord&color=4d3dff
-
-[repo-license]: https://github.com/FrosSky/Chevstrap/blob/main/LICENSE
-[repo-actions]: https://github.com/FrosSky/Chevstrap/actions
-[repo-releases]: https://github.com/FrosSky/Chevstrap/releases
-[repo-latest]: https://github.com/FrosSky/Chevstrap/releases/latest
-[repo-stargazer]: https://github.com/FrosSky/Chevstrap/stargazers
 
 [discord-invite]: https://discord.gg/FTfSJfHErX
