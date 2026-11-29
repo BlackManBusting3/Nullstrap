@@ -163,6 +163,15 @@ class App : Application() {
         }
 
         @JvmStatic
+        fun saveConfigIfChanged() {
+            try {
+                if (config.hasUnsavedChanges()) config.save()
+            } catch (e: Exception) {
+                Logger.instance.writeException("App::saveConfigIfChanged", e)
+            }
+        }
+
+        @JvmStatic
         fun getLatestReleaseAsync(callback: ReleaseCallback) {
             Thread {
                 try {

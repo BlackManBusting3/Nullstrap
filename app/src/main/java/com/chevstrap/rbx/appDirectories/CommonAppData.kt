@@ -2,12 +2,14 @@ package com.chevstrap.rbx.appDirectories
 
 import android.content.pm.PackageManager
 import com.chevstrap.rbx.App
+import com.chevstrap.rbx.utility.PrivilegedShell
 import com.chevstrap.rbx.utility.RootShell
 import java.io.File
 
 enum class RobloxAccessMode {
     DIRECT,
     ROOT,
+    SHIZUKU,
     NONE
 }
 
@@ -104,6 +106,11 @@ abstract class CommonAppData {
 
         if (isDirectAccessAvailable()) return RobloxAccessMode.DIRECT
         if (isRootAccessAvailable()) return RobloxAccessMode.ROOT
+
+        if (PrivilegedShell.isGranted()) {
+            App.logger.writeLine("CommonAppData::getAccessMode", "SHIZUKU (uid=${PrivilegedShell.uid()}), data dirs not readable, using logcat")
+            return RobloxAccessMode.SHIZUKU
+        }
 
         if (isRootAccessEnabledByConfig() && RootShell.isRootGranted()) {
             App.logger.writeLine("CommonAppData::getAccessMode", "NONE; roblox packages visible to root: " + RootShell.installedRobloxPackages())
@@ -262,7 +269,7 @@ abstract class CommonAppData {
 
     private fun isRootDirReadable(dataDir: String): Boolean {
         return try {
-            if (!isRootAccessEnabledByConfig()) return false
+            if (!isRootAccessEnabledByConfig()) return PrivilegedShell.execBytes("test -e ${RootShell.esc(dataDir)}", 8_000L)?.exitCode == 0
             RootShell.isRootGranted() && RootShell.exists(dataDir)
         } catch (_: Exception) {
             false

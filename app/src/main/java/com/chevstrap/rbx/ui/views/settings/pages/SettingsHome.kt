@@ -3,12 +3,16 @@ package com.chevstrap.rbx.ui.views.settings.pages
 import android.content.Context
 import android.widget.LinearLayout
 import com.chevstrap.rbx.R
+import com.chevstrap.rbx.SettingsActivity
+import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
+import com.chevstrap.rbx.utility.AutoexecStore
+import com.chevstrap.rbx.utility.PrivilegeStatus
+import com.chevstrap.rbx.utility.RootShell
 import com.chevstrap.rbx.enums.ThemeRecreated
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.BehaviourViewModel
 import com.chevstrap.rbx.ui.viewModels.settings.pages.ChevstrapViewModel
-import com.chevstrap.rbx.ui.viewModels.settings.pages.IntegrationsViewModel
 
 object SettingsHome {
 
@@ -17,26 +21,8 @@ object SettingsHome {
         parent: LinearLayout,
         fragment: SettingsHomeFragment
     ) {
-        val integrations = NullUiRows.integrationsViewModel
         val behaviour = NullUiRows.behaviourViewModel
         val chevstrap = NullUiRows.chevstrapViewModel
-
-        fragment.addSection(
-            parent,
-            NullUiRows.string(
-                context,
-                R.string.menu_discord_account_title,
-                "Account"
-            )
-        )
-
-        val identity = NullUiRows.discordIdentity(context)
-        fragment.addButton(
-            identity.first,
-            identity.second,
-            parent,
-            MethodAction { integrations.myDiscordAccountPage() }
-        )
 
         fragment.addSection(
             parent,
@@ -95,34 +81,45 @@ object SettingsHome {
             )
         )
 
+        fragment.addSection(parent, NullUiRows.string(context, R.string.menu_settings_section_privileged, "Privileged access"))
+
+        fragment.addStatus(
+            NullUiRows.string(context, R.string.menu_settings_shizuku_status_title, "Shizuku"),
+            R.drawable.lucide_zap,
+            { PrivilegeStatus.shizuku(it) }
+        ) { behaviour.requestShizukuPermission() }
+
+        fragment.addStatus(
+            NullUiRows.string(context, R.string.menu_settings_root_status_title, "Root (superuser)"),
+            R.drawable.lucide_shield_check,
+            { PrivilegeStatus.root(it) },
+            background = true
+        ) { if (PrivilegeStatus.suGranted()) RootShell.clearCache() }
+
         fragment.addToggle(
             "use_root_access",
-            NullUiRows.string(
-                context,
-                R.string.menu_behaviour_use_root_access_title
-            ),
-            NullUiRows.string(
-                context,
-                R.string.menu_behaviour_use_root_access_description
-            ),
+            NullUiRows.string(context, R.string.menu_behaviour_use_root_access_title),
+            NullUiRows.string(context, R.string.menu_behaviour_use_root_access_description),
             parent,
-            MethodPair(
-                behaviour,
-                BehaviourViewModel::useRootAccess
-            )
+            MethodPair(behaviour, BehaviourViewModel::useRootAccess),
+            icon = R.drawable.lucide_server,
+            onToggle = { fragment.refreshStatuses() }
+        )
+
+        fragment.addSection(parent, NullUiRows.string(context, R.string.menu_settings_section_autoexec, "Auto execute"))
+
+        fragment.addButton(
+            NullUiRows.string(context, R.string.menu_settings_autoexec_folder_title, "Autoexecute folder"),
+            AutoexecStore.dir,
+            parent,
+            MethodAction { (fragment.activity as? SettingsActivity)?.pickAutoexecuteFolder() }
         )
 
         fragment.addButton(
-            NullUiRows.string(
-                context,
-                R.string.menu_behaviour_grant_shizuku_permission_title
-            ),
-            NullUiRows.string(
-                context,
-                R.string.menu_behaviour_grant_shizuku_permission_description
-            ),
+            NullUiRows.string(context, R.string.menu_settings_autoexec_folder_reset_title, "Reset autoexecute folder"),
+            NullUiRows.string(context, R.string.menu_settings_autoexec_folder_reset_description),
             parent,
-            MethodAction { behaviour.requestShizukuPermission() }
+            MethodAction { (fragment.activity as? SettingsActivity)?.setAutoexecuteDir(AutoexecStore.DEFAULT_DIR) }
         )
 
         fragment.addSection(
@@ -145,6 +142,13 @@ object SettingsHome {
             ),
             parent,
             MethodAction { chevstrap.logExplorer() }
+        )
+
+        fragment.addButton(
+            NullUiRows.string(context, R.string.about_title, "About"),
+            NullUiRows.string(context, R.string.menu_settings_about_description),
+            parent,
+            MethodAction { (fragment.activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_ABOUT) }
         )
     }
 }

@@ -69,7 +69,7 @@ object NullUiRows {
         val username = parts.getOrNull(0).orEmpty().trim()
 
         if (username.isEmpty()) {
-            return Pair(loginTitle, "Not signed in")
+            return Pair(loginTitle, "Loading account...")
         }
 
         val discriminator = parts.getOrNull(1).orEmpty().trim()

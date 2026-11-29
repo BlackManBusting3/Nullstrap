@@ -2,7 +2,6 @@ package com.chevstrap.rbx.ui
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
@@ -16,9 +15,13 @@ import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.integrations.DynamicIslandInfo
+import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi
 
 object DynamicIslandOverlay {
 
@@ -166,29 +169,27 @@ object DynamicIslandOverlay {
 
         val opacity = configOpacity()
         val alpha = (opacity * 255f / 100f).toInt().coerceIn(0, 255)
+        val radius = dpToPx(context, configCornerRadius()).toFloat()
 
         root.background =
             GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                setColor(
-                    Color.argb(
-                        alpha,
-                        0x12,
-                        0x12,
-                        0x12
-                    )
-                )
-                setStroke(
-                    dpToPx(context, 1),
-                    Color.argb(
-                        0x4D,
-                        0xFF,
-                        0xFF,
-                        0xFF
-                    )
-                )
-                cornerRadius = dpToPx(context, configCornerRadius()).toFloat()
+                setColor(ColorUtils.setAlphaComponent(FluentTheme.SURFACE.toColorInt(), alpha))
+                setStroke(dpToPx(context, 1), ColorUtils.setAlphaComponent(FluentTheme.BORDER_STRONG.toColorInt(), alpha))
+                cornerRadius = radius
             }
+
+        artwork.background = GradientDrawable().apply {
+            setColor(FluentTheme.SUBTLE_FILL.toColorInt())
+            cornerRadius = (radius - padding).coerceIn(dpToPx(context, 4).toFloat(), dpToPx(context, 12).toFloat())
+        }
+        artwork.clipToOutline = true
+
+        view.findViewById<TextView>(R.id.dynamic_island_title).setTextColor(FluentTheme.TEXT.toColorInt())
+        view.findViewById<TextView>(R.id.dynamic_island_artist).setTextColor(FluentTheme.MUTED.toColorInt())
+        view.findViewById<TextView>(R.id.dynamic_island_time).setTextColor(FluentTheme.ACCENT.toColorInt())
+        view.findViewById<TextView>(R.id.dynamic_island_app).setTextColor(FluentTheme.SUBTLE.toColorInt())
+        view.findViewById<TextView>(R.id.dynamic_island_title).typeface = LauncherSampleUi.SEMIBOLD
 
         view.requestLayout()
     }

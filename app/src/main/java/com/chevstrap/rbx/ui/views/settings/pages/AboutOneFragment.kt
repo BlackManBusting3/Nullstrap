@@ -58,18 +58,8 @@ class AboutOneFragment : Fragment() {
         name: String?,
         description: String?,
         method: MethodAction,
-        icon: Int,
-        color: String,
-        background: String
+        icon: Int
     ) {
-        rows.action(
-            title = name.orEmpty(),
-            subtitle = description,
-            icon = icon,
-            color = color,
-            background = background,
-            method = method,
-            chevron = true
-        )
+        rows.action(title = name.orEmpty(), subtitle = description, icon = icon, method = method, chevron = true)
     }
 }

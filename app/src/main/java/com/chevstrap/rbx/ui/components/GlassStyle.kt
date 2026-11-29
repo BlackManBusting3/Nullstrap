@@ -6,7 +6,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.View
 import androidx.core.graphics.toColorInt
-import com.chevstrap.rbx.App
 
 enum class GlassStyleVariant {
     PANEL,
@@ -90,11 +89,7 @@ object GlassStyle {
 
     @JvmStatic
     fun strokeColor(isDark: Boolean): Int {
-        return if (isDark) {
-            "#2A3341".toColorInt()
-        } else {
-            "#D5DDE7".toColorInt()
-        }
+        return if (isDark) "#3D3D3D".toColorInt() else "#D1D1D1".toColorInt()
     }
 
     @JvmStatic
@@ -114,107 +109,19 @@ object GlassStyle {
     private fun defaultRadiusDp(
         variant: GlassStyleVariant
     ): Float {
-        return when (variant) {
-            GlassStyleVariant.PANEL -> 18f
-            GlassStyleVariant.BUTTON -> 14f
-            GlassStyleVariant.TEXTBOX -> 14f
-            GlassStyleVariant.DROPDOWN -> 14f
-            GlassStyleVariant.ACCENT -> 14f
-            GlassStyleVariant.NEUTRAL -> 14f
-            GlassStyleVariant.MENU_ACTIVE -> 14f
-            GlassStyleVariant.MENU_INACTIVE -> 14f
-        }
+        return if (variant == GlassStyleVariant.PANEL) FluentTheme.OVERLAY_RADIUS else FluentTheme.CONTROL_RADIUS
     }
 
-    private fun palette(
-        variant: GlassStyleVariant
-    ): SolidPalette {
-        val isDark = App.config.data.appThemeInApp != "light"
-
-        return if (isDark) {
-            when (variant) {
-                GlassStyleVariant.PANEL -> SolidPalette(
-                    color = "#171C25".toColorInt(),
-                    stroke = "#2A3341".toColorInt()
-                )
-
-                GlassStyleVariant.BUTTON -> SolidPalette(
-                    color = "#171C25".toColorInt(),
-                    stroke = "#2A3341".toColorInt()
-                )
-
-                GlassStyleVariant.TEXTBOX -> SolidPalette(
-                    color = "#1D2430".toColorInt(),
-                    stroke = "#2A3341".toColorInt()
-                )
-
-                GlassStyleVariant.DROPDOWN -> SolidPalette(
-                    color = "#1D2430".toColorInt(),
-                    stroke = "#2A3341".toColorInt()
-                )
-
-                GlassStyleVariant.ACCENT -> SolidPalette(
-                    color = "#A78BFA".toColorInt(),
-                    stroke = "#C4B5FD".toColorInt()
-                )
-
-                GlassStyleVariant.NEUTRAL -> SolidPalette(
-                    color = "#1D2430".toColorInt(),
-                    stroke = "#2A3341".toColorInt()
-                )
-
-                GlassStyleVariant.MENU_ACTIVE -> SolidPalette(
-                    color = "#241C3A".toColorInt(),
-                    stroke = "#A78BFA".toColorInt()
-                )
-
-                GlassStyleVariant.MENU_INACTIVE -> SolidPalette(
-                    color = "#171C25".toColorInt(),
-                    stroke = "#2A3341".toColorInt()
-                )
-            }
-        } else {
-            when (variant) {
-                GlassStyleVariant.PANEL -> SolidPalette(
-                    color = "#F5F7FB".toColorInt(),
-                    stroke = "#D5DDE7".toColorInt()
-                )
-
-                GlassStyleVariant.BUTTON -> SolidPalette(
-                    color = "#FFFFFF".toColorInt(),
-                    stroke = "#D5DDE7".toColorInt()
-                )
-
-                GlassStyleVariant.TEXTBOX -> SolidPalette(
-                    color = "#FFFFFF".toColorInt(),
-                    stroke = "#D5DDE7".toColorInt()
-                )
-
-                GlassStyleVariant.DROPDOWN -> SolidPalette(
-                    color = "#FFFFFF".toColorInt(),
-                    stroke = "#D5DDE7".toColorInt()
-                )
-
-                GlassStyleVariant.ACCENT -> SolidPalette(
-                    color = "#8B5CF6".toColorInt(),
-                    stroke = "#A78BFA".toColorInt()
-                )
-
-                GlassStyleVariant.NEUTRAL -> SolidPalette(
-                    color = "#ECEFF5".toColorInt(),
-                    stroke = "#D5DDE7".toColorInt()
-                )
-
-                GlassStyleVariant.MENU_ACTIVE -> SolidPalette(
-                    color = "#EDE9FE".toColorInt(),
-                    stroke = "#8B5CF6".toColorInt()
-                )
-
-                GlassStyleVariant.MENU_INACTIVE -> SolidPalette(
-                    color = "#FFFFFF".toColorInt(),
-                    stroke = "#D5DDE7".toColorInt()
-                )
-            }
+    private fun palette(variant: GlassStyleVariant): SolidPalette {
+        return when (variant) {
+            GlassStyleVariant.PANEL -> SolidPalette(FluentTheme.LAYER.toColorInt(), FluentTheme.LAYER_STROKE.toColorInt())
+            GlassStyleVariant.BUTTON -> SolidPalette(FluentTheme.SURFACE.toColorInt(), FluentTheme.BORDER.toColorInt())
+            GlassStyleVariant.TEXTBOX -> SolidPalette(FluentTheme.SURFACE_2.toColorInt(), FluentTheme.BORDER_STRONG.toColorInt())
+            GlassStyleVariant.DROPDOWN -> SolidPalette(FluentTheme.SURFACE_2.toColorInt(), FluentTheme.BORDER_STRONG.toColorInt())
+            GlassStyleVariant.ACCENT -> SolidPalette(FluentTheme.ACCENT.toColorInt(), FluentTheme.ACCENT.toColorInt())
+            GlassStyleVariant.NEUTRAL -> SolidPalette(FluentTheme.SURFACE_2.toColorInt(), FluentTheme.BORDER_STRONG.toColorInt())
+            GlassStyleVariant.MENU_ACTIVE -> SolidPalette(FluentTheme.SUBTLE_FILL.toColorInt(), FluentTheme.ACCENT.toColorInt())
+            GlassStyleVariant.MENU_INACTIVE -> SolidPalette(FluentTheme.SURFACE.toColorInt(), FluentTheme.BORDER.toColorInt())
         }
     }
 

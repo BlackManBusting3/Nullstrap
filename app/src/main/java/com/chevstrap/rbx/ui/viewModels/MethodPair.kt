@@ -1,5 +1,6 @@
 package com.chevstrap.rbx.ui.viewModels
 
+import com.chevstrap.rbx.App
 import kotlin.reflect.KMutableProperty1
 
 class MethodPair<T, V>(
@@ -16,6 +17,7 @@ class MethodPair<T, V>(
         if (property.get(instance) == value) return
 
         property.set(instance, value)
+        App.saveConfigIfChanged()
 
         listeners.forEach { it(value) }
     }

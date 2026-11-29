@@ -139,6 +139,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                     user: JSONObject?
                 ) {
                     discordReady = true
+                    RpcStatus.setLive(RpcStatus.State.CONNECTED)
 
                     App.logger.writeLine(
                         "RobloxDiscordRPC::onReady",
@@ -177,6 +178,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
 
                 override fun onConnectionEstablished() {
                     discordReady = false
+                    RpcStatus.setLive(RpcStatus.State.CONNECTING)
 
                     App.logger.writeLine(
                         "RobloxDiscordRPC::onConnectionEstablished",
@@ -187,6 +189,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                 override fun onConnectionFailed() {
                     App.logger.writeLine("RobloxDiscordRPC::onConnectionFailed", "Gateway connection failed")
                     discordReady = false
+                    RpcStatus.setLive(RpcStatus.State.FAILED)
                 }
 
                 override fun onClose(
@@ -195,6 +198,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                 ) {
                     App.logger.writeLine("RobloxDiscordRPC::onClose", "Gateway closed: code=$code, reason=$reason")
                     discordReady = false
+                    RpcStatus.setLive(if (code == 4004) RpcStatus.State.FAILED else RpcStatus.State.CONNECTING)
                 }
             }
         )
@@ -223,6 +227,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
         }
 
         if (!activityWatcher.isInExperienceState()) {
+            App.logger.writeLine("RobloxDiscordRPC::setCurrentGame", "Not in an experience, clearing game presence")
             presenceJob?.cancel()
             presenceJob = null
             resetCustomPresence()
@@ -243,6 +248,8 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                     val activityData =
                         activityWatcher.getActivityData()
                             ?: return@launch
+
+                    App.logger.writeLine("RobloxDiscordRPC::setCurrentGame", "Switching presence to placeId=${activityData.placeId}, universeId=${activityData.universeId}, jobId=${activityData.jobId}, serverType=${activityData.serverType}")
 
                     drainMessageQueue()
 
@@ -959,6 +966,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
 
         resetCustomPresence()
         discordReady = false
+        RpcStatus.setLive(RpcStatus.State.IDLE)
 
         discordRichPresence?.clearRPC()
         discordRichPresence?.stopRPC()

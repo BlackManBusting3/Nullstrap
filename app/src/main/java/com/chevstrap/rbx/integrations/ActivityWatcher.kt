@@ -10,6 +10,8 @@ import com.chevstrap.rbx.appDirectories.RobloxClientData
 import com.chevstrap.rbx.enums.ServerType
 import com.chevstrap.rbx.models.entities.ActivityData
 import com.chevstrap.rbx.ui.NotifyIconWrapper
+import com.chevstrap.rbx.utility.GamesHistoryStore
+import com.chevstrap.rbx.utility.PrivilegedShell
 import com.chevstrap.rbx.utility.RootShell
 import org.json.JSONObject
 import java.io.File
@@ -51,6 +53,9 @@ class ActivityWatcher {
 
     private var lastServerOverlayKey: String? = null
 
+    @Volatile
+    private var currentLogName: String? = null
+
     companion object {
         private const val PROCESS_CHECK_INTERVAL_MS = 3_000L
         private const val PROCESS_GONE_TIMEOUT_MS = 15_000L
@@ -90,6 +95,11 @@ class ActivityWatcher {
             return
         }
 
+        if (accessMode == RobloxAccessMode.SHIZUKU) {
+            startViaLogcat()
+            return
+        }
+
         if (accessMode == RobloxAccessMode.NONE) {
             App.logger.writeLine(tag, "No readable Roblox directory (need Virtual Space or root). Executable path: $execPath")
             App.isLastLogFoundOrMaybeNot = true
@@ -110,6 +120,7 @@ class ActivityWatcher {
             tag,
             "Watching logs from ${logLocation.absolutePath}"
         )
+        logFoundLogs(tag, logLocation)
 
         var randomAccessFile: RandomAccessFile? = null
         var currentLogPath: String? = null
@@ -121,13 +132,14 @@ class ActivityWatcher {
 
             if (latestLog != null) {
                 currentLogPath = latestLog.absolutePath
+                currentLogName = latestLog.name
                 randomAccessFile = RandomAccessFile(latestLog, "r")
                 randomAccessFile.seek(randomAccessFile.length())
                 logOffsets[currentLogPath!!] = randomAccessFile.filePointer
 
                 App.logger.writeLine(
                     tag,
-                    "Starting from EOF: ${latestLog.name} (${randomAccessFile.length()} bytes)"
+                    "Selected log ${latestLog.absolutePath}, starting from EOF (${randomAccessFile.length()} bytes)"
                 )
             } else {
                 App.logger.writeLine(
@@ -147,8 +159,9 @@ class ActivityWatcher {
                 if (currentLogPath != latestLog.absolutePath) {
                     App.logger.writeLine(
                         tag,
-                        "Detected Roblox log change: ${latestLog.name}"
+                        "Detected Roblox log change: ${currentLogPath ?: "none"} -> ${latestLog.absolutePath}"
                     )
+                    logFoundLogs(tag, logLocation)
 
                     if (currentLogPath != null && isInExperience) {
                         App.logger.writeLine(
@@ -177,10 +190,11 @@ class ActivityWatcher {
 
                         randomAccessFile = newLogFile
                         currentLogPath = latestLog.absolutePath
+                        currentLogName = latestLog.name
 
                         App.logger.writeLine(
                             tag,
-                            "Now watching: ${latestLog.name}"
+                            "Now reading ${latestLog.absolutePath} from offset ${newLogFile.filePointer} of ${newLogFile.length()} bytes"
                         )
                     } catch (e: IOException) {
                         App.logger.writeLine(
@@ -201,6 +215,8 @@ class ActivityWatcher {
 
                         randomAccessFile = newLogFile
                         currentLogPath = latestLog.absolutePath
+                        currentLogName = latestLog.name
+                        App.logger.writeLine(tag, "Reopened ${latestLog.absolutePath} from EOF (${newLogFile.length()} bytes)")
                     } catch (e: IOException) {
                         App.logger.writeLine(
                             tag,
@@ -295,12 +311,14 @@ class ActivityWatcher {
 
         try {
             val packages = CommonAppData.KNOWN_ROBLOX_PACKAGES
+            logFoundRootLogs(tag, logDirs)
             val initial = RootShell.activeLogTarget(packages, logDirs)
             if (initial != null) {
                 currentRemoteLog = initial.name.substringAfterLast('/')
+                currentLogName = currentRemoteLog
                 offset = RootShell.fileLength(initial.readPath).coerceAtLeast(0L)
                 logOffsets[currentRemoteLog!!] = offset
-                App.logger.writeLine(tag, "Starting from EOF: ${initial.name} ($offset bytes)")
+                App.logger.writeLine(tag, "Selected log ${initial.name} (${initial.source}, reading via ${initial.readPath}), starting from EOF ($offset bytes)")
             } else {
                 App.logger.writeLine(tag, "No existing Roblox log found. Waiting for a new log...")
             }
@@ -319,7 +337,8 @@ class ActivityWatcher {
                 val logName = target.name.substringAfterLast('/')
                 val packageName = Regex("""/(com\.roblox[^/]*)/""").find(target.name)?.groupValues?.get(1)
                 if (currentRemoteLog != logName) {
-                    App.logger.writeLine(tag, "Detected Roblox log change: ${target.name} (reading via $remotePath)")
+                    App.logger.writeLine(tag, "Detected Roblox log change: ${currentRemoteLog ?: "none"} -> ${target.name} (${target.source}, package=${packageName ?: "unknown"}, reading via $remotePath)")
+                    logFoundRootLogs(tag, logDirs)
                     if (currentRemoteLog != null && isInExperience) {
                         App.logger.writeLine(
                             tag,
@@ -330,6 +349,7 @@ class ActivityWatcher {
                     currentRemoteLog?.let { logOffsets[it] = offset }
 
                     currentRemoteLog = logName
+                    currentLogName = logName
                     offset = logOffsets[logName] ?: 0L
                     val remoteLength = RootShell.fileLength(remotePath).coerceAtLeast(0L)
                     if (offset > remoteLength) {
@@ -337,6 +357,7 @@ class ActivityWatcher {
                     }
                     logOffsets[logName] = offset
                     leftover = ""
+                    App.logger.writeLine(tag, "Now reading $logName from offset $offset of $remoteLength bytes")
                 }
 
                 val chunk = RootShell.readFromOffset(remotePath, offset)
@@ -358,6 +379,7 @@ class ActivityWatcher {
                         val len = RootShell.fileLength(remotePath)
                         when {
                             len < 0 -> {
+                                App.logger.writeLine(tag, "Log $logName is no longer readable, waiting for the next log")
                                 currentRemoteLog = null
                                 offset = 0L
                                 leftover = ""
@@ -407,6 +429,79 @@ class ActivityWatcher {
         } finally {
             App.isLastLogFoundOrMaybeNot = true
         }
+    }
+
+    private fun startViaLogcat() {
+        val tag = "ActivityWatcher::startViaLogcat"
+        App.isLastLogFoundOrMaybeNot = true
+        currentLogName = "logcat"
+        App.logger.writeLine(tag, "Roblox data directory is not readable with Shizuku (uid=${PrivilegedShell.uid()}), streaming Roblox logs from logcat instead")
+
+        val pidofCommand = "pidof ${CommonAppData.KNOWN_ROBLOX_PACKAGES.joinToString(" ") { RootShell.esc(it) }} 2>/dev/null"
+        val monitor = Thread {
+            var lastSeenAlive = System.currentTimeMillis()
+            while (!isStopMonitoring) {
+                try {
+                    Thread.sleep(PROCESS_CHECK_INTERVAL_MS)
+                } catch (_: InterruptedException) {
+                    break
+                }
+                val now = System.currentTimeMillis()
+                val res = PrivilegedShell.execBytes(pidofCommand, 8_000L)
+                if (res == null || !isInExperience || String(res.stdout).isNotBlank()) {
+                    lastSeenAlive = now
+                } else if (now - lastSeenAlive >= PROCESS_GONE_TIMEOUT_MS) {
+                    endRobloxSession("Roblox process has not been running for ${PROCESS_GONE_TIMEOUT_MS}ms")
+                    lastSeenAlive = now
+                }
+            }
+        }
+        monitor.isDaemon = true
+        monitor.start()
+
+        try {
+            while (!isStopMonitoring) {
+                val started = PrivilegedShell.streamLines("logcat -v raw -T 1 -s Roblox:I", { isStopMonitoring }) { handleLogEntry(it) }
+                if (!started) {
+                    App.logger.writeLine(tag, "Failed to start logcat through Shizuku, retrying")
+                } else if (!isStopMonitoring) {
+                    App.logger.writeLine(tag, "logcat stream ended, restarting")
+                }
+                if (!isStopMonitoring) Thread.sleep(IDLE_POLL_MS)
+            }
+        } catch (e: InterruptedException) {
+            App.logger.writeLine(tag, "Activity watcher stopped.")
+            Thread.currentThread().interrupt()
+        } catch (e: Exception) {
+            App.logger.writeLine(tag, "Unexpected error in logcat activity watcher!")
+            App.logger.writeException(tag, e)
+        } finally {
+            monitor.interrupt()
+            App.isLastLogFoundOrMaybeNot = true
+        }
+    }
+
+    private fun logFoundLogs(tag: String, logLocation: File) {
+        try {
+            val files = FileTool.listFiles(logLocation).filter { it.isFile }.sortedByDescending { it.lastModified() }
+            if (files.isEmpty()) {
+                App.logger.writeLine(tag, "Found 0 Roblox log files in ${logLocation.absolutePath}")
+                return
+            }
+            val shown = files.take(10).joinToString("\n") { "  ${it.name} (${it.length()} bytes, modified ${Date(it.lastModified())})" }
+            App.logger.writeLine(tag, "Found ${files.size} Roblox log file(s) in ${logLocation.absolutePath}, newest first:\n$shown")
+        } catch (e: Exception) {
+            App.logger.writeException(tag, e)
+        }
+    }
+
+    private fun logFoundRootLogs(tag: String, logDirs: List<String>) {
+        val files = RootShell.listLogFiles(logDirs)
+        if (files.isEmpty()) {
+            App.logger.writeLine(tag, "Found 0 Roblox log files in $logDirs")
+            return
+        }
+        App.logger.writeLine(tag, "Found Roblox log file(s) via root, newest first (max 10):\n${files.joinToString("\n") { "  $it" }}")
     }
 
     private fun getLatestLog(logLocation: File): File? {
@@ -532,6 +627,9 @@ class ActivityWatcher {
                 activityData.timeLeft
             ).maxOrNull()
 
+            GamesHistoryStore.remove(activityData)
+            GamesHistoryStore.upsert(previous)
+
             App.logger.writeLine(
                 "ActivityWatcher::addToHistory",
                 "Merged reserved server into previous game history: " +
@@ -542,6 +640,7 @@ class ActivityWatcher {
         }
 
         history.add(activityData)
+        GamesHistoryStore.upsert(activityData)
 
         App.logger.writeLine(
             "ActivityWatcher::addToHistory",
@@ -572,6 +671,8 @@ class ActivityWatcher {
         ) {
             return
         }
+
+        if (!line.contains(bsRPC)) App.logger.writeLine(tag, "[${currentLogName ?: "unknown log"}] $line")
 
         var activityData = data ?: return
 
@@ -626,6 +727,7 @@ class ActivityWatcher {
                             activityData.jobId = jobId
 
                             updateServerType(activityData)
+                            GamesHistoryStore.upsert(activityData)
                             discordRPC?.resumeRPC()
 
                             if (serverIP.isNotBlank()) {
@@ -770,6 +872,7 @@ class ActivityWatcher {
                                         data === activityData
                                     ) {
                                         updateServerType(activityData)
+                                        GamesHistoryStore.upsert(activityData)
 
                                         if (isEnableRPC) {
                                             discordRPC?.setCurrentGame()

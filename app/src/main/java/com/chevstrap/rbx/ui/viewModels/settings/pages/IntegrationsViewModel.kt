@@ -12,7 +12,7 @@ import com.chevstrap.rbx.enums.DiscordStatusType
 import com.chevstrap.rbx.enums.OverlayPosition
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
-import com.chevstrap.rbx.ui.views.customDialogs.ServerHistoryFragment
+import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import kotlin.collections.iterator
 
 class IntegrationsViewModel {
@@ -206,10 +206,7 @@ class IntegrationsViewModel {
         val settingsActivity = App.savedSettingsActivity
 
         if (settingsActivity is SettingsActivity) {
-            ServerHistoryFragment().show(
-                settingsActivity.supportFragmentManager,
-                "ServerHistoryDialog"
-            )
+            settingsActivity.movePage(SettingsScreenViewModel.PAGE_GAMES_HISTORY)
         }
     }
 
@@ -217,7 +214,7 @@ class IntegrationsViewModel {
         val settingsActivity = App.savedSettingsActivity
 
         if (settingsActivity is SettingsActivity) {
-            settingsActivity.movePage("Logged")
+            settingsActivity.openDiscordAccount()
         }
     }
 

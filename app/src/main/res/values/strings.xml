@@ -4,14 +4,14 @@
     <!-- About -->
     <string name="about_contributors_code_title">Code</string>
     <string name="about_contributors_proofreader_title">Proofreader</string>
-    <string name="about_description">Information about Chevstrap.</string>
+    <string name="about_description">Information about NullStrap.</string>
     <string name="about_discord_server_title">Discord server</string>
     <string name="about_github_repository_title">GitHub repository</string>
     <string name="about_license_mit">MIT licence</string>
     <string name="about_licenses_title">Licences</string>
     <string name="about_section_contributors_title">Contributors</string>
     <string name="about_section_special_thanks_title">Special Thanks</string>
-    <string name="about_special_thanks_bloxstrap_contributors_desc_title">Chevstrap was based on Bloxstrap.</string>
+    <string name="about_special_thanks_bloxstrap_contributors_desc_title">NullStrap is based on Chevstrap, which was based on Bloxstrap.</string>
     <string name="about_title">About</string>
     <string name="about_translator_title">Translator</string>
 
@@ -19,7 +19,7 @@
     <string name="bootstrapper_status_applying_modifications">Applying changes to Roblox…</string>
     <string name="bootstrapper_status_connecting">Connecting to Roblox…</string>
     <string name="bootstrapper_status_starting_roblox">Starting Roblox</string>
-    <string name="bootstrapper_status_upgrading_chevstrap">Chevstrap’s latest version page…</string>
+    <string name="bootstrapper_status_upgrading_chevstrap">NullStrap’s latest version page…</string>
 
     <!-- Common -->
     <string name="common_add_single">Add single</string>
@@ -70,16 +70,14 @@
     <string name="common_yes">Yes</string>
 
     <!-- Context Menu -->
-    <string name="context_menu_game_history_title">Game history</string>
-    <string name="context_menu_game_history_description">Game history is recorded for your current Roblox session. New entries are added when you leave between games. These entries are temporary, as they are stored in memory. Some servers may also become unavailable to rejoin.</string>
     <string name="context_menu_game_history_rejoin">Rejoin</string>
     <string name="context_menu_logs_viewer_title">Logs viewer</string>
     <string name="context_menu_logs_viewer_view">View</string>
 
     <!-- Dialog -->
-    <string name="dialog_access_to_roblox_directories_is_blocked">Android restricts access to Roblox\'s directories, so Chevstrap can\'t access them directly. Run Chevstrap together with Roblox inside the same Virtual Space, or grant root or Shizuku access.\n\nLearn more here:</string>
+    <string name="dialog_access_to_roblox_directories_is_blocked">Android restricts access to Roblox\'s directories, so NullStrap can\'t access them directly. Run NullStrap together with Roblox inside the same Virtual Space, or grant root or Shizuku access.\n\nLearn more here:</string>
     <string name="dialog_modded_roblox_warning">Third-party modifications can interfere with Roblox. If you’re using a modified version of Roblox for exploits or reverse engineering, please uninstall it to ensure you’re not running a modified client, and get the native Roblox app from an official source such as Google Play.</string>
-    <string name="dialog_device_full_storage">Your device doesn’t have enough storage to run Chevstrap properly. Try clearing some space to continue.</string>
+    <string name="dialog_device_full_storage">Your device doesn’t have enough storage to run NullStrap properly. Try clearing some space to continue.</string>
     <string name="dialog_failed_to_apply_changes">An issue occurred while applying changes to Roblox. More information:</string>
     <string name="dialog_failed_to_import_file">An issue occurred while importing the file. More information:</string>
     <string name="dialog_failed_to_launch">An issue occurred while launching Roblox. More information:</string>
@@ -93,8 +91,8 @@
     <string name="dialog_feature_requires_discord_login">This feature cannot be used without logging in with Discord first.</string>
     <string name="dialog_feature_requires_notification_permission">This feature cannot be used unless notification permission is granted.</string>
     <string name="dialog_feature_requires_overlay_permission">This feature cannot be used unless permission to display over other apps is granted.</string>
-    <string name="dialog_feature_requires_notification_access">This feature cannot be used unless notification access is granted to Chevstrap.</string>
-    <string name="dialog_mods_delta_autoexecute_missing">You don\'t have &quot;Delta&quot; installed with Autoexecute enabled.</string>
+    <string name="dialog_feature_requires_notification_access">This feature cannot be used unless notification access is granted to NullStrap.</string>
+    <string name="dialog_mods_delta_autoexecute_missing">You don\'t have Delta installed.</string>
 
     <!-- Enums -->
     <string name="enums_presets_behaviour_roblox_galaxy_store">Galaxy Store</string>
@@ -119,15 +117,17 @@
     <string name="launch_menu_wiki">See the wiki for help</string>
 
     <!-- Menu: Behaviour -->
-    <string name="menu_behaviour_check_latest_release_description">Directs you to the latest Chevstrap release page if your current version is outdated.</string>
+    <string name="menu_behaviour_check_latest_release_description">Directs you to the latest NullStrap release page if your current version is outdated.</string>
     <string name="menu_behaviour_check_latest_release_title">Check latest release</string>
     <string name="menu_behaviour_grant_shizuku_permission_title">Grant Shizuku permission</string>
-    <string name="menu_behaviour_grant_shizuku_permission_description">Lets Chevstrap use Shizuku instead of su to read Roblox data and run privileged shell commands. Shizuku must be installed and running.</string>
+    <string name="menu_behaviour_grant_shizuku_permission_description">Lets NullStrap use Shizuku instead of su to read Roblox data and run privileged shell commands. Shizuku must be installed and running.</string>
+    <string name="dialog_disable_root">Disable root</string>
+    <string name="common_continue">Continue anyway</string>
     <string name="menu_behaviour_use_root_access_title">Use privileged access</string>
-    <string name="menu_behaviour_use_root_access_description">Allow Chevstrap to read the Roblox directory via root (su) or Shizuku, instead of requiring a Virtual Space. Grant root or Shizuku permission when asked.</string>
-    <string name="menu_behaviour_description">Configure what Chevstrap should do when launching Roblox.</string>
+    <string name="menu_behaviour_use_root_access_description">Allow NullStrap to read the Roblox directory via root (su) or Shizuku, instead of requiring a Virtual Space. Grant root or Shizuku permission when asked.</string>
+    <string name="menu_behaviour_description">Configure what NullStrap should do when launching Roblox.</string>
     <string name="menu_behaviour_preferred_roblox_app_description">Select which Roblox app to use and apply changes.</string>
-    <string name="menu_behaviour_preferred_roblox_app_title">Preferred Roblox app</string>
+    <string name="menu_behaviour_preferred_roblox_app_title">Selected Roblox App</string>
     <string name="menu_behaviour_title">Launcher</string>
 
     <!-- Menu: Logs Viewer -->
@@ -141,14 +141,14 @@
     <string name="menu_integrations_allow_activity_joining_description">Allows anybody to join the game you\'re currently in through your Discord profile.</string>
     <string name="menu_integrations_allow_activity_joining_title">Allow activity joining</string>
     <string name="menu_integrations_description">Configure additional functionality to go alongside Roblox.</string>
-    <string name="menu_integrations_enable_activity_tracking_description">Allows Chevstrap to track what Roblox experience you are playing on this device. Certain features may require this.</string>
+    <string name="menu_integrations_enable_activity_tracking_description">Allows NullStrap to track what Roblox experience you are playing on this device. Certain features may require this.</string>
     <string name="menu_integrations_enable_activity_tracking_title">Enable activity tracking</string>
     <string name="menu_integrations_fps_overlay_description">Shows the frame rate of the running Roblox app as a floating overlay. Requires root or Shizuku access and permission to display over other apps.</string>
     <string name="menu_integrations_fps_overlay_position_description">Chooses where the FPS overlay is shown on the screen.</string>
     <string name="menu_integrations_fps_overlay_position_title">FPS overlay position</string>
     <string name="menu_integrations_fps_overlay_title">Show FPS overlay</string>
     <string name="menu_integrations_game_history_description">Shows all the games you last played.</string>
-    <string name="menu_integrations_game_history_title">Games History Menu</string>
+    <string name="menu_integrations_game_history_title">Games History</string>
     <string name="menu_integrations_login_with_discord_title">Login with Discord</string>
     <string name="menu_integrations_discord_account_title">Discord Account</string>
     <string name="menu_integrations_query_server_location_description">Shows your server location in-game as a floating popup via ipinfo.io. Requires permission to display over other apps.</string>
@@ -170,8 +170,49 @@
     <string name="menu_integrations_title">Integrations</string>
 
     <!-- Menu: Mods -->
-    <string name="menu_mods_title">Mods</string>
-    <string name="menu_mods_description">Install recommended Delta Autoexecute mods.</string>
+    <string name="menu_mods_title">Auto Execute Manager</string>
+    <string name="menu_mods_description">Manage scripts in your executor autoexecute folder.</string>
+
+    <!-- Menu: Nav -->
+    <string name="menu_nav_launcher">Launcher</string>
+    <string name="menu_nav_fflags">FFlags</string>
+    <string name="menu_nav_autoexec">Auto Exec</string>
+
+    <!-- Menu: FFlags -->
+    <string name="menu_fflags_title">FFlags</string>
+    <string name="menu_fflags_description">FastFlags are applied at runtime through an autoexecute script using setfflag. Your executor must support setfflag.</string>
+    <string name="menu_fflags_enable_title">Apply FFlags</string>
+    <string name="menu_fflags_enable_description">Writes your flags to the autoexecute folder.</string>
+    <string name="menu_fflags_section_actions">Actions</string>
+    <string name="menu_fflags_section_flags">Flags</string>
+    <string name="menu_fflags_add_title">Add flag</string>
+    <string name="menu_fflags_add_description">Add a single FastFlag with a name and value.</string>
+    <string name="menu_fflags_import_title">Import JSON</string>
+    <string name="menu_fflags_import_description">Paste ClientAppSettings JSON. Existing flags with the same name are replaced.</string>
+    <string name="menu_fflags_copy_title">Copy JSON</string>
+    <string name="menu_fflags_copy_description">Copy all flags to the clipboard as JSON.</string>
+    <string name="menu_fflags_clear_title">Clear all</string>
+    <string name="menu_fflags_clear_description">Remove every flag from the list.</string>
+    <string name="menu_fflags_clear_confirm">Remove all FFlags?</string>
+    <string name="menu_fflags_empty_title">No flags yet</string>
+    <string name="menu_fflags_empty_description">Use Add flag or Import JSON.</string>
+    <string name="menu_fflags_search_hint">Search flags</string>
+    <string name="menu_fflags_name_hint">Flag name</string>
+    <string name="menu_fflags_value_hint">Value</string>
+    <string name="menu_fflags_invalid_json">Invalid JSON. Expected an object like {\"FFlagName\": \"value\"}.</string>
+    <string name="menu_fflags_imported">Imported %1$d flags.</string>
+    <string name="menu_fflags_copied">Copied to clipboard.</string>
+
+    <!-- Menu: Autoexec folder -->
+    <string name="menu_settings_section_autoexec">Auto execute</string>
+    <string name="menu_settings_autoexec_folder_title">Autoexecute folder</string>
+    <string name="menu_settings_autoexec_folder_reset_title">Reset autoexecute folder</string>
+    <string name="menu_settings_autoexec_folder_reset_description">Use the default Delta folder.</string>
+    <string name="menu_settings_autoexec_folder_invalid">Could not resolve that folder to a storage path.</string>
+    <string name="menu_settings_about_description">Version, credits and links.</string>
+    <string name="menu_settings_section_privileged">Privileged access</string>
+    <string name="menu_settings_shizuku_status_title">Shizuku</string>
+    <string name="menu_settings_root_status_title">Root (superuser)</string>
     <string name="menu_mods_section_recommended_mods">Recommended mods</string>
     <string name="menu_mods_ai_agents_title">Ai Agents</string>
     <string name="menu_mods_ai_agents_description">Adds the Ai Agents script to Delta Autoexecute.</string>
@@ -185,7 +226,7 @@
     <string name="menu_mods_edit">Edit</string>
     <string name="menu_mods_delete">Delete</string>
     <string name="menu_mods_settings">Settings</string>
-    <string name="menu_mods_performance_settings_title">peformance settings</string>
+    <string name="menu_mods_performance_settings_title">Peformance Settings</string>
     <string name="menu_mods_performance_settings_description">Enable FPS unlocker and anti lag together and set the FPS cap.</string>
     <string name="menu_mods_performance_mode_title">Performance mode</string>
     <string name="menu_mods_performance_mode_description">Enable only the FPS unlocker or anti lag.</string>
@@ -224,13 +265,13 @@
     <string name="menu_mods_fps_cap_description">Number N used by Unlock FPS: setfpscap(N) and TaskSchedulerTargetFps N. Accepted range is 1-240; default 120.</string>
 
     <!-- Menu: Settings -->
-    <string name="menu_settings_accordion_description_appearence">Configure how Chevstrap looks.</string>
+    <string name="menu_settings_accordion_description_appearence">Configure how NullStrap looks.</string>
     <string name="menu_settings_accordion_title_appearence">Appearance</string>
     <string name="menu_settings_background_image_description">Choose a custom image to use as the app background.</string>
     <string name="menu_settings_background_image_title">Custom Background Image</string>
     <string name="menu_settings_app_theme_in_app_title">App Theme</string>
-    <string name="menu_settings_description">Configure options related to Chevstrap’s behavior.</string>
-    <string name="menu_settings_open_logs_viewer_description">Shows every log generated by Chevstrap itself.</string>
+    <string name="menu_settings_description">Configure options related to NullStrap’s behavior.</string>
+    <string name="menu_settings_open_logs_viewer_description">Shows every log generated by NullStrap itself.</string>
     <string name="menu_settings_open_logs_viewer_title">Logs Viewer Menu</string>
 
     <!-- Menu -->

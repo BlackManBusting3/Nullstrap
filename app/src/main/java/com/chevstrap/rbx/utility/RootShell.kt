@@ -357,7 +357,7 @@ object RootShell {
         }
     }
 
-    data class LogTarget(val readPath: String, val name: String)
+    data class LogTarget(val readPath: String, val name: String, val source: String = "newest file")
 
     @JvmStatic
     fun activeLogTarget(packages: List<String>, dirs: List<String>): LogTarget? {
@@ -365,11 +365,27 @@ object RootShell {
             val pids = packages.joinToString(" ") { esc(it) }
             val cmd = "for p in \$(pidof $pids 2>/dev/null); do ls -l /proc/\$p/fd 2>/dev/null | sed -n 's#.* \\([0-9]*\\) -> \\(.*/appData/logs/[^ ]*\\.log\\).*#/proc/'\$p'/fd/\\1|\\2#p'; done | head -n 1"
             val line = execAsRoot(cmd, 8_000L).stdout.trim()
-            if (line.contains('|')) return LogTarget(line.substringBefore('|'), line.substringAfter('|'))
+            if (line.contains('|')) return LogTarget(line.substringBefore('|'), line.substringAfter('|'), "open by Roblox process")
         } catch (e: Exception) {
             App.logger.writeException("$TAG::activeLogTarget", e)
         }
         return latestLogPath(dirs)?.let { LogTarget(it, it) }
+    }
+
+    @JvmStatic
+    fun listLogFiles(dirs: List<String>, limit: Int = 10): List<String> {
+        if (dirs.isEmpty()) return emptyList()
+        return try {
+            val globs = dirs.joinToString(" ") { "${esc(it)}/*.log" }
+            val cmd = "ls -1t $globs 2>/dev/null | head -n $limit | while read f; do echo \"\$(stat -c '%s %Y' \"\$f\" 2>/dev/null) \$f\"; done"
+            execAsRoot(cmd, 8_000L).stdout.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.map { entry ->
+                val parts = entry.split(' ', limit = 3)
+                if (parts.size == 3) "${parts[2]} (${parts[0]} bytes, modified ${java.util.Date(parts[1].toLongOrNull()?.times(1000L) ?: 0L)})" else entry
+            }.toList()
+        } catch (e: Exception) {
+            App.logger.writeException("$TAG::listLogFiles", e)
+            emptyList()
+        }
     }
 
     @JvmStatic

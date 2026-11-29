@@ -3,6 +3,7 @@ package com.chevstrap.rbx.ui.views.settings.pages
 import android.content.Context
 import android.text.InputType
 import android.view.Gravity
+import android.view.View
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -10,6 +11,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.R
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 
@@ -23,63 +25,30 @@ class NullSampleRows(private val context: () -> Context?) {
         currentCard = null
     }
 
-    fun section(
-        parent: LinearLayout,
-        title: String,
-        trailing: String? = null
-    ) {
+    fun section(parent: LinearLayout, title: String, trailing: String? = null) {
         val ctx = context() ?: return
-        parent.addView(LauncherSampleUi.sectionTitle(ctx, title, trailing))
-        val card = LauncherSampleUi.card(ctx)
-        parent.addView(card)
-        currentCard = card
+        currentCard = LauncherSampleUi.collapsibleSection(ctx, parent, title, trailing)
     }
 
     fun row(
         parent: LinearLayout? = null,
         title: String,
         subtitle: String? = null,
-        icon: Int = R.drawable.lucide_settings,
-        color: String = LauncherSampleUi.ACCENT,
-        background: String = LauncherSampleUi.ACCENT_SOFT,
-        control: android.view.View? = null,
-        onClick: (() -> Unit)? = null
+        icon: Int? = R.drawable.lucide_settings,
+        control: View? = null,
+        onClick: (() -> Unit)? = null,
+        iconColor: String? = null
     ): LinearLayout? {
         val ctx = context() ?: return null
         val target = parent ?: currentCard ?: return null
-        val row = LauncherSampleUi.row(
-            ctx,
-            title,
-            subtitle,
-            icon,
-            color,
-            background,
-            control,
-            onClick
-        )
+        val row = LauncherSampleUi.row(ctx, title, subtitle, icon, control, onClick, iconColor = iconColor)
         LauncherSampleUi.addCardRow(target, row)
         return row
     }
 
-    fun action(
-        title: String,
-        subtitle: String?,
-        icon: Int,
-        color: String = LauncherSampleUi.ACCENT,
-        background: String = LauncherSampleUi.ACCENT_SOFT,
-        method: MethodAction,
-        chevron: Boolean = false
-    ) {
+    fun action(title: String, subtitle: String?, icon: Int, method: MethodAction, chevron: Boolean = false, iconColor: String? = null) {
         val ctx = context() ?: return
-        row(
-            title = title,
-            subtitle = subtitle,
-            icon = icon,
-            color = color,
-            background = background,
-            control = if (chevron) LauncherSampleUi.chevron(ctx) else null,
-            onClick = { method.invoke() }
-        )
+        row(title = title, subtitle = subtitle, icon = icon, control = if (chevron) LauncherSampleUi.chevron(ctx) else null, onClick = { method.invoke() }, iconColor = iconColor)
     }
 
     fun toggle(
@@ -88,42 +57,19 @@ class NullSampleRows(private val context: () -> Context?) {
         subtitle: String?,
         method: MethodPair<*, Boolean>,
         icon: Int = R.drawable.lucide_settings,
-        color: String = LauncherSampleUi.ACCENT,
-        background: String = LauncherSampleUi.ACCENT_SOFT,
         parentId: String? = null,
         parentEnabled: Boolean? = null,
         onToggle: ((Boolean) -> Unit)? = null,
         parent: LinearLayout? = null
     ): LauncherSampleUi.SwitchHolder? {
         val ctx = context() ?: return null
-        val holder = LauncherSampleUi.switch(
-            ctx,
-            try {
-                method.get()
-            } catch (_: Exception) {
-                false
-            }
-        ) { checked ->
-            try {
-                method.set(checked)
-            } catch (_: Exception) {
-            }
+        val holder = LauncherSampleUi.switch(ctx, try { method.get() } catch (_: Exception) { false }) { checked ->
+            try { method.set(checked) } catch (_: Exception) {}
             toggles.notify(id, checked)
             onToggle?.invoke(checked)
         }
-
         toggles.addSwitch(id, holder, parentId, parentEnabled)
-
-        row(
-            parent = parent,
-            title = title,
-            subtitle = subtitle,
-            icon = icon,
-            color = color,
-            background = background,
-            control = holder.view
-        )
-
+        row(parent = parent, title = title, subtitle = subtitle, icon = icon, control = holder.view)
         return holder
     }
 
@@ -133,23 +79,13 @@ class NullSampleRows(private val context: () -> Context?) {
         options: org.json.JSONArray,
         method: MethodPair<*, String>,
         icon: Int = R.drawable.lucide_settings,
-        color: String = LauncherSampleUi.ACCENT,
-        background: String = LauncherSampleUi.ACCENT_SOFT,
         parentId: String? = null,
         parent: LinearLayout? = null
     ) {
         val ctx = context() ?: return
         val holder = LauncherSampleUi.pill(ctx, options, method)
         toggles.addPill(holder, parentId)
-        row(
-            parent = parent,
-            title = title,
-            subtitle = subtitle,
-            icon = icon,
-            color = color,
-            background = background,
-            control = holder.view
-        )
+        row(parent = parent, title = title, subtitle = subtitle, icon = icon, control = holder.view)
     }
 
     fun textValue(
@@ -157,22 +93,16 @@ class NullSampleRows(private val context: () -> Context?) {
         subtitle: String?,
         method: MethodPair<*, String>,
         icon: Int = R.drawable.lucide_settings,
-        color: String = LauncherSampleUi.ACCENT,
-        background: String = LauncherSampleUi.ACCENT_SOFT,
         parentId: String? = null,
         parent: LinearLayout? = null
     ) {
         val ctx = context() ?: return
-        val initial = try {
-            method.get()
-        } catch (_: Exception) {
-            ""
-        }
-        var button: android.widget.TextView? = null
+        val initial = try { method.get() } catch (_: Exception) { "" }
+        var button: TextView? = null
         button = LauncherSampleUi.smallButton(ctx, initial) {
             val input = EditText(ctx).apply {
                 inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-                setText(initial)
+                setText(button?.text ?: initial)
                 gravity = Gravity.CENTER
             }
             AlertDialog.Builder(ctx)
@@ -181,59 +111,24 @@ class NullSampleRows(private val context: () -> Context?) {
                 .setPositiveButton(android.R.string.ok) { _, _ ->
                     val value = input.text.toString()
                     button?.text = value
-                    try {
-                        method.set(value)
-                    } catch (_: Exception) {
-                    }
+                    try { method.set(value) } catch (_: Exception) {}
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
 
         val valueButton = button ?: return
+        valueButton.minWidth = LauncherSampleUi.px(ctx, 64f)
 
-        if (parentId != null) {
-            toggles.addPill(object : LauncherSampleUi.PillHolder(valueButton) {
-                override fun setEnabled(value: Boolean) {
-                    valueButton.isEnabled = value
-                    valueButton.alpha = if (value) 1f else 0.4f
-                }
-            }, parentId)
-        }
+        if (parentId != null) toggles.addPill(LauncherSampleUi.PillHolder(valueButton), parentId)
 
-        row(
-            parent = parent,
-            title = title,
-            subtitle = subtitle,
-            icon = icon,
-            color = color,
-            background = background,
-            control = valueButton
-        )
+        row(parent = parent, title = title, subtitle = subtitle, icon = icon, control = valueButton)
     }
 
-    fun panel(
-        parent: LinearLayout? = null,
-        settingsBuilder: (LinearLayout) -> Unit
-    ): LinearLayout? {
+    fun panel(parent: LinearLayout? = null, settingsBuilder: (LinearLayout) -> Unit): LinearLayout? {
         val ctx = context() ?: return null
         val target = parent ?: currentCard ?: return null
-        val panel = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = android.view.View.GONE
-            background = LauncherSampleUi.rounded(
-                ctx,
-                LauncherSampleUi.SURFACE_2,
-                14f,
-                LauncherSampleUi.BORDER
-            )
-            setPadding(
-                LauncherSampleUi.px(ctx, 6f),
-                LauncherSampleUi.px(ctx, 6f),
-                LauncherSampleUi.px(ctx, 6f),
-                LauncherSampleUi.px(ctx, 12f)
-            )
-        }
+        val panel = LauncherSampleUi.expanderPanel(ctx)
         settingsBuilder(panel)
         target.addView(panel)
         return panel
@@ -243,8 +138,6 @@ class NullSampleRows(private val context: () -> Context?) {
         title: String,
         subtitle: String?,
         icon: Int,
-        color: String,
-        background: String,
         toggleId: String,
         toggleMethod: MethodPair<*, Boolean>,
         parentId: String?,
@@ -252,81 +145,43 @@ class NullSampleRows(private val context: () -> Context?) {
         parent: LinearLayout? = null
     ) {
         val ctx = context() ?: return
-
         var settingsPanel: LinearLayout? = null
+        var expandIcon: ImageView? = null
 
-        val holder = LauncherSampleUi.switch(
-            ctx,
-            try {
-                toggleMethod.get()
-            } catch (_: Exception) {
-                false
-            }
-        ) { checked ->
-            try {
-                toggleMethod.set(checked)
-            } catch (_: Exception) {
-            }
-            toggles.notify(toggleId, checked)
-            if (!checked) settingsPanel?.visibility = android.view.View.GONE
+        fun setExpanded(expanded: Boolean) {
+            settingsPanel?.visibility = if (expanded) View.VISIBLE else View.GONE
+            expandIcon?.animate()?.rotation(if (expanded) 180f else 0f)?.setDuration(150L)?.start()
         }
 
+        val holder = LauncherSampleUi.switch(ctx, try { toggleMethod.get() } catch (_: Exception) { false }) { checked ->
+            try { toggleMethod.set(checked) } catch (_: Exception) {}
+            toggles.notify(toggleId, checked)
+            if (!checked) setExpanded(false)
+        }
         toggles.addSwitch(toggleId, holder, parentId)
 
-        val button = LauncherSampleUi.smallButton(ctx, "Settings") {
-            val current = settingsPanel
-            if (current != null) {
-                current.visibility = if (current.visibility == android.view.View.GONE) {
-                    android.view.View.VISIBLE
-                } else {
-                    android.view.View.GONE
-                }
-            }
+        val expand = LauncherSampleUi.iconButton(ctx, R.drawable.lucide_chevron_down, FluentTheme.MUTED) {
+            setExpanded(settingsPanel?.visibility != View.VISIBLE)
         }
+        expandIcon = expand
 
         val controls = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        controls.addView(button)
-        controls.addView(
-            holder.view,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                marginStart = LauncherSampleUi.px(ctx, 8f)
-            }
-        )
+        controls.addView(holder.view)
+        controls.addView(expand)
 
-        row(
-            parent = parent,
-            title = title,
-            subtitle = subtitle,
-            icon = icon,
-            color = color,
-            background = background,
-            control = controls
-        )
-
+        row(parent = parent, title = title, subtitle = subtitle, icon = icon, control = controls)
         settingsPanel = panel(parent, settingsBuilder)
     }
 
-    fun themeCards(
-        parent: LinearLayout? = null,
-        entries: List<Pair<String, String>>,
-        method: MethodPair<*, String>
-    ) {
+    fun themeCards(parent: LinearLayout? = null, entries: List<Pair<String, String>>, method: MethodPair<*, String>) {
         val ctx = context() ?: return
         val target = parent ?: currentCard ?: return
         val holder = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(
-                LauncherSampleUi.px(ctx, 14f),
-                LauncherSampleUi.px(ctx, 8f),
-                LauncherSampleUi.px(ctx, 14f),
-                LauncherSampleUi.px(ctx, 14f)
-            )
+            setPadding(0, LauncherSampleUi.px(ctx, 3f), 0, LauncherSampleUi.px(ctx, 3f))
         }
 
         fun swatch(index: Int) {
@@ -336,70 +191,33 @@ class NullSampleRows(private val context: () -> Context?) {
                 val card = LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    layoutParams = LinearLayout.LayoutParams(
-                        0,
-                        LauncherSampleUi.px(ctx, 72f),
-                        1f
-                    ).apply {
-                        if (i > 0) marginStart = LauncherSampleUi.px(ctx, 8f)
+                    layoutParams = LinearLayout.LayoutParams(0, LauncherSampleUi.px(ctx, 72f), 1f).apply {
+                        if (i > 0) marginStart = LauncherSampleUi.px(ctx, 6f)
                     }
-                    setPadding(
-                        LauncherSampleUi.px(ctx, 6f),
-                        LauncherSampleUi.px(ctx, 8f),
-                        LauncherSampleUi.px(ctx, 6f),
-                        LauncherSampleUi.px(ctx, 8f)
-                    )
-                    background = LauncherSampleUi.rounded(
-                        ctx,
-                        if (selected) LauncherSampleUi.SURFACE_3 else LauncherSampleUi.SURFACE_2,
-                        12f,
-                        if (selected) LauncherSampleUi.ACCENT else LauncherSampleUi.BORDER
-                    )
+                    setPadding(LauncherSampleUi.px(ctx, 6f), LauncherSampleUi.px(ctx, 8f), LauncherSampleUi.px(ctx, 6f), LauncherSampleUi.px(ctx, 8f))
+                    background = LauncherSampleUi.pressable(ctx, LauncherSampleUi.rounded(ctx, if (selected) FluentTheme.SURFACE_2 else FluentTheme.SURFACE, FluentTheme.CONTROL_RADIUS, if (selected) FluentTheme.ACCENT else FluentTheme.BORDER, if (selected) 2f else 1f))
                     setOnClickListener {
-                        try {
-                            method.set(entry.second)
-                        } catch (_: Exception) {
-                        }
+                        try { method.set(entry.second) } catch (_: Exception) {}
                         swatch(i)
                     }
                 }
 
-                val check = ImageView(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LauncherSampleUi.px(ctx, 18f),
-                        LauncherSampleUi.px(ctx, 18f)
-                    )
+                card.addView(ImageView(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(LauncherSampleUi.px(ctx, 18f), LauncherSampleUi.px(ctx, 18f))
                     setImageResource(R.drawable.lucide_check)
-                    imageTintList = android.content.res.ColorStateList.valueOf(
-                        LauncherSampleUi.ACCENT.toColorInt()
-                    )
-                    visibility = if (selected) android.view.View.VISIBLE else android.view.View.INVISIBLE
-                }
-                card.addView(check)
-
-                card.addView(
-                    TextView(ctx).apply {
-                        text = entry.first
-                        textSize = 11f
-                        typeface = android.graphics.Typeface.DEFAULT_BOLD
-                        setTextColor(LauncherSampleUi.TEXT.toColorInt())
-                        gravity = Gravity.CENTER
-                        setPadding(0, LauncherSampleUi.px(ctx, 6f), 0, 0)
-                    }
-                )
+                    imageTintList = android.content.res.ColorStateList.valueOf(FluentTheme.ACCENT.toColorInt())
+                    visibility = if (selected) View.VISIBLE else View.INVISIBLE
+                })
+                card.addView(LauncherSampleUi.label(ctx, entry.first, 12f, FluentTheme.TEXT, selected).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, LauncherSampleUi.px(ctx, 6f), 0, 0)
+                })
                 holder.addView(card)
             }
         }
 
-        val current = try {
-            method.get()
-        } catch (_: Exception) {
-            ""
-        }
-        swatch(entries.indexOfFirst { it.second.equals(current, true) }.let {
-            if (it < 0) 0 else it
-        })
-
+        val current = try { method.get() } catch (_: Exception) { "" }
+        swatch(entries.indexOfFirst { it.second.equals(current, true) }.coerceAtLeast(0))
         target.addView(holder)
     }
 }
