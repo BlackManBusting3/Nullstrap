@@ -10,12 +10,15 @@ class SettingsScreenViewModel : ViewModel() {
     companion object {
         const val PAGE_INTEGRATIONS = "Integrations"
         const val PAGE_MODS = "Mods"
+        const val PAGE_FFLAGS = "FFlags"
         const val PAGE_LAUNCHER = "Launcher"
         const val PAGE_SETTINGS = "Settings"
         const val PAGE_ABOUT = "About"
         const val PAGE_LOGGED = "Logged"
         const val PAGE_LOGIN_WEB = "LoginWeb"
+        const val PAGE_LOGS = "Logs"
         const val PAGE_LOG_VIEWER = "LogViewer"
+        const val PAGE_GAMES_HISTORY = "GamesHistory"
     }
 
     var currentPage: String? = null
@@ -56,12 +59,15 @@ class SettingsScreenViewModel : ViewModel() {
         return when (page) {
             PAGE_INTEGRATIONS,
             PAGE_MODS,
+            PAGE_FFLAGS,
             PAGE_LAUNCHER,
             PAGE_SETTINGS,
             PAGE_ABOUT,
             PAGE_LOGGED,
             PAGE_LOGIN_WEB,
-            PAGE_LOG_VIEWER -> true
+            PAGE_LOGS,
+            PAGE_LOG_VIEWER,
+            PAGE_GAMES_HISTORY -> true
 
             else -> false
         }
@@ -81,6 +87,13 @@ class SettingsScreenViewModel : ViewModel() {
                 ResourceManagerEx.getStringOrEmpty(
                     App.appContext,
                     R.string.menu_mods_title
+                )
+            }
+
+            PAGE_FFLAGS -> {
+                ResourceManagerEx.getStringOrEmpty(
+                    App.appContext,
+                    R.string.menu_fflags_title
                 )
             }
 
@@ -116,10 +129,17 @@ class SettingsScreenViewModel : ViewModel() {
                 )
             }
 
-            PAGE_LOG_VIEWER -> {
+            PAGE_LOGS, PAGE_LOG_VIEWER -> {
                 ResourceManagerEx.getStringOrEmpty(
                     App.appContext,
                     R.string.menu_logs_viewer_title
+                )
+            }
+
+            PAGE_GAMES_HISTORY -> {
+                ResourceManagerEx.getStringOrEmpty(
+                    App.appContext,
+                    R.string.menu_integrations_game_history_title
                 )
             }
 

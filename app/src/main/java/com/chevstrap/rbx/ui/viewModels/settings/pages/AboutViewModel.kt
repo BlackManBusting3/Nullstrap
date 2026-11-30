@@ -11,6 +11,13 @@ class AboutViewModel {
             CREATOR_PROFILE_URL
         )
     }
+    
+    fun msPage() {
+        GlobalViewModel.openWebpage(
+            App.appContext,
+            MS_PROFILE_URL
+        )
+    }
 
     fun discordServerPage() {
         GlobalViewModel.openWebpage(
@@ -37,6 +44,10 @@ class AboutViewModel {
         private const val CREATOR_PROFILE_URL =
             "https://github.com/BlackManBusting3"
 
+        private const val MS_PROFILE_URL =
+            "https://github.com/mstudio45"
+
+            
         private const val REPOSITORY_URL =
             "https://github.com/BlackManBusting3/Chevstrap-Expanded"
     }

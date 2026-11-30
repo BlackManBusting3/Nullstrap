@@ -17,42 +17,16 @@ object AboutOne {
     ) {
         val parent = parentLayout ?: return
 
-        fragment.addSection(parent, "Chevstrap")
-        fragment.addButton(
-            "GitHub repository",
-            "BlackManBusting3/Chevstrap-Expanded",
-            MethodAction { viewModel.projectRepositoryPage() },
-            R.drawable.lucide_link_2,
-            LauncherSampleUi.ACCENT,
-            LauncherSampleUi.ACCENT_SOFT
-        )
-        fragment.addButton(
-            "Discord server",
-            "discord.gg/FTfSJfHErX",
-            MethodAction { viewModel.discordServerPage() },
-            R.drawable.lucide_link_2,
-            LauncherSampleUi.SUCCESS,
-            "#122C25"
-        )
+        fragment.addSection(parent, "NullStrap")
+        fragment.addButton("GitHub repository", "BlackManBusting3/Chevstrap-Expanded", MethodAction { viewModel.projectRepositoryPage() }, R.drawable.lucide_link_2)
+        fragment.addButton("Discord server", "discord.gg/FTfSJfHErX", MethodAction { viewModel.discordServerPage() }, R.drawable.lucide_link_2)
 
         fragment.addSection(parent, "Contributors")
-        fragment.addButton(
-            "Java",
-            "Creator",
-            MethodAction { viewModel.javaPage() },
-            R.drawable.lucide_user,
-            "#C4B5FD",
-            "#211D3A"
-        )
-
+        fragment.addButton("Java", "Creator", MethodAction { viewModel.javaPage() }, R.drawable.lucide_user)
+        fragment.addButton("mstudio45", "Contributor", MethodAction { viewModel.msPage() }, R.drawable.lucide_user)
+        
         fragment.addSection(parent, "Special thanks")
-        fragment.addButton(
-            "Bloxstrap contributors",
-            "Inspiration and foundation",
-            MethodAction { viewModel.bsPage() },
-            R.drawable.lucide_gamepad_2,
-            LauncherSampleUi.WARNING,
-            "#312713"
-        )
+        fragment.addButton("Chevstrap", "Original project", MethodAction { viewModel.bsPage() }, R.drawable.lucide_gamepad_2)
+        fragment.addButton("Bloxstrap contributors", "Inspiration and foundation", MethodAction { viewModel.bsPage() }, R.drawable.lucide_gamepad_2)
     }
 }

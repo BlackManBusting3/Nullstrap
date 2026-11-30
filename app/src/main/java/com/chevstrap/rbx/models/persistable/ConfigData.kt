@@ -28,4 +28,7 @@ data class ConfigData(
     var discordSetOnlineStatus: String = "online",
     var discordAllowCustomPresence: Boolean = false,
     var discordVerifiedCustomPresenceOnly: Boolean = false,
+    var autoexecuteDir: String = "/storage/emulated/0/Delta/Autoexecute",
+    var fastFlagsEnabled: Boolean = false,
+    var fastFlags: Map<String, String> = emptyMap(),
 )

@@ -1,33 +1,38 @@
 package com.chevstrap.rbx.ui.views.settings
 
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
+import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
+import androidx.core.view.WindowCompat
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.components.GlassStyle
 import com.chevstrap.rbx.ui.components.GlassStyleVariant
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
-import chevstrap.preference.PrefsManager
-import java.net.HttpURLConnection
-import java.net.URL
-import java.util.concurrent.Executors
+import com.chevstrap.rbx.utility.DiscordAccount
 
 class SettingsScreen(
     private val activity: SettingsActivity,
     private val viewModel: SettingsScreenViewModel
 ) {
 
-    private val avatarExecutor = Executors.newSingleThreadExecutor()
+    private val accountListener: () -> Unit = { refreshAvatar() }
     private val dividers = mutableListOf<View>()
     private val navItems = linkedMapOf<String, NavItem>()
 
@@ -43,14 +48,13 @@ class SettingsScreen(
     private var linear024: LinearLayout? = null
     private var bottomNav: LinearLayout? = null
     private var avatarView: ImageView? = null
+    private var isLandscapeNav = false
 
     data class NavItem(
         val page: String,
         val container: LinearLayout,
         val iconView: ImageView,
-        val labelView: TextView,
-        val icon: Int,
-        val activeIcon: Int
+        val labelView: TextView
     )
 
     fun initialize() {
@@ -66,8 +70,11 @@ class SettingsScreen(
         buttonClose = activity.findViewById(R.id.button_close)
         bottomNav = activity.findViewById(R.id.bottom_nav)
         avatarView = activity.findViewById(R.id.imageview_avatar)
+        activity.findViewById<View?>(R.id.account_pill)?.setOnClickListener { activity.openDiscordAccount() }
+        DiscordAccount.addListener(accountListener)
 
         createMenu()
+        applyNavOrientation(activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
         styleBottomButtons()
         refreshAvatar()
 
@@ -79,71 +86,95 @@ class SettingsScreen(
 
     private fun createMenu() {
         navItems.clear()
-        addNavItem(
-            page = SettingsScreenViewModel.PAGE_LAUNCHER,
-            containerId = R.id.nav_launcher,
-            iconId = R.id.nav_launcher_icon,
-            labelId = R.id.nav_launcher_label,
-            icon = R.drawable.nav_home,
-            activeIcon = R.drawable.nav_home
-        )
-        addNavItem(
-            page = SettingsScreenViewModel.PAGE_MODS,
-            containerId = R.id.nav_mods,
-            iconId = R.id.nav_mods_icon,
-            labelId = R.id.nav_mods_label,
-            icon = R.drawable.nav_sparkles,
-            activeIcon = R.drawable.nav_sparkles
-        )
-        addNavItem(
-            page = SettingsScreenViewModel.PAGE_SETTINGS,
-            containerId = R.id.nav_settings,
-            iconId = R.id.nav_settings_icon,
-            labelId = R.id.nav_settings_label,
-            icon = R.drawable.nav_settings,
-            activeIcon = R.drawable.nav_settings
-        )
-        addNavItem(
-            page = SettingsScreenViewModel.PAGE_ABOUT,
-            containerId = R.id.nav_about,
-            iconId = R.id.nav_about_icon,
-            labelId = R.id.nav_about_label,
-            icon = R.drawable.nav_info,
-            activeIcon = R.drawable.nav_info
-        )
+        addNavItem(SettingsScreenViewModel.PAGE_LAUNCHER, R.id.nav_launcher, R.id.nav_launcher_icon, R.id.nav_launcher_label)
+        addNavItem(SettingsScreenViewModel.PAGE_FFLAGS, R.id.nav_fflags, R.id.nav_fflags_icon, R.id.nav_fflags_label)
+        addNavItem(SettingsScreenViewModel.PAGE_MODS, R.id.nav_autoexec, R.id.nav_autoexec_icon, R.id.nav_autoexec_label)
+        addNavItem(SettingsScreenViewModel.PAGE_SETTINGS, R.id.nav_settings, R.id.nav_settings_icon, R.id.nav_settings_label)
     }
 
-    private fun addNavItem(
-        page: String,
-        containerId: Int,
-        iconId: Int,
-        labelId: Int,
-        icon: Int,
-        activeIcon: Int
-    ) {
+    private fun addNavItem(page: String, containerId: Int, iconId: Int, labelId: Int) {
         val container = activity.findViewById<LinearLayout?>(containerId) ?: return
         val iconView = activity.findViewById<ImageView?>(iconId) ?: return
         val labelView = activity.findViewById<TextView?>(labelId) ?: return
 
-        val item = NavItem(
-            page = page,
-            container = container,
-            iconView = iconView,
-            labelView = labelView,
-            icon = icon,
-            activeIcon = activeIcon
-        )
-
-        navItems[page] = item
+        navItems[page] = NavItem(page, container, iconView, labelView)
         container.setOnClickListener {
             activity.movePage(page)
         }
     }
 
+    fun applyNavOrientation(isLandscape: Boolean) {
+        val body = activity.findViewById<LinearLayout?>(R.id.nav_body) ?: return
+        val content = activity.findViewById<LinearLayout?>(R.id.linear1) ?: return
+        val divider = linear024 ?: return
+        val nav = bottomNav ?: return
+        val dp = { value: Float -> GlassStyle.pxFromDp(body, value) }
+
+        isLandscapeNav = isLandscape
+        body.removeAllViews()
+
+        if (isLandscape) {
+            body.orientation = LinearLayout.HORIZONTAL
+            nav.orientation = LinearLayout.VERTICAL
+            nav.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            nav.setPadding(dp(4f), dp(4f), dp(4f), dp(8f))
+
+            body.addView(nav, LinearLayout.LayoutParams(dp(80f), LinearLayout.LayoutParams.MATCH_PARENT))
+            body.addView(divider, LinearLayout.LayoutParams(0, 0))
+            body.addView(content, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+
+            navItems.values.forEach { item ->
+                item.container.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    setMargins(0, dp(2f), 0, dp(2f))
+                }
+            }
+        } else {
+            body.orientation = LinearLayout.VERTICAL
+            nav.orientation = LinearLayout.HORIZONTAL
+            nav.gravity = Gravity.CENTER_VERTICAL
+            nav.setPadding(dp(6f), dp(4f), dp(6f), dp(6f))
+
+            body.addView(content, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            body.addView(divider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1f)))
+            body.addView(nav, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+            navItems.values.forEach { item ->
+                item.container.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(dp(2f), 0, dp(2f), 0)
+                }
+            }
+        }
+
+        styleContentLayer()
+        updateAllButtons()
+    }
+
+    private fun styleContentLayer() {
+        val content = activity.findViewById<LinearLayout?>(R.id.linear1) ?: return
+        val radius = GlassStyle.pxFromDp(content, FluentTheme.OVERLAY_RADIUS).toFloat()
+        val stroke = GlassStyle.pxFromDp(content, 1f).coerceAtLeast(1)
+        content.background = GradientDrawable().apply {
+            setColor(FluentTheme.LAYER.toColorInt())
+            setStroke(stroke, FluentTheme.LAYER_STROKE.toColorInt())
+            cornerRadii = if (isLandscapeNav) floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, 0f, 0f) else floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
+        }
+        content.clipToOutline = true
+    }
+
     fun updateAllButtons() {
-        val currentPage = viewModel.currentPage
+        val currentPage = navPageFor(viewModel.currentPage)
         navItems.values.forEach { item ->
             updateNavItem(item, item.page == currentPage)
+        }
+    }
+
+    private fun navPageFor(page: String?): String? {
+        return when (page) {
+            SettingsScreenViewModel.PAGE_ABOUT,
+            SettingsScreenViewModel.PAGE_LOGS,
+            SettingsScreenViewModel.PAGE_LOG_VIEWER,
+            SettingsScreenViewModel.PAGE_INTEGRATIONS -> SettingsScreenViewModel.PAGE_SETTINGS
+            else -> page
         }
     }
 
@@ -157,27 +188,56 @@ class SettingsScreen(
     }
 
     private fun updateNavItem(item: NavItem, selected: Boolean) {
-        val isDark = App.config.data.appThemeInApp != "light"
-        val activeColor = if (isDark) "#A78BFA".toColorInt() else "#7C3AED".toColorInt()
-        val inactiveColor = if (isDark) "#64748B".toColorInt() else "#7A8798".toColorInt()
-        val bgColor = if (selected) {
-            if (isDark) "#241C3A".toColorInt() else "#EDE4FF".toColorInt()
+        val view = item.container
+        val dp = { value: Float -> GlassStyle.pxFromDp(view, value) }
+        val fill = GradientDrawable().apply {
+            cornerRadius = dp(FluentTheme.CONTROL_RADIUS).toFloat()
+            setColor(if (selected) FluentTheme.SUBTLE_FILL.toColorInt() else Color.TRANSPARENT)
+        }
+        val indicator = GradientDrawable().apply {
+            cornerRadius = dp(2f).toFloat()
+            setColor(if (selected) FluentTheme.ACCENT.toColorInt() else Color.TRANSPARENT)
+        }
+        val layers = LayerDrawable(arrayOf(fill, indicator))
+        if (isLandscapeNav) {
+            layers.setLayerGravity(1, Gravity.START or Gravity.CENTER_VERTICAL)
+            layers.setLayerSize(1, dp(3f), dp(16f))
         } else {
-            Color.TRANSPARENT
+            layers.setLayerGravity(1, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            layers.setLayerSize(1, dp(16f), dp(3f))
+            layers.setLayerInsetBottom(1, dp(2f))
         }
-
-        item.container.background = GradientDrawable().apply {
-            cornerRadius = GlassStyle.pxFromDp(item.container, 12f).toFloat()
-            setColor(bgColor)
-        }
-        item.iconView.setImageResource(if (selected) item.activeIcon else item.icon)
-        item.iconView.setColorFilter(if (selected) activeColor else inactiveColor)
-        item.labelView.setTextColor(if (selected) activeColor else inactiveColor)
+        val pressColor = ColorUtils.setAlphaComponent(FluentTheme.TEXT.toColorInt(), 0x14)
+        view.background = RippleDrawable(ColorStateList.valueOf(pressColor), layers, GradientDrawable().apply {
+            cornerRadius = dp(FluentTheme.CONTROL_RADIUS).toFloat()
+            setColor(Color.WHITE)
+        })
+        view.minimumHeight = dp(if (isLandscapeNav) 60f else 54f)
+        item.iconView.setColorFilter(FluentTheme.TEXT.toColorInt())
+        item.iconView.alpha = if (selected) 1f else 0.78f
+        item.labelView.setTextColor((if (selected) FluentTheme.TEXT else FluentTheme.MUTED).toColorInt())
+        item.labelView.typeface = Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+        item.labelView.textSize = 11f
     }
 
     fun setPageTitle(title: String) {
         textview5?.text = title
         textview1?.text = activity.getString(R.string.menu_title)
+        activity.findViewById<ImageView?>(R.id.imageview_brand)?.setImageResource(pageIcon(viewModel.currentPage))
+    }
+
+    private fun pageIcon(page: String?): Int {
+        return when (page) {
+            SettingsScreenViewModel.PAGE_LAUNCHER -> R.drawable.lucide_house
+            SettingsScreenViewModel.PAGE_FFLAGS -> R.drawable.lucide_flag
+            SettingsScreenViewModel.PAGE_MODS -> R.drawable.lucide_square_terminal
+            SettingsScreenViewModel.PAGE_ABOUT -> R.drawable.lucide_info
+            SettingsScreenViewModel.PAGE_LOGS, SettingsScreenViewModel.PAGE_LOG_VIEWER -> R.drawable.lucide_file_text
+            SettingsScreenViewModel.PAGE_INTEGRATIONS -> R.drawable.lucide_layers
+            SettingsScreenViewModel.PAGE_GAMES_HISTORY -> R.drawable.lucide_clock
+            SettingsScreenViewModel.PAGE_LOGGED, SettingsScreenViewModel.PAGE_LOGIN_WEB -> R.drawable.lucide_user
+            else -> R.drawable.lucide_settings
+        }
     }
 
     fun getContentContainer(): LinearLayout? {
@@ -211,26 +271,55 @@ class SettingsScreen(
     }
 
     fun updateSmallMode(@Suppress("UNUSED_PARAMETER") isSmallMode: Boolean) {
+        applyNavOrientation(activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
         updateAllButtons()
     }
 
     fun updateTheme(changedVal: String, refreshPage: () -> Unit) {
-        val isDark = changedVal != "light"
-        val bg = if (isDark) "#0F1115".toColorInt() else "#E8EDF3".toColorInt()
-        val top = if (isDark) "#171C25".toColorInt() else "#FFFFFF".toColorInt()
-        val divider = if (isDark) "#2A3341".toColorInt() else "#D5DDE7".toColorInt()
-        val title = if (isDark) "#F4F7FB".toColorInt() else "#17202B".toColorInt()
-        val eyebrow = if (isDark) "#64748B".toColorInt() else "#7A8798".toColorInt()
+        val bg = FluentTheme.BG.toColorInt()
+        val divider = FluentTheme.LAYER_STROKE.toColorInt()
+        val title = FluentTheme.TEXT.toColorInt()
 
         linearBackground?.setBackgroundColor(bg)
-        lineardark?.setBackgroundColor(bg)
-        activity.findViewById<View?>(R.id.top_bar)?.setBackgroundColor(top)
-        bottomNav?.setBackgroundColor(top)
-        activity.findViewById<View?>(R.id.linear24)?.setBackgroundColor(top)
-        activity.findViewById<View?>(R.id.top_bar_divider)?.setBackgroundColor(divider)
+        lineardark?.setBackgroundColor(Color.TRANSPARENT)
+        activity.findViewById<View?>(R.id.top_bar)?.setBackgroundColor(bg)
+        bottomNav?.setBackgroundColor(bg)
+        activity.findViewById<View?>(R.id.linear24)?.setBackgroundColor(bg)
+        activity.findViewById<View?>(R.id.top_bar_divider)?.visibility = View.GONE
         linear024?.setBackgroundColor(divider)
         textview5?.setTextColor(title)
-        textview1?.setTextColor(eyebrow)
+        textview1?.setTextColor(FluentTheme.SUBTLE.toColorInt())
+        activity.findViewById<ImageView?>(R.id.imageview_search)?.let { search ->
+            search.setColorFilter(title)
+            search.background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(title, 0x14)), null, GradientDrawable().apply {
+                cornerRadius = GlassStyle.pxFromDp(search, FluentTheme.CONTROL_RADIUS).toFloat()
+                setColor(Color.WHITE)
+            })
+        }
+        activity.findViewById<ImageView?>(R.id.imageview_brand)?.setColorFilter(title)
+        activity.findViewById<TextView?>(R.id.textview_account_name)?.setTextColor(title)
+        activity.findViewById<ImageView?>(R.id.imageview_account_chevron)?.setColorFilter(FluentTheme.MUTED.toColorInt())
+        activity.findViewById<View?>(R.id.account_pill)?.let { pill ->
+            val radius = GlassStyle.pxFromDp(pill, 999f).toFloat()
+            val base = GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(FluentTheme.SURFACE.toColorInt())
+                setStroke(GlassStyle.pxFromDp(pill, 1f), FluentTheme.BORDER_STRONG.toColorInt())
+            }
+            pill.background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(title, 0x14)), base, GradientDrawable().apply { cornerRadius = radius; setColor(Color.WHITE) })
+        }
+        activity.window?.statusBarColor = bg
+        activity.window?.navigationBarColor = bg
+        activity.window?.decorView?.setBackgroundColor(bg)
+        activity.findViewById<View?>(android.R.id.content)?.setBackgroundColor(bg)
+        activity.window?.let { window ->
+            val light = App.config.data.appThemeInApp == "light"
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
+            }
+        }
+        styleContentLayer()
 
         val imagePath = App.config.data.backgroundImageUri
         if (imagePath.isNotEmpty()) {
@@ -254,62 +343,34 @@ class SettingsScreen(
     fun refreshAvatar() {
         val view = avatarView ?: return
         val nameView = activity.findViewById<TextView>(R.id.textview_account_name)
-        view.setImageResource(R.drawable.lucide_gamepad_2)
-        view.imageTintList = ColorStateList.valueOf("#A78BFA".toColorInt())
-        view.setPadding(6, 6, 6, 6)
-        view.background = activity.getDrawable(R.drawable.avatar_circle)
-        view.clipToOutline = false
+        val pad = GlassStyle.pxFromDp(view, 6f)
+        view.setImageResource(R.drawable.lucide_user)
+        view.imageTintList = ColorStateList.valueOf(FluentTheme.ACCENT.toColorInt())
+        view.scaleType = ImageView.ScaleType.FIT_CENTER
+        view.setPadding(pad, pad, pad, pad)
+        view.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(FluentTheme.SUBTLE_FILL.toColorInt())
+        }
         nameView?.text = "Guest"
 
-        if (PrefsManager.getToken().isEmpty()) {
+        if (!DiscordAccount.isSignedIn) return
+
+        val user = DiscordAccount.current()
+        if (user == null) {
+            nameView?.text = "Loading..."
+            DiscordAccount.ensureLoaded()
             return
         }
+        nameView?.text = user.username
+        if (user.avatarUrl.isBlank()) return
 
-        val parts = App.userData.split("#", limit = 3)
-        val username = parts.getOrNull(0).orEmpty().trim()
-        val discriminator = parts.getOrNull(1).orEmpty().trim()
-
-        if (username.isNotEmpty()) {
-            nameView?.text = if (discriminator.isEmpty() || discriminator == "0") {
-                username
-            } else {
-                "$username#$discriminator"
-            }
-        }
-
-        val avatarUrl = parts.getOrNull(2).orEmpty().trim()
-        if (avatarUrl.isBlank()) {
-            return
-        }
-
-        avatarExecutor.execute {
-            val bitmap = try {
-                val connection = (URL(avatarUrl).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 5000
-                    readTimeout = 5000
-                    instanceFollowRedirects = true
-                }
-                connection.inputStream.use { BitmapFactory.decodeStream(it) }
-            } catch (_: Exception) {
-                null
-            }
-
-            if (bitmap == null || activity.isFinishing || activity.isDestroyed) {
-                return@execute
-            }
-
-            activity.runOnUiThread {
-                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-                if (PrefsManager.getToken().isEmpty()) {
-                    view.setImageResource(R.drawable.lucide_gamepad_2)
-                    view.imageTintList = ColorStateList.valueOf("#A78BFA".toColorInt())
-                    return@runOnUiThread
-                }
-                val rounded = RoundedBitmapDrawableFactory.create(activity.resources, bitmap)
-                rounded.isCircular = true
-                view.imageTintList = null
-                view.setImageDrawable(rounded)
-            }
+        DiscordAccount.loadAvatar(user.avatarUrl) { bitmap ->
+            if (bitmap == null || activity.isFinishing || activity.isDestroyed || DiscordAccount.current()?.avatarUrl != user.avatarUrl) return@loadAvatar
+            view.setPadding(0, 0, 0, 0)
+            view.imageTintList = null
+            view.scaleType = ImageView.ScaleType.CENTER_CROP
+            view.setImageDrawable(RoundedBitmapDrawableFactory.create(activity.resources, bitmap).apply { isCircular = true })
         }
     }
 
@@ -351,19 +412,13 @@ class SettingsScreen(
             )
         }
         divider.layoutParams = params
-        divider.setBackgroundColor(
-            if (App.config.data.appThemeInApp != "light") {
-                "#2A3341".toColorInt()
-            } else {
-                "#D5DDE7".toColorInt()
-            }
-        )
+        divider.setBackgroundColor(FluentTheme.BORDER_STRONG.toColorInt())
         dividers += divider
         container.addView(divider)
     }
 
     fun clear() {
-        avatarExecutor.shutdownNow()
+        DiscordAccount.removeListener(accountListener)
         navItems.clear()
         dividers.clear()
     }

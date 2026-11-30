@@ -96,8 +96,6 @@ class ModsFragment : Fragment() {
             subtitle = description,
             method = method,
             icon = iconFor(title),
-            color = colorFor(title),
-            background = backgroundFor(title),
             parent = parent
         )
     }
@@ -115,8 +113,6 @@ class ModsFragment : Fragment() {
             subtitle = description,
             method = method,
             icon = iconFor(title),
-            color = colorFor(title),
-            background = backgroundFor(title),
             parent = parent
         )
     }
@@ -136,8 +132,6 @@ class ModsFragment : Fragment() {
             options = jsonArray ?: JSONArray(),
             method = method,
             icon = iconFor(title),
-            color = colorFor(title),
-            background = backgroundFor(title),
             parent = parent
         )
     }
@@ -154,8 +148,6 @@ class ModsFragment : Fragment() {
             title = title,
             subtitle = description,
             icon = iconFor(title),
-            color = colorFor(title),
-            background = backgroundFor(title),
             toggleId = "mod_${title.replace(Regex("[^A-Za-z0-9]"), "_")}",
             toggleMethod = toggleMethod,
             parentId = null,
@@ -169,93 +161,37 @@ class ModsFragment : Fragment() {
         parent.removeAllViews()
         rows.reset()
 
-        addSearchField(parent)
+        val ctx = requireContext()
+        val searchTargets = mutableListOf<LinearLayout>()
+        parent.addView(LauncherSampleUi.searchField(ctx, "Search mods") { query -> filterRows(searchTargets, query) })
 
-        Mods.addEveryPresets(requireContext(), parent, this)
+        Mods.addEveryPresets(ctx, parent, this)
 
-        val header = LauncherSampleUi.sectionTitle(
-            requireContext(),
-            "Custom mods"
-        )
-        header.addView(
-            LauncherSampleUi.smallButton(requireContext(), "Add") {
-                showEditor(null)
-            },
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LauncherSampleUi.px(requireContext(), 32f)
-            )
-        )
-        parent.addView(header)
+        userModsContainer = LauncherSampleUi.collapsibleSection(ctx, parent, "Custom mods", action = LauncherSampleUi.smallButton(ctx, "Add") { showEditor(null) })
 
-        val card = LauncherSampleUi.card(requireContext())
-        parent.addView(card)
-        userModsContainer = card
+        for (i in 0 until parent.childCount) {
+            val child = parent.getChildAt(i)
+            if (child is LinearLayout && child.tag == LauncherSampleUi.GROUP_TAG) searchTargets += child
+        }
 
         loadUserMods()
     }
 
-    private fun addSearchField(parent: LinearLayout) {
-        val ctx = requireContext()
-        val field = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = LauncherSampleUi.rounded(
-                ctx,
-                LauncherSampleUi.SURFACE,
-                14f,
-                LauncherSampleUi.BORDER
-            )
-            setPadding(
-                LauncherSampleUi.px(ctx, 12f),
-                0,
-                LauncherSampleUi.px(ctx, 12f),
-                0
-            )
+    private fun filterRows(groups: List<LinearLayout>, query: String) {
+        groups.forEach { group ->
+            for (i in 0 until group.childCount) {
+                val row = group.getChildAt(i) as? LinearLayout ?: continue
+                if (row.tag == LauncherSampleUi.PANEL_TAG) continue
+                val text = collectText(row)
+                row.visibility = if (query.isBlank() || text.contains(query, true)) View.VISIBLE else View.GONE
+            }
         }
+    }
 
-        val icon = ImageView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LauncherSampleUi.px(ctx, 18f),
-                LauncherSampleUi.px(ctx, 18f)
-            )
-            setImageResource(R.drawable.lucide_search)
-            imageTintList = ColorStateList.valueOf(LauncherSampleUi.SUBTLE.toColorInt())
-        }
-
-        val input = EditText(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
-            hint = "Search mods"
-            setTextColor(LauncherSampleUi.TEXT.toColorInt())
-            setHintTextColor(LauncherSampleUi.SUBTLE.toColorInt())
-            background = null
-            isSingleLine = true
-        }
-
-        val clear = ImageView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LauncherSampleUi.px(ctx, 18f),
-                LauncherSampleUi.px(ctx, 18f)
-            )
-            setImageResource(R.drawable.lucide_x)
-            imageTintList = ColorStateList.valueOf(LauncherSampleUi.SUBTLE.toColorInt())
-            setOnClickListener { input.text?.clear() }
-        }
-
-        field.addView(icon)
-        field.addView(input)
-        field.addView(clear)
-        parent.addView(
-            field,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LauncherSampleUi.px(ctx, 46f)
-            )
-        )
+    private fun collectText(view: View): String {
+        if (view is TextView) return view.text.toString()
+        if (view !is ViewGroup) return ""
+        return (0 until view.childCount).joinToString(" ") { collectText(view.getChildAt(it)) }
     }
 
     private fun loadUserMods() {
@@ -270,18 +206,7 @@ class ModsFragment : Fragment() {
 
                 container.removeAllViews()
                 if (summaries.isEmpty()) {
-                    LauncherSampleUi.addCardRow(
-                        container,
-                        LauncherSampleUi.row(
-                            requireContext(),
-                            "No custom mods yet",
-                            "Use Add to create one.",
-                            R.drawable.lucide_file_text,
-                            LauncherSampleUi.ACCENT,
-                            LauncherSampleUi.ACCENT_SOFT,
-                            null
-                        )
-                    )
+                    LauncherSampleUi.addCardRow(container, LauncherSampleUi.row(requireContext(), "No custom mods yet", "Use Add to create one.", R.drawable.lucide_file_text, null))
                     return@withContext
                 }
 
@@ -352,62 +277,15 @@ class ModsFragment : Fragment() {
             }
         }
 
-        val edit = LauncherSampleUi.smallButton(ctx, "Edit") {
-            showEditor(mod)
-        }
-
-        val delete = ImageView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LauncherSampleUi.px(ctx, 32f),
-                LauncherSampleUi.px(ctx, 32f)
-            )
-            setImageResource(R.drawable.lucide_trash_2)
-            imageTintList = ColorStateList.valueOf(LauncherSampleUi.DANGER.toColorInt())
-            setPadding(
-                LauncherSampleUi.px(ctx, 7f),
-                LauncherSampleUi.px(ctx, 7f),
-                LauncherSampleUi.px(ctx, 7f),
-                LauncherSampleUi.px(ctx, 7f)
-            )
-            setOnClickListener { confirmDelete(mod) }
-        }
-
         val controls = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        controls.addView(holder!!.view)
-        controls.addView(
-            edit,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                marginStart = LauncherSampleUi.px(ctx, 8f)
-            }
-        )
-        controls.addView(
-            delete,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                marginStart = LauncherSampleUi.px(ctx, 8f)
-            }
-        )
+        controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_pencil, LauncherSampleUi.MUTED) { showEditor(mod) })
+        controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_trash_2, LauncherSampleUi.DANGER) { confirmDelete(mod) })
+        controls.addView(holder!!.view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = LauncherSampleUi.px(ctx, 10f) })
 
-        LauncherSampleUi.addCardRow(
-            parent,
-            LauncherSampleUi.row(
-                ctx,
-                mod.name,
-                mod.description.ifBlank { null },
-                R.drawable.lucide_file_text,
-                "#C4B5FD",
-                "#211D3A",
-                controls
-            )
-        )
+        LauncherSampleUi.addCardRow(parent, LauncherSampleUi.row(ctx, mod.name, mod.description.ifBlank { null }, R.drawable.lucide_file_text, controls))
     }
 
     private fun showEditor(mod: UserModSummary?) {
@@ -581,38 +459,6 @@ class ModsFragment : Fragment() {
                     title.contains("mod", true) -> R.drawable.lucide_file_text
 
             else -> R.drawable.lucide_settings
-        }
-    }
-
-    private fun colorFor(title: String): String {
-        return when {
-            title.contains("paint", true) ||
-                    title.contains("lag", true) -> LauncherSampleUi.WARNING
-
-            title.contains("performance", true) ||
-                    title.contains("fps", true) -> LauncherSampleUi.SUCCESS
-
-            title.contains("gui", true) ||
-                    title.contains("island", true) ||
-                    title.contains("script", true) -> "#C4B5FD"
-
-            else -> LauncherSampleUi.ACCENT
-        }
-    }
-
-    private fun backgroundFor(title: String): String {
-        return when {
-            title.contains("paint", true) ||
-                    title.contains("lag", true) -> "#312713"
-
-            title.contains("performance", true) ||
-                    title.contains("fps", true) -> "#122C25"
-
-            title.contains("gui", true) ||
-                    title.contains("island", true) ||
-                    title.contains("script", true) -> "#211D3A"
-
-            else -> LauncherSampleUi.ACCENT_SOFT
         }
     }
 

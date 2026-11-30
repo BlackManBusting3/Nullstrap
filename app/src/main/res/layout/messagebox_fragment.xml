@@ -1,79 +1,77 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
 	android:layout_width="match_parent"
-	android:layout_height="match_parent"
-	android:orientation="vertical">
+	android:layout_height="wrap_content"
+	android:fillViewport="true">
 	<LinearLayout
 		android:id="@+id/linear1"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:padding="5dp"
-		android:background="#060606"
 		android:orientation="vertical">
-		<LinearLayout
-			android:id="@+id/linear3"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:padding="1dp"
-			android:orientation="horizontal">
-			<LinearLayout
-				android:id="@+id/linear5"
-				android:layout_width="355dp"
-				android:layout_height="wrap_content"
-				android:padding="5dp"
-				android:orientation="vertical" />
-		</LinearLayout>
 		<LinearLayout
 			android:id="@+id/linear6"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:gravity="top|center_horizontal"
-			android:paddingBottom="1dp"
+			android:paddingStart="24dp"
+			android:paddingTop="24dp"
+			android:paddingEnd="24dp"
+			android:paddingBottom="20dp"
 			android:orientation="vertical">
-			<ImageView
-				android:id="@+id/imageview1"
-				android:layout_width="70dp"
-				android:layout_height="70dp"
-				android:background="@drawable/warning_icon"
-                android:contentDescription="@string/common_warning"
-                android:src="@drawable/nothing_real"
-				android:scaleType="center" />
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:gravity="center_vertical"
+				android:orientation="horizontal">
+				<ImageView
+					android:id="@+id/imageview1"
+					android:layout_width="24dp"
+					android:layout_height="24dp"
+					android:layout_marginEnd="12dp"
+					android:contentDescription="@string/common_warning"
+					android:scaleType="fitCenter"
+					android:src="@drawable/lucide_triangle_alert" />
+				<TextView
+					android:id="@+id/textview_title"
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:fontFamily="sans-serif-medium"
+					android:text="@string/common_warning"
+					android:textColor="#FFFFFF"
+					android:textSize="20sp" />
+			</LinearLayout>
 			<TextView
 				android:id="@+id/textview3"
-				android:layout_width="wrap_content"
+				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:padding="15dp"
+				android:layout_marginTop="12dp"
+				android:lineSpacingExtra="2dp"
 				android:text=""
-				android:textSize="14sp"
-				android:textColor="#FFFFFF" />
-		</LinearLayout>
-		<LinearLayout
-			android:id="@+id/linear_more_information"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:layout_marginStart="15dp"
-			android:layout_marginEnd="15dp"
-			android:padding="0dp"
-			android:background="@android:color/transparent"
-			android:gravity="center_horizontal|center_vertical"
-			android:orientation="horizontal">
-			<TextView
-				android:id="@+id/textview_more_information"
-				android:layout_width="wrap_content"
+				android:textColor="#FFFFFF"
+				android:textSize="14sp" />
+			<LinearLayout
+				android:id="@+id/linear_more_information"
+				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:padding="15dp"
-				android:text=""
-				android:textSize="14sp"
-				android:textColor="#FFFFFF" />
+				android:layout_marginTop="12dp"
+				android:padding="12dp"
+				android:orientation="vertical">
+				<TextView
+					android:id="@+id/textview_more_information"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:fontFamily="monospace"
+					android:text=""
+					android:textColor="#FFFFFF"
+					android:textIsSelectable="true"
+					android:textSize="12sp" />
+			</LinearLayout>
 		</LinearLayout>
 		<LinearLayout
 			android:id="@+id/linear2"
 			android:layout_width="match_parent"
-			android:layout_height="45dp"
-			android:padding="5dp"
-			android:layout_marginTop="15dp"
-			android:background="@android:color/transparent"
-			android:gravity="center_horizontal|center_vertical"
-			android:orientation="horizontal">
-		</LinearLayout>
+			android:layout_height="wrap_content"
+			android:padding="24dp"
+			android:gravity="end|center_vertical"
+			android:orientation="horizontal" />
 	</LinearLayout>
 </ScrollView>

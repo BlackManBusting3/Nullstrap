@@ -5,102 +5,117 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.JsResult
-import android.webkit.WebChromeClient
+import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.Toast
+import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
-import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
-import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
+import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
+import com.chevstrap.rbx.utility.DiscordAccount
+import org.json.JSONArray
 
 class LoginWebFragment : Fragment() {
     private var webView: WebView? = null
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.login_webview, container, false)
-    }
+    private var loadingBar: ProgressBar? = null
+    private var extracting = false
+    private var done = false
 
     @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val ctx = requireContext()
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+
+        loadingBar = ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true }
+        root.addView(loadingBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LauncherSampleUi.px(ctx, 4f)))
+
+        webView = WebView(ctx).apply {
+            setBackgroundColor(FluentTheme.BG.toColorInt())
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.userAgentString = settings.userAgentString.replace("; wv", "").replace(Regex("Version/[\\d.]+ "), "")
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = false
+
+                override fun onPageFinished(view: WebView, url: String?) {
+                    loadingBar?.visibility = View.GONE
+                    checkUrl(view, url)
+                }
+
+                override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                    checkUrl(view, url)
+                }
+            }
+        }
+        root.addView(webView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        return root
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        App.logger.writeLine("LoginWebFragment::onViewCreated", "Opening Discord login")
+        webView?.loadUrl(LOGIN_URL)
+    }
 
-        webView = view.findViewById<WebView>(R.id.webView).apply {
-            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+    private fun checkUrl(view: WebView, url: String?) {
+        if (done || extracting || url == null) return
+        if (!url.contains("discord.com/app") && !url.contains("discord.com/channels")) return
+        extracting = true
+        loadingBar?.visibility = View.VISIBLE
+        extractToken(view, 0)
+    }
 
-            settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
+    private fun extractToken(view: WebView, attempt: Int) {
+        if (done || webView == null) return
+        view.evaluateJavascript(TOKEN_JS) { raw ->
+            val token = try { JSONArray("[$raw]").optString(0).orEmpty() } catch (_: Exception) { "" }
+            if (token.isNotBlank() && token != "null") {
+                onTokenRetrieved(token)
+            } else if (attempt < 10) {
+                view.postDelayed({ extractToken(view, attempt + 1) }, 500L)
+            } else {
+                extracting = false
+                loadingBar?.visibility = View.GONE
+                context?.let { Toast.makeText(it, "Could not read the Discord session, try logging in again.", Toast.LENGTH_LONG).show() }
+                App.logger.writeLine("LoginWebFragment::extractToken", "Token not found after ${attempt + 1} attempts")
             }
-
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(
-                    view: WebView,
-                    request: WebResourceRequest
-                ): Boolean {
-                    val url = request.url.toString()
-                    if (url.endsWith("/app")) {
-                        view.evaluateJavascript(RAW_JS_SNIPPET, null)
-                        view.visibility = View.GONE
-                        return true
-                    }
-                    return false
-                }
-            }
-
-            webChromeClient = object : WebChromeClient() {
-                override fun onJsAlert(
-                    view: WebView,
-                    url: String?,
-                    message: String,
-                    result: JsResult
-                ): Boolean {
-                    onTokenRetrieved(message)
-                    view.visibility = View.GONE
-                    result.confirm()
-                    return true
-                }
-            }
-
-            loadUrl(LOGIN_URL)
         }
     }
 
     private fun onTokenRetrieved(token: String) {
-        val logIdentifier = "LoginWebFragment::onTokenRetrieved"
+        done = true
         try {
-            PrefsManager.setToken(token)
-        } catch (_: Exception) {
-            App.logger.writeLine(logIdentifier, "Failed to encrypt token or set token")
+            DiscordAccount.setToken(token)
+        } catch (e: Exception) {
+            App.logger.writeException("LoginWebFragment::onTokenRetrieved", e)
         }
-
-        (App.savedSettingsActivity as? SettingsActivity)?.let {
-            it.movePage("Logged")
-
-            App.logger.writeLine(logIdentifier, "Moving page to Logged")
-        } ?: App.logger.writeLine(logIdentifier, "Settings activity not found")
+        webView?.visibility = View.GONE
+        (activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LOGGED)
     }
 
     override fun onDestroyView() {
         webView?.apply {
             stopLoading()
-            webChromeClient = null
             webViewClient = WebViewClient()
             destroy()
         }
         webView = null
+        loadingBar = null
         super.onDestroyView()
     }
 
     companion object {
         private const val LOGIN_URL = "https://discord.com/login"
-        private const val RAW_JS_SNIPPET =
-            "(function(){var i=document.createElement('iframe');document.body.appendChild(i);alert(i.contentWindow.localStorage.token.slice(1,-1))})()"
+        private const val TOKEN_JS = "(function(){try{var i=document.createElement('iframe');i.style.display='none';document.body.appendChild(i);var t=i.contentWindow.localStorage.token;i.remove();return t?JSON.parse(t):'';}catch(e){return '';}})()"
     }
 }
