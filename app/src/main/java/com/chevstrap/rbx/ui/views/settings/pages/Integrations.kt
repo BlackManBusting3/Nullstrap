@@ -275,51 +275,5 @@ object Integrations {
             "discord_allow_custom_presence"
         )
 
-        fragment.addSection(
-            parentLayout,
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_section_rovalra
-            )
-        )
-
-        fragment.addButton(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_rovalra_datacenters_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_rovalra_datacenters_description
-            ),
-            parentLayout,
-            MethodAction { viewModel.showRoValraDatacenters() }
-        )
-
-        fragment.addButton(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_rovalra_underrated_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_rovalra_underrated_description
-            ),
-            parentLayout,
-            MethodAction { viewModel.showRoValraUnderratedGames() }
-        )
-
-        fragment.addButton(
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_rovalra_server_counts_title
-            ),
-            ResourceManagerEx.getStringOrEmpty(
-                context,
-                R.string.menu_integrations_rovalra_server_counts_description
-            ),
-            parentLayout,
-            MethodAction { viewModel.showRoValraServerCounts() }
-        )
     }
 }

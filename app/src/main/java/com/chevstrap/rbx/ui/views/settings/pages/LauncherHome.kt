@@ -274,6 +274,57 @@ object LauncherHome {
 
         fragment.addSection(
             parent,
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_section_rovalra,
+                "RoValra"
+            )
+        )
+
+        fragment.addButton(
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_rovalra_datacenters_title
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_rovalra_datacenters_description
+            ),
+            parent,
+            MethodAction { integrations.showRoValraDatacenters() },
+            R.drawable.lucide_server
+        )
+
+        fragment.addButton(
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_rovalra_underrated_title
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_rovalra_underrated_description
+            ),
+            parent,
+            MethodAction { integrations.showRoValraUnderratedGames() },
+            R.drawable.lucide_sparkles
+        )
+
+        fragment.addButton(
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_rovalra_server_counts_title
+            ),
+            NullUiRows.string(
+                context,
+                R.string.menu_integrations_rovalra_server_counts_description
+            ),
+            parent,
+            MethodAction { integrations.showRoValraServerCounts() },
+            R.drawable.lucide_layers
+        )
+
+        fragment.addSection(
+            parent,
             NullUiRows.label(
                 context,
                 "nullstrap_recent_activity_title",
