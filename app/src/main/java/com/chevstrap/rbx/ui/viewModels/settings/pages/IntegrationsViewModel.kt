@@ -12,6 +12,7 @@ import com.chevstrap.rbx.enums.DiscordStatusType
 import com.chevstrap.rbx.enums.OverlayPosition
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
+import com.chevstrap.rbx.ui.views.customDialogs.RoValraTools
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import kotlin.collections.iterator
 
@@ -208,6 +209,14 @@ class IntegrationsViewModel {
         if (settingsActivity is SettingsActivity) {
             settingsActivity.movePage(SettingsScreenViewModel.PAGE_GAMES_HISTORY)
         }
+    }
+
+    fun showRoValraDatacenters() {
+        RoValraTools.showDatacenters(App.savedFragmentActivity)
+    }
+
+    fun showRoValraUnderratedGames() {
+        RoValraTools.showUnderratedGames(App.savedFragmentActivity)
     }
 
     fun myDiscordAccountPage() {
