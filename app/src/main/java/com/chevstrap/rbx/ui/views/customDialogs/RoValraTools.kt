@@ -2,6 +2,9 @@ package com.chevstrap.rbx.ui.views.customDialogs
 
 import android.content.Intent
 import android.net.Uri
+import android.text.InputType
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.FragmentActivity
@@ -118,6 +121,115 @@ object RoValraTools {
                         launchGame(activity, entries[index].placeId)
                     }
                     .setNegativeButton(R.string.common_close, null)
+                    .show()
+            }
+        }.start()
+    }
+
+    fun showServerCounts(activity: FragmentActivity?) {
+        if (activity == null) {
+            return
+        }
+
+        val input = EditText(activity).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            hint = activity.getString(R.string.dialog_rovalra_place_hint)
+            setSingleLine()
+        }
+
+        val density = activity.resources.displayMetrics.density
+        val horizontalPadding = (20f * density).toInt()
+        val container = FrameLayout(activity).apply {
+            setPadding(horizontalPadding, (8f * density).toInt(), horizontalPadding, 0)
+            addView(
+                input,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.dialog_rovalra_server_counts_title)
+            .setView(container)
+            .setPositiveButton(R.string.dialog_rovalra_lookup) { _, _ ->
+                val placeId = input.text.toString().trim().toLongOrNull()
+
+                if (placeId == null || placeId <= 0L) {
+                    Toast.makeText(
+                        activity,
+                        R.string.dialog_rovalra_invalid_place_id,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setPositiveButton
+                }
+
+                lookupServerCounts(activity, placeId)
+            }
+            .setNegativeButton(R.string.common_close, null)
+            .show()
+    }
+
+    private fun lookupServerCounts(
+        activity: FragmentActivity,
+        placeId: Long
+    ) {
+        Thread {
+            val counts = RoValraApi.fetchServerCounts(placeId)
+
+            activity.runOnUiThread {
+                if (activity.isFinishing || activity.isDestroyed) {
+                    return@runOnUiThread
+                }
+
+                if (counts == null) {
+                    Frontend.showMessageBox(
+                        activity,
+                        activity.getString(R.string.dialog_rovalra_unavailable)
+                    )
+                    return@runOnUiThread
+                }
+
+                val items = ArrayList<String>()
+                items.add(
+                    activity.getString(
+                        R.string.dialog_rovalra_server_counts_total,
+                        counts.totalServers
+                    )
+                )
+
+                val newest = counts.newestPlaceVersion
+                val oldest = counts.oldestPlaceVersion
+                if (newest != null && oldest != null) {
+                    items.add(
+                        activity.getString(
+                            R.string.dialog_rovalra_server_counts_versions,
+                            oldest,
+                            newest
+                        )
+                    )
+                }
+
+                counts.regions.forEach { (region, count) ->
+                    items.add(
+                        activity.getString(
+                            R.string.dialog_rovalra_server_counts_region,
+                            region,
+                            count
+                        )
+                    )
+                }
+
+                AlertDialog.Builder(activity)
+                    .setTitle(
+                        activity.getString(
+                            R.string.dialog_rovalra_server_counts_result_title,
+                            placeId
+                        )
+                    )
+                    .setItems(items.toTypedArray(), null)
+                    .setPositiveButton(R.string.common_close, null)
                     .show()
             }
         }.start()

@@ -119,6 +119,47 @@ object RoValraApi {
         return result
     }
 
+    data class ServerCounts(
+        val totalServers: Int,
+        val regions: List<Pair<String, Int>>,
+        val newestPlaceVersion: Int?,
+        val oldestPlaceVersion: Int?
+    )
+
+    fun fetchServerCounts(placeId: Long): ServerCounts? {
+        if (placeId <= 0L) {
+            return null
+        }
+
+        val response = getJson("/v1/servers/counts?place_id=$placeId") as? JSONObject
+            ?: return null
+
+        if (!response.optString("status").equals("success", ignoreCase = true)) {
+            return null
+        }
+
+        val counts = response.optJSONObject("counts") ?: return null
+        val regionsObject = counts.optJSONObject("regions") ?: JSONObject()
+        val regions = ArrayList<Pair<String, Int>>()
+
+        val keys = regionsObject.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            regions.add(key to regionsObject.optInt(key, 0))
+        }
+
+        regions.sortByDescending { it.second }
+
+        return ServerCounts(
+            totalServers = counts.optInt("total_servers", 0),
+            regions = regions,
+            newestPlaceVersion = counts.optInt("newest_place_version", 0)
+                .takeIf { it > 0 },
+            oldestPlaceVersion = counts.optInt("oldest_place_version", 0)
+                .takeIf { it > 0 }
+        )
+    }
+
     private fun getJson(path: String): Any? {
         return try {
             HTTPFetcher.getJson(BASE_URL + path)

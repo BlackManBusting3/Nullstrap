@@ -95,6 +95,14 @@
     <string name="dialog_rovalra_underrated_title">Underrated games by RoValra</string>
     <string name="dialog_rovalra_place_fallback">Place %1$d</string>
     <string name="dialog_rovalra_launch_failed">Could not launch that Roblox experience.</string>
+    <string name="dialog_rovalra_server_counts_title">Servers by region</string>
+    <string name="dialog_rovalra_server_counts_result_title">Servers for place %1$d</string>
+    <string name="dialog_rovalra_server_counts_total">Total servers: %1$d</string>
+    <string name="dialog_rovalra_server_counts_versions">Tracked place versions: %1$d – %2$d</string>
+    <string name="dialog_rovalra_server_counts_region">%1$s: %2$d</string>
+    <string name="dialog_rovalra_place_hint">Place ID</string>
+    <string name="dialog_rovalra_lookup">Look up</string>
+    <string name="dialog_rovalra_invalid_place_id">Enter a valid Roblox Place ID.</string>
     <string name="dialog_unsaved_changes">You have unsaved changes. Are you sure you want to close without saving?</string>
     <string name="dialog_remove_custom_background">Are you sure you want to remove your custom background image and restore the default background?</string>
     <string name="dialog_failed_to_navigate_to_a_page">Failed to navigate to a page. More information:</string>
@@ -171,6 +179,8 @@
     <string name="menu_integrations_rovalra_datacenters_description">Browse the active Roblox datacenter locations reported by the RoValra API.</string>
     <string name="menu_integrations_rovalra_underrated_title">Underrated games</string>
     <string name="menu_integrations_rovalra_underrated_description">Discover four curated underrated Roblox games from RoValra\'s six-hour rotation. Tap one to launch it.</string>
+    <string name="menu_integrations_rovalra_server_counts_title">Servers by region</string>
+    <string name="menu_integrations_rovalra_server_counts_description">Enter a Roblox Place ID to see live server counts and tracked versions by region.</string>
     <string name="menu_integrations_section_discord_rich_presence">Discord Rich Presence</string>
     <string name="menu_integrations_section_discord_gateway">Discord Gateway</string>
     <string name="menu_integrations_section_overlays">Overlays</string>

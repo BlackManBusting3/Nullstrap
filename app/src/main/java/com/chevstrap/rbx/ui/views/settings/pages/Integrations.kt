@@ -308,5 +308,18 @@ object Integrations {
             parentLayout,
             MethodAction { viewModel.showRoValraUnderratedGames() }
         )
+
+        fragment.addButton(
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_integrations_rovalra_server_counts_title
+            ),
+            ResourceManagerEx.getStringOrEmpty(
+                context,
+                R.string.menu_integrations_rovalra_server_counts_description
+            ),
+            parentLayout,
+            MethodAction { viewModel.showRoValraServerCounts() }
+        )
     }
 }

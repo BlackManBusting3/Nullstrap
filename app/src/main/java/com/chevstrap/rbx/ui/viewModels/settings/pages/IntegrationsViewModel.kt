@@ -219,6 +219,10 @@ class IntegrationsViewModel {
         RoValraTools.showUnderratedGames(App.savedFragmentActivity)
     }
 
+    fun showRoValraServerCounts() {
+        RoValraTools.showServerCounts(App.savedFragmentActivity)
+    }
+
     fun myDiscordAccountPage() {
         val settingsActivity = App.savedSettingsActivity
 
