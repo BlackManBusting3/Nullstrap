@@ -37,4 +37,5 @@ data class ConfigData(
     var flagTweakGrass: Boolean = false,
     var flagTweakShadows: Boolean = false,
     var flagTweakTextures: Boolean = false,
+    var flagTweakFlags: Map<String, String> = emptyMap(),
 )

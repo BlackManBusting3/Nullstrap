@@ -41,6 +41,7 @@ class FFlagsFragment : Fragment() {
     private val viewModel = FFlagsViewModel()
     private val rows = NullSampleRows { context }
     private var flagsCard: LinearLayout? = null
+    private var fastFlagsCard: LinearLayout? = null
     private var query = ""
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -78,6 +79,7 @@ class FFlagsFragment : Fragment() {
         rows.section(parent, str(R.string.menu_fflags_section_actions))
         rows.toggle(id = "fflags_enabled", title = str(R.string.menu_fflags_enable_title), subtitle = str(R.string.menu_fflags_enable_description), method = MethodPair(viewModel, FFlagsViewModel::enabled), icon = R.drawable.lucide_flag)
         rows.action(str(R.string.menu_fflags_add_title), str(R.string.menu_fflags_add_description), R.drawable.lucide_plus, MethodAction { showEditor(null, null) }, true)
+        rows.action(str(R.string.menu_fflags_add_fast_flag_title), str(R.string.menu_fflags_add_fast_flag_description), R.drawable.lucide_plus, MethodAction { showEditor(null, null, true) }, true)
         rows.action(str(R.string.menu_fflags_import_title), str(R.string.menu_fflags_import_description), R.drawable.lucide_upload, MethodAction { showImport() }, true)
         rows.action(str(R.string.menu_fflags_copy_title), str(R.string.menu_fflags_copy_description), R.drawable.lucide_copy, MethodAction { copyJson() }, true)
         rows.action(str(R.string.menu_fflags_clear_title), str(R.string.menu_fflags_clear_description), R.drawable.lucide_trash_2, MethodAction { confirmClear() }, true, LauncherSampleUi.DANGER)
@@ -103,6 +105,12 @@ class FFlagsFragment : Fragment() {
         rows.action(str(R.string.menu_fflags_tweaks_view_title), str(R.string.menu_fflags_tweaks_view_description), R.drawable.lucide_activity, MethodAction { requirePrivilege { viewTweaks() } }, true)
         rows.action(str(R.string.menu_fflags_tweaks_remove_title), str(R.string.menu_fflags_tweaks_remove_description), R.drawable.lucide_trash_2, MethodAction { requirePrivilege { confirmTweaksRemove() } }, true, LauncherSampleUi.DANGER)
 
+        val fastBody = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        LauncherSampleUi.collapsibleSection(ctx, parent, str(R.string.menu_fflags_section_fast_flags), viewModel.tweakFlags.size.toString(), body = fastBody)
+        val fastCard = LauncherSampleUi.card(ctx)
+        fastBody.addView(fastCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = LauncherSampleUi.px(ctx, 3f) })
+        fastFlagsCard = fastCard
+
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         LauncherSampleUi.collapsibleSection(ctx, parent, str(R.string.menu_fflags_section_flags), viewModel.flags.size.toString(), body = body)
         body.addView(LauncherSampleUi.searchField(ctx, str(R.string.menu_fflags_search_hint), query) {
@@ -115,6 +123,7 @@ class FFlagsFragment : Fragment() {
         flagsCard = card
 
         renderFlags()
+        renderFastFlags()
     }
 
     private fun refresh() {
@@ -152,7 +161,32 @@ class FFlagsFragment : Fragment() {
         }
     }
 
-    private fun showEditor(name: String?, value: String?) {
+    private fun renderFastFlags() {
+        val ctx = context ?: return
+        val card = fastFlagsCard ?: return
+        card.removeAllViews()
+
+        if (viewModel.tweakFlags.isEmpty()) {
+            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, str(R.string.menu_fflags_empty_title), str(R.string.menu_fflags_empty_description), R.drawable.lucide_flag, null))
+            return
+        }
+
+        viewModel.tweakFlags.forEach { (name, value) ->
+            val controls = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_pencil, LauncherSampleUi.MUTED) { showEditor(name, value, true) })
+            controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_trash_2, LauncherSampleUi.DANGER) {
+                viewModel.removeTweakFlag(name)
+                refresh()
+            })
+
+            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, name, value.ifEmpty { "\"\"" }, null, controls, onClick = { showEditor(name, value, true) }))
+        }
+    }
+
+    private fun showEditor(name: String?, value: String?, direct: Boolean = false) {
         val ctx = requireContext()
         val pad = LauncherSampleUi.px(ctx, 20f)
         val nameInput = EditText(ctx).apply {
@@ -172,14 +206,32 @@ class FFlagsFragment : Fragment() {
             addView(valueInput)
         }
 
+        val addTitle = if (direct) {
+            str(R.string.menu_fflags_add_fast_flag_title)
+        } else {
+            str(R.string.menu_fflags_add_title)
+        }
+
         AlertDialog.Builder(ctx)
-            .setTitle(if (name == null) str(R.string.menu_fflags_add_title) else name)
+            .setTitle(if (name == null) addTitle else name)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val newName = nameInput.text.toString().trim()
                 if (newName.isEmpty()) return@setPositiveButton
-                viewModel.set(newName, valueInput.text.toString(), name)
-                refresh()
+
+                if (direct) {
+                    viewModel.setTweakFlag(newName, valueInput.text.toString(), name)
+                    refresh()
+                    if (FlagTweaks.mode() == FlagTweaks.Mode.NONE) {
+                        Toast.makeText(ctx, R.string.menu_fflags_fast_flag_saved_unapplied, Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(ctx, R.string.menu_fflags_fast_flag_saved, Toast.LENGTH_SHORT).show()
+                        applyTweaks()
+                    }
+                } else {
+                    viewModel.set(newName, valueInput.text.toString(), name)
+                    refresh()
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -268,7 +320,10 @@ class FFlagsFragment : Fragment() {
     }
 
     private fun applyTweaks() {
-        runShell { FlagTweaks.apply(FlagTweaks.currentTweaks(), viewModel.flags) }
+        val allFlags = LinkedHashMap<String, String>()
+        allFlags.putAll(viewModel.flags)
+        allFlags.putAll(viewModel.tweakFlags)
+        runShell { FlagTweaks.apply(FlagTweaks.currentTweaks(), allFlags) }
     }
 
     private fun viewTweaks() {

@@ -257,6 +257,11 @@
     <string name="menu_fflags_tweaks_remove_confirm">Remove applied flags?</string>
     <string name="menu_fflags_tweaks_no_privilege">Grant root access or Shizuku permission first.</string>
     <string name="menu_fflags_tweaks_failed">Flags failed: %1$s</string>
+    <string name="menu_fflags_add_fast_flag_title">Add fast flag</string>
+    <string name="menu_fflags_add_fast_flag_description">Add a flag that is written directly to ClientAppSettings.json.</string>
+    <string name="menu_fflags_section_fast_flags">Fast flags</string>
+    <string name="menu_fflags_fast_flag_saved">Fast flag saved and applied.</string>
+    <string name="menu_fflags_fast_flag_saved_unapplied">Fast flag saved but not applied. Grant root access or Shizuku permission first.</string>
 
     <!-- Menu: Autoexec folder -->
     <string name="menu_settings_section_autoexec">Auto execute</string>

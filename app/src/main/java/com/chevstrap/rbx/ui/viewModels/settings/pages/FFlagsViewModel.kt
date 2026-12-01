@@ -16,6 +16,9 @@ class FFlagsViewModel {
     val flags: Map<String, String>
         get() = App.config.data.fastFlags
 
+    val tweakFlags: Map<String, String>
+        get() = App.config.data.flagTweakFlags
+
     var flagTweakFps: Boolean
         get() = App.config.data.flagTweakFps
         set(value) { App.config.data.flagTweakFps = value }
@@ -50,6 +53,22 @@ class FFlagsViewModel {
         if (previousName != null && previousName != key) updated.remove(previousName)
         updated[key] = value.trim()
         save(updated)
+    }
+
+    fun setTweakFlag(name: String, value: String, previousName: String? = null) {
+        val key = name.trim()
+        if (key.isEmpty()) return
+
+        val updated = LinkedHashMap(tweakFlags)
+        if (previousName != null && previousName != key) updated.remove(previousName)
+        updated[key] = value.trim()
+        App.config.data.flagTweakFlags = updated.toMap()
+        App.saveConfigIfChanged()
+    }
+
+    fun removeTweakFlag(name: String) {
+        App.config.data.flagTweakFlags = tweakFlags - name
+        App.saveConfigIfChanged()
     }
 
     fun remove(name: String) {
