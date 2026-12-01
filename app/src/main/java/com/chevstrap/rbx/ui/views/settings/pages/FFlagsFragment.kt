@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
@@ -15,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -25,9 +27,11 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.FFlagsViewModel
+import com.chevstrap.rbx.utility.FlagTweaks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,7 +57,7 @@ class FFlagsFragment : Fragment() {
         render(parent)
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val available = viewModel.isAutoexecuteAvailable()
+            val available = viewModel.isAutoexecuteAvailable() || FlagTweaks.mode() != FlagTweaks.Mode.NONE
             withContext(Dispatchers.Main) {
                 if (!isAdded || available) return@withContext
                 Frontend.showMessageBox(requireActivity(), str(R.string.dialog_mods_delta_autoexecute_missing))
@@ -77,6 +81,27 @@ class FFlagsFragment : Fragment() {
         rows.action(str(R.string.menu_fflags_import_title), str(R.string.menu_fflags_import_description), R.drawable.lucide_upload, MethodAction { showImport() }, true)
         rows.action(str(R.string.menu_fflags_copy_title), str(R.string.menu_fflags_copy_description), R.drawable.lucide_copy, MethodAction { copyJson() }, true)
         rows.action(str(R.string.menu_fflags_clear_title), str(R.string.menu_fflags_clear_description), R.drawable.lucide_trash_2, MethodAction { confirmClear() }, true, LauncherSampleUi.DANGER)
+
+        rows.section(
+            parent,
+            str(R.string.menu_fflags_section_tweaks),
+            getString(R.string.menu_fflags_tweaks_count, FlagTweaks.currentTweaks().selectedCount)
+        )
+        rows.row(
+            title = str(R.string.menu_fflags_privilege_title),
+            subtitle = str(R.string.menu_fflags_privilege_description),
+            icon = R.drawable.lucide_shield_check,
+            control = LauncherSampleUi.smallButton(ctx, privilegeLabel()) { onPrivilegeClick() }
+        )
+        rows.toggle("tweaks_fps", str(R.string.menu_fflags_tweaks_fps_title), str(R.string.menu_fflags_tweaks_fps_description), MethodPair(viewModel, FFlagsViewModel::flagTweakFps), R.drawable.lucide_zap, onToggle = { refresh() })
+        rows.toggle("tweaks_fps_counter", str(R.string.menu_fflags_tweaks_fps_counter_title), str(R.string.menu_fflags_tweaks_fps_counter_description), MethodPair(viewModel, FFlagsViewModel::flagTweakFpsCounter), R.drawable.lucide_activity, onToggle = { refresh() })
+        rows.toggle("tweaks_sky", str(R.string.menu_fflags_tweaks_sky_title), str(R.string.menu_fflags_tweaks_sky_description), MethodPair(viewModel, FFlagsViewModel::flagTweakSky), R.drawable.lucide_palette, onToggle = { refresh() })
+        rows.toggle("tweaks_grass", str(R.string.menu_fflags_tweaks_grass_title), str(R.string.menu_fflags_tweaks_grass_description), MethodPair(viewModel, FFlagsViewModel::flagTweakGrass), R.drawable.lucide_activity, onToggle = { refresh() })
+        rows.toggle("tweaks_shadows", str(R.string.menu_fflags_tweaks_shadows_title), str(R.string.menu_fflags_tweaks_shadows_description), MethodPair(viewModel, FFlagsViewModel::flagTweakShadows), R.drawable.lucide_layers, onToggle = { refresh() })
+        rows.toggle("tweaks_textures", str(R.string.menu_fflags_tweaks_textures_title), str(R.string.menu_fflags_tweaks_textures_description), MethodPair(viewModel, FFlagsViewModel::flagTweakTextures), R.drawable.lucide_image, onToggle = { refresh() })
+        rows.action(str(R.string.menu_fflags_tweaks_apply_title), str(R.string.menu_fflags_tweaks_apply_description), R.drawable.lucide_play, MethodAction { requirePrivilege { applyTweaks() } }, true)
+        rows.action(str(R.string.menu_fflags_tweaks_view_title), str(R.string.menu_fflags_tweaks_view_description), R.drawable.lucide_activity, MethodAction { requirePrivilege { viewTweaks() } }, true)
+        rows.action(str(R.string.menu_fflags_tweaks_remove_title), str(R.string.menu_fflags_tweaks_remove_description), R.drawable.lucide_trash_2, MethodAction { requirePrivilege { confirmTweaksRemove() } }, true, LauncherSampleUi.DANGER)
 
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         LauncherSampleUi.collapsibleSection(ctx, parent, str(R.string.menu_fflags_section_flags), viewModel.flags.size.toString(), body = body)
@@ -209,6 +234,103 @@ class FFlagsFragment : Fragment() {
             },
             null
         )
+    }
+
+    private fun privilegeLabel(): String {
+        return when (FlagTweaks.mode()) {
+            FlagTweaks.Mode.NATIVE_ROOT -> str(R.string.menu_fflags_privilege_native_root)
+            FlagTweaks.Mode.SHIZUKU -> str(R.string.menu_fflags_privilege_shizuku)
+            FlagTweaks.Mode.NONE -> str(R.string.menu_fflags_privilege_unavailable)
+        }
+    }
+
+    private fun onPrivilegeClick() {
+        when (FlagTweaks.mode()) {
+            FlagTweaks.Mode.NATIVE_ROOT,
+            FlagTweaks.Mode.SHIZUKU -> showOutput(
+                str(R.string.menu_fflags_privilege_title),
+                "${privilegeLabel()} is active."
+            )
+
+            FlagTweaks.Mode.NONE -> {
+                FlagTweaks.requestShizuku()
+                refresh()
+            }
+        }
+    }
+
+    private fun requirePrivilege(action: () -> Unit) {
+        if (FlagTweaks.mode() == FlagTweaks.Mode.NONE) {
+            Frontend.showMessageBox(requireActivity(), str(R.string.menu_fflags_tweaks_no_privilege))
+            return
+        }
+        action()
+    }
+
+    private fun applyTweaks() {
+        runShell { FlagTweaks.apply(FlagTweaks.currentTweaks(), viewModel.flags) }
+    }
+
+    private fun viewTweaks() {
+        runShell { FlagTweaks.view() }
+    }
+
+    private fun confirmTweaksRemove() {
+        Frontend.showMessageBoxWithRunnable(
+            requireActivity(),
+            str(R.string.menu_fflags_tweaks_remove_confirm),
+            true,
+            {
+                FlagTweaks.resetTweaks()
+                runShell { FlagTweaks.remove() }
+                if (isAdded) refresh()
+            },
+            null
+        )
+    }
+
+    private fun runShell(command: () -> FlagTweaks.ShellResult) {
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val result = try {
+                command()
+            } catch (e: Exception) {
+                FlagTweaks.ShellResult(false, e.message.orEmpty())
+            }
+
+            withContext(Dispatchers.Main) {
+                if (!isAdded) return@withContext
+
+                if (result.success) {
+                    showOutput(str(R.string.menu_fflags_tweaks_apply_title), result.output)
+                } else {
+                    Frontend.showMessageBox(
+                        requireActivity(),
+                        getString(R.string.menu_fflags_tweaks_failed, result.output.take(400))
+                    )
+                }
+            }
+        }
+    }
+
+    private fun showOutput(title: String, output: String) {
+        val ctx = requireContext()
+        val padding = LauncherSampleUi.px(ctx, 16f)
+        val text = TextView(ctx).apply {
+            this.text = output
+            typeface = Typeface.MONOSPACE
+            textSize = 11f
+            setTextColor(FluentTheme.TEXT.toColorInt())
+            setPadding(padding, padding / 2, padding, padding / 2)
+        }
+        val scroll = ScrollView(ctx).apply {
+            addView(text, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+
+        AlertDialog.Builder(ctx)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun str(id: Int): String = ResourceManagerEx.getStringOrEmpty(requireContext(), id)

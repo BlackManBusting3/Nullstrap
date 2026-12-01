@@ -16,6 +16,30 @@ class FFlagsViewModel {
     val flags: Map<String, String>
         get() = App.config.data.fastFlags
 
+    var flagTweakFps: Boolean
+        get() = App.config.data.flagTweakFps
+        set(value) { App.config.data.flagTweakFps = value }
+
+    var flagTweakFpsCounter: Boolean
+        get() = App.config.data.flagTweakFpsCounter
+        set(value) { App.config.data.flagTweakFpsCounter = value }
+
+    var flagTweakSky: Boolean
+        get() = App.config.data.flagTweakSky
+        set(value) { App.config.data.flagTweakSky = value }
+
+    var flagTweakGrass: Boolean
+        get() = App.config.data.flagTweakGrass
+        set(value) { App.config.data.flagTweakGrass = value }
+
+    var flagTweakShadows: Boolean
+        get() = App.config.data.flagTweakShadows
+        set(value) { App.config.data.flagTweakShadows = value }
+
+    var flagTweakTextures: Boolean
+        get() = App.config.data.flagTweakTextures
+        set(value) { App.config.data.flagTweakTextures = value }
+
     fun isAutoexecuteAvailable(): Boolean = AutoexecStore.isAvailable()
 
     fun set(name: String, value: String, previousName: String? = null) {

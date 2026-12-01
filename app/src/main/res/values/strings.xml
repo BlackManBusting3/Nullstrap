@@ -207,7 +207,7 @@
 
     <!-- Menu: FFlags -->
     <string name="menu_fflags_title">FFlags</string>
-    <string name="menu_fflags_description">FastFlags are applied at runtime through an autoexecute script using setfflag. Your executor must support setfflag.</string>
+    <string name="menu_fflags_description">FastFlags can be applied through an autoexecute script or written directly with native root / Shizuku.</string>
     <string name="menu_fflags_enable_title">Apply FFlags</string>
     <string name="menu_fflags_enable_description">Writes your flags to the autoexecute folder.</string>
     <string name="menu_fflags_section_actions">Actions</string>
@@ -229,6 +229,34 @@
     <string name="menu_fflags_invalid_json">Invalid JSON. Expected an object like {\"FFlagName\": \"value\"}.</string>
     <string name="menu_fflags_imported">Imported %1$d flags.</string>
     <string name="menu_fflags_copied">Copied to clipboard.</string>
+    <string name="menu_fflags_section_tweaks">Quick tweaks</string>
+    <string name="menu_fflags_tweaks_count">%1$d of 6 selected</string>
+    <string name="menu_fflags_privilege_title">Privileged access</string>
+    <string name="menu_fflags_privilege_description">Native root is preferred; Shizuku is used as a fallback.</string>
+    <string name="menu_fflags_privilege_native_root">Native root</string>
+    <string name="menu_fflags_privilege_shizuku">Shizuku</string>
+    <string name="menu_fflags_privilege_unavailable">Not available</string>
+    <string name="menu_fflags_tweaks_fps_title">Uncap FPS</string>
+    <string name="menu_fflags_tweaks_fps_description">9999 FPS target, VSync off and no 240 FPS cap.</string>
+    <string name="menu_fflags_tweaks_fps_counter_title">FPS counter</string>
+    <string name="menu_fflags_tweaks_fps_counter_description">Show the debug FPS overlay.</string>
+    <string name="menu_fflags_tweaks_sky_title">Gray sky</string>
+    <string name="menu_fflags_tweaks_sky_description">Render the sky in flat gray.</string>
+    <string name="menu_fflags_tweaks_grass_title">Remove grass</string>
+    <string name="menu_fflags_tweaks_grass_description">Set minimum and maximum grass distance to zero.</string>
+    <string name="menu_fflags_tweaks_shadows_title">Disable shadows</string>
+    <string name="menu_fflags_tweaks_shadows_description">Pause the voxelizer for best-effort shadow removal.</string>
+    <string name="menu_fflags_tweaks_textures_title">Low textures</string>
+    <string name="menu_fflags_tweaks_textures_description">Override texture quality to the lowest level.</string>
+    <string name="menu_fflags_tweaks_apply_title">Apply flags</string>
+    <string name="menu_fflags_tweaks_apply_description">Write ClientAppSettings.json, set the FPS property and force-stop Roblox.</string>
+    <string name="menu_fflags_tweaks_view_title">View applied flags</string>
+    <string name="menu_fflags_tweaks_view_description">Show the live flags file and FPS settings.</string>
+    <string name="menu_fflags_tweaks_remove_title">Remove applied flags</string>
+    <string name="menu_fflags_tweaks_remove_description">Delete ClientAppSettings.json, reset FPS settings and force-stop Roblox.</string>
+    <string name="menu_fflags_tweaks_remove_confirm">Remove applied flags?</string>
+    <string name="menu_fflags_tweaks_no_privilege">Grant root access or Shizuku permission first.</string>
+    <string name="menu_fflags_tweaks_failed">Flags failed: %1$s</string>
 
     <!-- Menu: Autoexec folder -->
     <string name="menu_settings_section_autoexec">Auto execute</string>
