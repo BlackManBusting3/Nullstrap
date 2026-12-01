@@ -176,7 +176,7 @@ object FlagTweaks {
             try {
                 val result = RootShell.execAsNativeRoot(command, TIMEOUT_MS)
                 if (result.exitCode == 0) {
-                    return ShellResult(true, result.output)
+                    return ShellResult(true, result.stdout.ifBlank { result.stderr })
                 }
                 failures.add("native root (${result.exitCode}): ${result.stderr.ifBlank { result.stdout }.trim()}")
             } catch (e: Exception) {
