@@ -1,12 +1,7 @@
 > [!CAUTION]
 > The only official places to download "Nullstrap" is this GitHub repository. Any other websites offering downloads or claiming to be us are not controlled by us.
 
-<div align="center">
 
-<p align="center">
-    <img src="https://github.com/FrosSky/Chevstrap/blob/main/images/Chevstrap-for-Light-Theme.png#gh-light-mode-only" width="380">
-    <img src="https://github.com/FrosSky/Chevstrap/blob/main/images/Chevstrap-for-Dark-Theme.png#gh-dark-mode-only" width="380">
-</p>
 
 
 [Discord Server](https://discord.gg/FTfSJfHErX)
