@@ -31,4 +31,11 @@ data class ConfigData(
     var autoexecuteDir: String = "/storage/emulated/0/Delta/Autoexecute",
     var fastFlagsEnabled: Boolean = false,
     var fastFlags: Map<String, String> = emptyMap(),
+    var flagTweakFps: Boolean = false,
+    var flagTweakFpsCounter: Boolean = false,
+    var flagTweakSky: Boolean = false,
+    var flagTweakGrass: Boolean = false,
+    var flagTweakShadows: Boolean = false,
+    var flagTweakTextures: Boolean = false,
+    var flagTweakFlags: Map<String, String> = emptyMap(),
 )

@@ -9,6 +9,7 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.enums.ServerType
 import com.chevstrap.rbx.models.apis.IPInfoResponse
 import com.chevstrap.rbx.models.entities.UniverseDetails.FetchCallback
+import com.chevstrap.rbx.utility.RoValraApi
 import kotlinx.serialization.json.Json
 import org.json.JSONException
 import org.json.JSONObject
@@ -214,7 +215,9 @@ class ActivityData(machineAddress: String? = "") {
     }
 
     fun queryServerLocation(callback: LocationCallback) {
-        if (!this.isMachineAddressValid) {
+        val address = machineAddress
+
+        if (!this.isMachineAddressValid || address.isNullOrBlank()) {
             App.logger.writeLine(LOG_IDENTIFIER, "Invalid machine address, cannot resolve server location")
             callback.onFailure()
             return
@@ -223,74 +226,98 @@ class ActivityData(machineAddress: String? = "") {
         Thread {
             try {
                 serverQuerySemaphore.acquire()
-
-                fetchIPInfoIo(machineAddress, object : IPInfoCallback {
-                    override fun onSuccess(json: JSONObject?) {
-                        try {
-                            if (json == null) {
-                                App.logger.writeLine(
-                                    LOG_IDENTIFIER,
-                                    "Failed to parse IP info response"
-                                )
-                                callback.onFailure()
-                                return
-                            }
-
-                            val ipInfo = serializerJson.decodeFromString<IPInfoResponse>(
-                                json.toString()
-                            )
-
-                            val city = ipInfo.city
-                            val region = ipInfo.region
-                            val country = ipInfo.country
-
-                            if (city?.isBlank() == true) {
-                                App.logger.writeLine(
-                                    LOG_IDENTIFIER,
-                                    "Invalid IP info: city missing"
-                                )
-                                callback.onFailure()
-                                return
-                            }
-
-                            val location = if (city == region) {
-                                "$region, $country"
-                            } else {
-                                "$city, $region, $country"
-                            }
-
-                            App.logger.writeLine(
-                                LOG_IDENTIFIER,
-                                "Resolved server location: $location"
-                            )
-
-                            callback.onLocationResolved(location)
-                        } catch (e: Exception) {
-                            App.logger.writeException(LOG_IDENTIFIER, e)
-                            callback.onFailure()
-                        } finally {
-                            serverQuerySemaphore.release()
-                        }
-                    }
-
-                    override fun onError(e: Exception?) {
-                        try {
-                            if (e != null) {
-                                App.logger.writeException(LOG_IDENTIFIER, e)
-                            }
-
-                            callback.onFailure()
-                        } finally {
-                            serverQuerySemaphore.release()
-                        }
-                    }
-                })
             } catch (e: InterruptedException) {
                 App.logger.writeException(LOG_IDENTIFIER, e)
                 callback.onFailure()
+                return@Thread
+            }
+
+            val roValraLocation = try {
+                RoValraApi.fetchServerGeolocation(address)?.displayLocation()
             } catch (e: Exception) {
                 App.logger.writeException(LOG_IDENTIFIER, e)
-                callback.onFailure()
+                null
+            }
+
+            if (!roValraLocation.isNullOrBlank()) {
+                App.logger.writeLine(
+                    LOG_IDENTIFIER,
+                    "Resolved server location via RoValra: $roValraLocation"
+                )
+
+                serverQuerySemaphore.release()
+
+                Handler(Looper.getMainLooper()).post {
+                    callback.onLocationResolved(roValraLocation)
+                }
+            } else {
+                try {
+                    fetchIPInfoIo(address, object : IPInfoCallback {
+                        override fun onSuccess(json: JSONObject?) {
+                            try {
+                                if (json == null) {
+                                    App.logger.writeLine(
+                                        LOG_IDENTIFIER,
+                                        "Failed to parse IP info response"
+                                    )
+                                    callback.onFailure()
+                                    return
+                                }
+
+                                val ipInfo = serializerJson.decodeFromString<IPInfoResponse>(
+                                    json.toString()
+                                )
+
+                                val city = ipInfo.city
+                                val region = ipInfo.region
+                                val country = ipInfo.country
+
+                                if (city?.isBlank() == true) {
+                                    App.logger.writeLine(
+                                        LOG_IDENTIFIER,
+                                        "Invalid IP info: city missing"
+                                    )
+                                    callback.onFailure()
+                                    return
+                                }
+
+                                val location = if (city == region) {
+                                    "$region, $country"
+                                } else {
+                                    "$city, $region, $country"
+                                }
+
+                                App.logger.writeLine(
+                                    LOG_IDENTIFIER,
+                                    "Resolved server location: $location"
+                                )
+
+                                callback.onLocationResolved(location)
+                            } catch (e: Exception) {
+                                App.logger.writeException(LOG_IDENTIFIER, e)
+                                callback.onFailure()
+                            } finally {
+                                serverQuerySemaphore.release()
+                            }
+                        }
+
+                        override fun onError(e: Exception?) {
+                            try {
+                                if (e != null) {
+                                    App.logger.writeException(LOG_IDENTIFIER, e)
+                                }
+
+                                callback.onFailure()
+                            } finally {
+                                serverQuerySemaphore.release()
+                            }
+                        }
+                    })
+                } catch (e: Exception) {
+                    App.logger.writeException(LOG_IDENTIFIER, e)
+                    serverQuerySemaphore.release()
+                    callback.onFailure()
+                }
             }
         }.start()
     }

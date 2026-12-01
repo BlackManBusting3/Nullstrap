@@ -73,6 +73,13 @@
     <string name="context_menu_game_history_rejoin">Rejoin</string>
     <string name="context_menu_logs_viewer_title">Logs viewer</string>
     <string name="context_menu_logs_viewer_view">View</string>
+    <string name="context_menu_logs_viewer_delete">Delete</string>
+    <string name="context_menu_logs_viewer_delete_all">Delete all</string>
+    <string name="context_menu_logs_viewer_delete_confirm">Delete the log file “%1$s”? This cannot be undone.</string>
+    <string name="context_menu_logs_viewer_delete_all_confirm">Delete all %1$d saved log files? This cannot be undone.</string>
+    <string name="context_menu_logs_viewer_deleted">Log file deleted.</string>
+    <string name="context_menu_logs_viewer_delete_failed">Could not delete the log file.</string>
+    <string name="context_menu_logs_viewer_no_logs">There are no saved log files to delete.</string>
 
     <!-- Dialog -->
     <string name="dialog_access_to_roblox_directories_is_blocked">Android restricts access to Roblox\'s directories, so NullStrap can\'t access them directly. Run NullStrap together with Roblox inside the same Virtual Space, or grant root or Shizuku access.\n\nLearn more here:</string>
@@ -83,6 +90,19 @@
     <string name="dialog_failed_to_launch">An issue occurred while launching Roblox. More information:</string>
     <string name="dialog_not_installed">Roblox may not be installed yet. Please install it before launching.</string>
     <string name="dialog_player_error_help_information">For information about why this could be happening and how this can be resolved, learn more:</string>
+    <string name="dialog_rovalra_unavailable">RoValra data is unavailable right now. Check your connection and try again.</string>
+    <string name="dialog_rovalra_datacenters_title">Active Roblox datacenters (%1$d)</string>
+    <string name="dialog_rovalra_underrated_title">Underrated games by RoValra</string>
+    <string name="dialog_rovalra_place_fallback">Place %1$d</string>
+    <string name="dialog_rovalra_launch_failed">Could not launch that Roblox experience.</string>
+    <string name="dialog_rovalra_server_counts_title">Servers by region</string>
+    <string name="dialog_rovalra_server_counts_result_title">Servers for place %1$d</string>
+    <string name="dialog_rovalra_server_counts_total">Total servers: %1$d</string>
+    <string name="dialog_rovalra_server_counts_versions">Tracked place versions: %1$d – %2$d</string>
+    <string name="dialog_rovalra_server_counts_region">%1$s: %2$d</string>
+    <string name="dialog_rovalra_place_hint">Place ID</string>
+    <string name="dialog_rovalra_lookup">Look up</string>
+    <string name="dialog_rovalra_invalid_place_id">Enter a valid Roblox Place ID.</string>
     <string name="dialog_unsaved_changes">You have unsaved changes. Are you sure you want to close without saving?</string>
     <string name="dialog_remove_custom_background">Are you sure you want to remove your custom background image and restore the default background?</string>
     <string name="dialog_failed_to_navigate_to_a_page">Failed to navigate to a page. More information:</string>
@@ -151,9 +171,16 @@
     <string name="menu_integrations_game_history_title">Games History</string>
     <string name="menu_integrations_login_with_discord_title">Login with Discord</string>
     <string name="menu_integrations_discord_account_title">Discord Account</string>
-    <string name="menu_integrations_query_server_location_description">Shows your server location in-game as a floating popup via ipinfo.io. Requires permission to display over other apps.</string>
+    <string name="menu_integrations_query_server_location_description">Shows your server location in-game as a floating popup via the RoValra API, with ipinfo.io as a fallback. Requires permission to display over other apps.</string>
     <string name="menu_integrations_query_server_location_title">Query server location</string>
     <string name="menu_integrations_section_activity_tracking">Activity tracking</string>
+    <string name="menu_integrations_section_rovalra">RoValra</string>
+    <string name="menu_integrations_rovalra_datacenters_title">Roblox datacenter status</string>
+    <string name="menu_integrations_rovalra_datacenters_description">Browse the active Roblox datacenter locations reported by the RoValra API.</string>
+    <string name="menu_integrations_rovalra_underrated_title">Underrated games</string>
+    <string name="menu_integrations_rovalra_underrated_description">Discover four curated underrated Roblox games from RoValra\'s six-hour rotation. Tap one to launch it.</string>
+    <string name="menu_integrations_rovalra_server_counts_title">Servers by region</string>
+    <string name="menu_integrations_rovalra_server_counts_description">Enter a Roblox Place ID to see live server counts and tracked versions by region.</string>
     <string name="menu_integrations_section_discord_rich_presence">Discord Rich Presence</string>
     <string name="menu_integrations_section_discord_gateway">Discord Gateway</string>
     <string name="menu_integrations_section_overlays">Overlays</string>
@@ -180,7 +207,7 @@
 
     <!-- Menu: FFlags -->
     <string name="menu_fflags_title">FFlags</string>
-    <string name="menu_fflags_description">FastFlags are applied at runtime through an autoexecute script using setfflag. Your executor must support setfflag.</string>
+    <string name="menu_fflags_description">FastFlags can be applied through an autoexecute script or written directly with native root / Shizuku.</string>
     <string name="menu_fflags_enable_title">Apply FFlags</string>
     <string name="menu_fflags_enable_description">Writes your flags to the autoexecute folder.</string>
     <string name="menu_fflags_section_actions">Actions</string>
@@ -202,6 +229,39 @@
     <string name="menu_fflags_invalid_json">Invalid JSON. Expected an object like {\"FFlagName\": \"value\"}.</string>
     <string name="menu_fflags_imported">Imported %1$d flags.</string>
     <string name="menu_fflags_copied">Copied to clipboard.</string>
+    <string name="menu_fflags_section_tweaks">Quick tweaks</string>
+    <string name="menu_fflags_tweaks_count">%1$d of 6 selected</string>
+    <string name="menu_fflags_privilege_title">Privileged access</string>
+    <string name="menu_fflags_privilege_description">Native root is preferred; Shizuku is used as a fallback.</string>
+    <string name="menu_fflags_privilege_native_root">Native root</string>
+    <string name="menu_fflags_privilege_shizuku">Shizuku</string>
+    <string name="menu_fflags_privilege_unavailable">Not available</string>
+    <string name="menu_fflags_tweaks_fps_title">Uncap FPS</string>
+    <string name="menu_fflags_tweaks_fps_description">9999 FPS target, VSync off and no 240 FPS cap.</string>
+    <string name="menu_fflags_tweaks_fps_counter_title">FPS counter</string>
+    <string name="menu_fflags_tweaks_fps_counter_description">Show the debug FPS overlay.</string>
+    <string name="menu_fflags_tweaks_sky_title">Gray sky</string>
+    <string name="menu_fflags_tweaks_sky_description">Render the sky in flat gray.</string>
+    <string name="menu_fflags_tweaks_grass_title">Remove grass</string>
+    <string name="menu_fflags_tweaks_grass_description">Set minimum and maximum grass distance to zero.</string>
+    <string name="menu_fflags_tweaks_shadows_title">Disable shadows</string>
+    <string name="menu_fflags_tweaks_shadows_description">Pause the voxelizer for best-effort shadow removal.</string>
+    <string name="menu_fflags_tweaks_textures_title">Low textures</string>
+    <string name="menu_fflags_tweaks_textures_description">Override texture quality to the lowest level.</string>
+    <string name="menu_fflags_tweaks_apply_title">Apply flags</string>
+    <string name="menu_fflags_tweaks_apply_description">Write ClientAppSettings.json, set the FPS property and force-stop Roblox.</string>
+    <string name="menu_fflags_tweaks_view_title">View applied flags</string>
+    <string name="menu_fflags_tweaks_view_description">Show the live flags file and FPS settings.</string>
+    <string name="menu_fflags_tweaks_remove_title">Remove applied flags</string>
+    <string name="menu_fflags_tweaks_remove_description">Delete ClientAppSettings.json, reset FPS settings and force-stop Roblox.</string>
+    <string name="menu_fflags_tweaks_remove_confirm">Remove applied flags?</string>
+    <string name="menu_fflags_tweaks_no_privilege">Grant root access or Shizuku permission first.</string>
+    <string name="menu_fflags_tweaks_failed">Flags failed: %1$s</string>
+    <string name="menu_fflags_add_fast_flag_title">Add fast flag</string>
+    <string name="menu_fflags_add_fast_flag_description">Add a flag that is written directly to ClientAppSettings.json.</string>
+    <string name="menu_fflags_section_fast_flags">Fast flags</string>
+    <string name="menu_fflags_fast_flag_saved">Fast flag saved and applied.</string>
+    <string name="menu_fflags_fast_flag_saved_unapplied">Fast flag saved but not applied. Grant root access or Shizuku permission first.</string>
 
     <!-- Menu: Autoexec folder -->
     <string name="menu_settings_section_autoexec">Auto execute</string>
@@ -273,6 +333,10 @@
     <string name="menu_settings_description">Configure options related to NullStrap’s behavior.</string>
     <string name="menu_settings_open_logs_viewer_description">Shows every log generated by NullStrap itself.</string>
     <string name="menu_settings_open_logs_viewer_title">Logs Viewer Menu</string>
+    <string name="menu_settings_delete_logs_title">Delete log files</string>
+    <string name="menu_settings_delete_logs_description">Removes every log file saved by NullStrap from this device.</string>
+    <string name="menu_settings_delete_logs_confirm">Delete all %1$d saved NullStrap log files? This cannot be undone.</string>
+    <string name="menu_settings_delete_logs_done">Deleted %1$d log files.</string>
 
     <!-- Menu -->
     <string name="menu_title">NullStrap</string>

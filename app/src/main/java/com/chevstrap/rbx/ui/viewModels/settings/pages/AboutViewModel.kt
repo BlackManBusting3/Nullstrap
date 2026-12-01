@@ -19,6 +19,20 @@ class AboutViewModel {
         )
     }
 
+    fun protoPawzPage() {
+        GlobalViewModel.openWebpage(
+            App.appContext,
+            PROTO_PAWZ_PROFILE_URL
+        )
+    }
+
+    fun roValraPage() {
+        GlobalViewModel.openWebpage(
+            App.appContext,
+            ROVALRA_URL
+        )
+    }
+
     fun discordServerPage() {
         GlobalViewModel.openWebpage(
             App.appContext,
@@ -47,7 +61,12 @@ class AboutViewModel {
         private const val MS_PROFILE_URL =
             "https://github.com/mstudio45"
 
-            
+        private const val PROTO_PAWZ_PROFILE_URL =
+            "https://github.com/proto-pawz"
+
+        private const val ROVALRA_URL =
+            "https://www.rovalra.com/"
+
         private const val REPOSITORY_URL =
             "https://github.com/BlackManBusting3/Chevstrap-Expanded"
     }
