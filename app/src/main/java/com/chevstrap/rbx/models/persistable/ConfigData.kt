@@ -29,8 +29,6 @@ data class ConfigData(
     var discordAllowCustomPresence: Boolean = false,
     var discordVerifiedCustomPresenceOnly: Boolean = false,
     var autoexecuteDir: String = "/storage/emulated/0/Delta/Autoexecute",
-    var fastFlagsEnabled: Boolean = false,
-    var fastFlags: Map<String, String> = emptyMap(),
     var flagTweakFps: Boolean = false,
     var flagTweakFpsCounter: Boolean = false,
     var flagTweakSky: Boolean = false,

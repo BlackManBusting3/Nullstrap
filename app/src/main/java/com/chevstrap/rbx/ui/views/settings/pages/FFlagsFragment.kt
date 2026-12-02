@@ -1,20 +1,14 @@
 package com.chevstrap.rbx.ui.views.settings.pages
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.text.Editable
-import android.text.InputType
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -40,9 +34,7 @@ class FFlagsFragment : Fragment() {
 
     private val viewModel = FFlagsViewModel()
     private val rows = NullSampleRows { context }
-    private var flagsCard: LinearLayout? = null
     private var fastFlagsCard: LinearLayout? = null
-    private var query = ""
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         App.savedFragmentActivity = requireActivity()
@@ -56,18 +48,10 @@ class FFlagsFragment : Fragment() {
 
         val parent = view.findViewById<LinearLayout>(R.id.linear2) ?: return
         render(parent)
-
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val available = viewModel.isAutoexecuteAvailable() || FlagTweaks.mode() != FlagTweaks.Mode.NONE
-            withContext(Dispatchers.Main) {
-                if (!isAdded || available) return@withContext
-                Frontend.showMessageBox(requireActivity(), str(R.string.dialog_mods_delta_autoexecute_missing))
-            }
-        }
     }
 
     override fun onDestroyView() {
-        flagsCard = null
+        fastFlagsCard = null
         rows.reset()
         super.onDestroyView()
     }
@@ -77,12 +61,7 @@ class FFlagsFragment : Fragment() {
         rows.reset()
 
         rows.section(parent, str(R.string.menu_fflags_section_actions))
-        rows.toggle(id = "fflags_enabled", title = str(R.string.menu_fflags_enable_title), subtitle = str(R.string.menu_fflags_enable_description), method = MethodPair(viewModel, FFlagsViewModel::enabled), icon = R.drawable.lucide_flag)
-        rows.action(str(R.string.menu_fflags_add_title), str(R.string.menu_fflags_add_description), R.drawable.lucide_plus, MethodAction { showEditor(null, null) }, true)
-        rows.action(str(R.string.menu_fflags_add_fast_flag_title), str(R.string.menu_fflags_add_fast_flag_description), R.drawable.lucide_plus, MethodAction { showEditor(null, null, true) }, true)
-        rows.action(str(R.string.menu_fflags_import_title), str(R.string.menu_fflags_import_description), R.drawable.lucide_upload, MethodAction { showImport() }, true)
-        rows.action(str(R.string.menu_fflags_copy_title), str(R.string.menu_fflags_copy_description), R.drawable.lucide_copy, MethodAction { copyJson() }, true)
-        rows.action(str(R.string.menu_fflags_clear_title), str(R.string.menu_fflags_clear_description), R.drawable.lucide_trash_2, MethodAction { confirmClear() }, true, LauncherSampleUi.DANGER)
+        rows.action(str(R.string.menu_fflags_add_fast_flag_title), str(R.string.menu_fflags_add_fast_flag_description), R.drawable.lucide_plus, MethodAction { showEditor(null, null) }, true)
 
         rows.section(
             parent,
@@ -111,18 +90,6 @@ class FFlagsFragment : Fragment() {
         fastBody.addView(fastCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = LauncherSampleUi.px(ctx, 3f) })
         fastFlagsCard = fastCard
 
-        val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        LauncherSampleUi.collapsibleSection(ctx, parent, str(R.string.menu_fflags_section_flags), viewModel.flags.size.toString(), body = body)
-        body.addView(LauncherSampleUi.searchField(ctx, str(R.string.menu_fflags_search_hint), query) {
-            query = it
-            renderFlags()
-        })
-
-        val card = LauncherSampleUi.card(ctx)
-        body.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = LauncherSampleUi.px(ctx, 3f) })
-        flagsCard = card
-
-        renderFlags()
         renderFastFlags()
     }
 
@@ -130,35 +97,6 @@ class FFlagsFragment : Fragment() {
         val parent = view?.findViewById<LinearLayout>(R.id.linear2) ?: return
         while (parent.childCount > 1) parent.removeViewAt(1)
         render(parent)
-    }
-
-    private fun renderFlags() {
-        val ctx = context ?: return
-        val card = flagsCard ?: return
-        card.removeAllViews()
-
-        val visible = viewModel.flags.filter { (name, value) ->
-            query.isBlank() || name.contains(query, true) || value.contains(query, true)
-        }
-
-        if (visible.isEmpty()) {
-            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, str(R.string.menu_fflags_empty_title), str(R.string.menu_fflags_empty_description), R.drawable.lucide_flag, null))
-            return
-        }
-
-        visible.forEach { (name, value) ->
-            val controls = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_pencil, LauncherSampleUi.MUTED) { showEditor(name, value) })
-            controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_trash_2, LauncherSampleUi.DANGER) {
-                viewModel.remove(name)
-                refresh()
-            })
-
-            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, name, value.ifEmpty { "\"\"" }, null, controls, onClick = { showEditor(name, value) }))
-        }
     }
 
     private fun renderFastFlags() {
@@ -176,17 +114,17 @@ class FFlagsFragment : Fragment() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_pencil, LauncherSampleUi.MUTED) { showEditor(name, value, true) })
+            controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_pencil, LauncherSampleUi.MUTED) { showEditor(name, value) })
             controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_trash_2, LauncherSampleUi.DANGER) {
                 viewModel.removeTweakFlag(name)
                 refresh()
             })
 
-            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, name, value.ifEmpty { "\"\"" }, null, controls, onClick = { showEditor(name, value, true) }))
+            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, name, value.ifEmpty { "\"\"" }, null, controls, onClick = { showEditor(name, value) }))
         }
     }
 
-    private fun showEditor(name: String?, value: String?, direct: Boolean = false) {
+    private fun showEditor(name: String?, value: String?) {
         val ctx = requireContext()
         val pad = LauncherSampleUi.px(ctx, 20f)
         val nameInput = EditText(ctx).apply {
@@ -206,86 +144,24 @@ class FFlagsFragment : Fragment() {
             addView(valueInput)
         }
 
-        val addTitle = if (direct) {
-            str(R.string.menu_fflags_add_fast_flag_title)
-        } else {
-            str(R.string.menu_fflags_add_title)
-        }
-
         AlertDialog.Builder(ctx)
-            .setTitle(if (name == null) addTitle else name)
+            .setTitle(if (name == null) str(R.string.menu_fflags_add_fast_flag_title) else name)
             .setView(layout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val newName = nameInput.text.toString().trim()
                 if (newName.isEmpty()) return@setPositiveButton
 
-                if (direct) {
-                    viewModel.setTweakFlag(newName, valueInput.text.toString(), name)
-                    refresh()
-                    if (FlagTweaks.mode() == FlagTweaks.Mode.NONE) {
-                        Toast.makeText(ctx, R.string.menu_fflags_fast_flag_saved_unapplied, Toast.LENGTH_LONG).show()
-                    } else {
-                        Toast.makeText(ctx, R.string.menu_fflags_fast_flag_saved, Toast.LENGTH_SHORT).show()
-                        applyTweaks()
-                    }
-                } else {
-                    viewModel.set(newName, valueInput.text.toString(), name)
-                    refresh()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun showImport() {
-        val ctx = requireContext()
-        val pad = LauncherSampleUi.px(ctx, 20f)
-        val input = EditText(ctx).apply {
-            hint = "{\n  \"FFlagName\": \"value\"\n}"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            minLines = 6
-            maxLines = 12
-            gravity = Gravity.TOP or Gravity.START
-        }
-        val layout = LinearLayout(ctx).apply {
-            setPadding(pad, LauncherSampleUi.px(ctx, 8f), pad, 0)
-            addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        }
-
-        AlertDialog.Builder(ctx)
-            .setTitle(str(R.string.menu_fflags_import_title))
-            .setView(layout)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val count = viewModel.importJson(input.text.toString())
-                if (count == null) {
-                    Frontend.showMessageBox(requireActivity(), str(R.string.menu_fflags_invalid_json))
-                    return@setPositiveButton
-                }
-                Toast.makeText(ctx, getString(R.string.menu_fflags_imported, count), Toast.LENGTH_SHORT).show()
+                viewModel.setTweakFlag(newName, valueInput.text.toString(), name)
                 refresh()
+                if (FlagTweaks.mode() == FlagTweaks.Mode.NONE) {
+                    showDarkToast(str(R.string.menu_fflags_fast_flag_saved_unapplied), Toast.LENGTH_LONG)
+                } else {
+                    showDarkToast(str(R.string.menu_fflags_fast_flag_saved), Toast.LENGTH_SHORT)
+                    applyTweaks()
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
-    }
-
-    private fun copyJson() {
-        val ctx = requireContext()
-        val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        clipboard.setPrimaryClip(ClipData.newPlainText("FFlags", viewModel.exportJson()))
-        Toast.makeText(ctx, str(R.string.menu_fflags_copied), Toast.LENGTH_SHORT).show()
-    }
-
-    private fun confirmClear() {
-        Frontend.showMessageBoxWithRunnable(
-            requireActivity(),
-            str(R.string.menu_fflags_clear_confirm),
-            true,
-            {
-                viewModel.clear()
-                if (isAdded) refresh()
-            },
-            null
-        )
     }
 
     private fun privilegeLabel(): String {
@@ -320,10 +196,7 @@ class FFlagsFragment : Fragment() {
     }
 
     private fun applyTweaks() {
-        val allFlags = LinkedHashMap<String, String>()
-        allFlags.putAll(viewModel.flags)
-        allFlags.putAll(viewModel.tweakFlags)
-        runShell { FlagTweaks.apply(FlagTweaks.currentTweaks(), allFlags) }
+        runShell { FlagTweaks.apply(FlagTweaks.currentTweaks(), viewModel.tweakFlags) }
     }
 
     private fun viewTweaks() {
@@ -365,6 +238,28 @@ class FFlagsFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun showDarkToast(message: CharSequence, duration: Int) {
+        val ctx = context ?: return
+        val density = resources.displayMetrics.density
+        val horizontal = (16f * density).toInt()
+        val vertical = (10f * density).toInt()
+        val text = TextView(ctx).apply {
+            this.text = message
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(horizontal, vertical, horizontal, vertical)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#333333"))
+                cornerRadius = 12f * density
+            }
+        }
+
+        Toast(ctx).apply {
+            this.duration = duration
+            view = text
+        }.show()
     }
 
     private fun showOutput(title: String, output: String) {

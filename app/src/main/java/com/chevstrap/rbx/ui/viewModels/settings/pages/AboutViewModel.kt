@@ -68,6 +68,6 @@ class AboutViewModel {
             "https://www.rovalra.com/"
 
         private const val REPOSITORY_URL =
-            "https://github.com/BlackManBusting3/Chevstrap-Expanded"
+            "https://github.com/BlackManBusting3/Nullstrap"
     }
 }
