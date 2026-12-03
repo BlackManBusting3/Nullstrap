@@ -20,7 +20,7 @@
 
 ## Installation
 
-1. Download the [latest release of Nullstrap](https://github.com/BlackManBusting3/Chevstrap-Expanded/releases).
+1. Download the [latest release of Nullstrap](https://github.com/BlackManBusting3/Nullstrap/releases).
 2. Install the APK on your Android device.
 3. Once installed, open Nullstrap and begin using it.
 

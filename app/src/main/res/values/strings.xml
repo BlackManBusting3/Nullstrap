@@ -207,28 +207,12 @@
 
     <!-- Menu: FFlags -->
     <string name="menu_fflags_title">FFlags</string>
-    <string name="menu_fflags_description">FastFlags can be applied through an autoexecute script or written directly with native root / Shizuku.</string>
-    <string name="menu_fflags_enable_title">Apply FFlags</string>
-    <string name="menu_fflags_enable_description">Writes your flags to the autoexecute folder.</string>
+    <string name="menu_fflags_description">FastFlags are written directly to ClientAppSettings.json using native root or Shizuku.</string>
     <string name="menu_fflags_section_actions">Actions</string>
-    <string name="menu_fflags_section_flags">Flags</string>
-    <string name="menu_fflags_add_title">Add flag</string>
-    <string name="menu_fflags_add_description">Add a single FastFlag with a name and value.</string>
-    <string name="menu_fflags_import_title">Import JSON</string>
-    <string name="menu_fflags_import_description">Paste ClientAppSettings JSON. Existing flags with the same name are replaced.</string>
-    <string name="menu_fflags_copy_title">Copy JSON</string>
-    <string name="menu_fflags_copy_description">Copy all flags to the clipboard as JSON.</string>
-    <string name="menu_fflags_clear_title">Clear all</string>
-    <string name="menu_fflags_clear_description">Remove every flag from the list.</string>
-    <string name="menu_fflags_clear_confirm">Remove all FFlags?</string>
     <string name="menu_fflags_empty_title">No flags yet</string>
-    <string name="menu_fflags_empty_description">Use Add flag or Import JSON.</string>
-    <string name="menu_fflags_search_hint">Search flags</string>
+    <string name="menu_fflags_empty_description">Use Add fast flag.</string>
     <string name="menu_fflags_name_hint">Flag name</string>
     <string name="menu_fflags_value_hint">Value</string>
-    <string name="menu_fflags_invalid_json">Invalid JSON. Expected an object like {\"FFlagName\": \"value\"}.</string>
-    <string name="menu_fflags_imported">Imported %1$d flags.</string>
-    <string name="menu_fflags_copied">Copied to clipboard.</string>
     <string name="menu_fflags_section_tweaks">Quick tweaks</string>
     <string name="menu_fflags_tweaks_count">%1$d of 6 selected</string>
     <string name="menu_fflags_privilege_title">Privileged access</string>

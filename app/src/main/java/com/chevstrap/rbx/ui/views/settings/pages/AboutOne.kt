@@ -18,7 +18,7 @@ object AboutOne {
         val parent = parentLayout ?: return
 
         fragment.addSection(parent, "NullStrap")
-        fragment.addButton("GitHub repository", "BlackManBusting3/Chevstrap-Expanded", MethodAction { viewModel.projectRepositoryPage() }, R.drawable.lucide_link_2)
+        fragment.addButton("GitHub repository", "BlackManBusting3/Nullstrap", MethodAction { viewModel.projectRepositoryPage() }, R.drawable.lucide_link_2)
         fragment.addButton("Discord server", "discord.gg/FTfSJfHErX", MethodAction { viewModel.discordServerPage() }, R.drawable.lucide_link_2)
 
         fragment.addSection(parent, "Contributors")

@@ -40,7 +40,6 @@ import com.chevstrap.rbx.ui.views.settings.pages.ModsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.SettingsHomeFragment
 import com.chevstrap.rbx.ui.views.settings.SettingsScreen
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
-import com.chevstrap.rbx.ui.viewModels.settings.pages.FFlagsViewModel
 import com.chevstrap.rbx.utility.AppPermissions
 import com.chevstrap.rbx.utility.DiscordAccount
 import kotlinx.coroutines.launch
@@ -710,7 +709,6 @@ class SettingsActivity : AppCompatActivity() {
     fun setAutoexecuteDir(path: String) {
         App.config.data.autoexecuteDir = path
         App.config.save()
-        FFlagsViewModel().sync()
         refreshCurrentPage()
     }
 
