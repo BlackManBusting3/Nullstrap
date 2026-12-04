@@ -1,6 +1,6 @@
 > [!CAUTION]
 > The only official places to download "Nullstrap" is this GitHub repository. Any other websites offering downloads or claiming to be us are not controlled by us.
-
+> YOU NEED SHIZUKU/ROOT OR A VIRTUAL SPACE SUCH AS DUALSPACE TO RUN IT! EVERY DATA IS SAVED LOCALLY
 
 
 
