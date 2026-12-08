@@ -29,6 +29,8 @@ object HTTPFetcher {
         try {
             val url = URL(urlString)
             connection = url.openConnection() as HttpURLConnection
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 15_000
 
             connection.requestMethod = "GET"
             connection.setRequestProperty(

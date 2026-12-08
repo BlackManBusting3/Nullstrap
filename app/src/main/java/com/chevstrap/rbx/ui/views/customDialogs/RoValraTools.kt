@@ -150,25 +150,27 @@ object RoValraTools {
             )
         }
 
-        AlertDialog.Builder(activity)
+        val dialog = AlertDialog.Builder(activity)
             .setTitle(R.string.dialog_rovalra_server_counts_title)
             .setView(container)
-            .setPositiveButton(R.string.dialog_rovalra_lookup) { _, _ ->
+            .setPositiveButton(R.string.dialog_rovalra_lookup, null)
+            .setNegativeButton(R.string.common_close, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val placeId = input.text.toString().trim().toLongOrNull()
 
                 if (placeId == null || placeId <= 0L) {
-                    Toast.makeText(
-                        activity,
-                        R.string.dialog_rovalra_invalid_place_id,
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return@setPositiveButton
+                    input.error = activity.getString(R.string.dialog_rovalra_invalid_place_id)
+                    return@setOnClickListener
                 }
 
+                dialog.dismiss()
                 lookupServerCounts(activity, placeId)
             }
-            .setNegativeButton(R.string.common_close, null)
-            .show()
+        }
+        dialog.show()
     }
 
     private fun lookupServerCounts(

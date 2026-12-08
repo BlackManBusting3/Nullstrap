@@ -35,6 +35,9 @@ class FFlagsFragment : Fragment() {
     private val viewModel = FFlagsViewModel()
     private val rows = NullSampleRows { context }
     private var fastFlagsCard: LinearLayout? = null
+    private var privilegeButton: TextView? = null
+    private var privilegeMode: FlagTweaks.Mode? = null
+    private var privilegeProbe = 0
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         App.savedFragmentActivity = requireActivity()
@@ -50,8 +53,15 @@ class FFlagsFragment : Fragment() {
         render(parent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        refreshPrivilege()
+    }
+
     override fun onDestroyView() {
         fastFlagsCard = null
+        privilegeButton = null
+        privilegeMode = null
         rows.reset()
         super.onDestroyView()
     }
@@ -68,11 +78,12 @@ class FFlagsFragment : Fragment() {
             str(R.string.menu_fflags_section_tweaks),
             getString(R.string.menu_fflags_tweaks_count, FlagTweaks.currentTweaks().selectedCount)
         )
+        privilegeButton = LauncherSampleUi.smallButton(ctx, privilegeLabel(privilegeMode)) { onPrivilegeClick() }
         rows.row(
             title = str(R.string.menu_fflags_privilege_title),
             subtitle = str(R.string.menu_fflags_privilege_description),
             icon = R.drawable.lucide_shield_check,
-            control = LauncherSampleUi.smallButton(ctx, privilegeLabel()) { onPrivilegeClick() }
+            control = privilegeButton
         )
         rows.toggle("tweaks_fps", str(R.string.menu_fflags_tweaks_fps_title), str(R.string.menu_fflags_tweaks_fps_description), MethodPair(viewModel, FFlagsViewModel::flagTweakFps), R.drawable.lucide_zap, onToggle = { refresh() })
         rows.toggle("tweaks_fps_counter", str(R.string.menu_fflags_tweaks_fps_counter_title), str(R.string.menu_fflags_tweaks_fps_counter_description), MethodPair(viewModel, FFlagsViewModel::flagTweakFpsCounter), R.drawable.lucide_activity, onToggle = { refresh() })
@@ -95,7 +106,7 @@ class FFlagsFragment : Fragment() {
 
     private fun refresh() {
         val parent = view?.findViewById<LinearLayout>(R.id.linear2) ?: return
-        while (parent.childCount > 1) parent.removeViewAt(1)
+        parent.removeAllViews()
         render(parent)
     }
 
@@ -116,8 +127,7 @@ class FFlagsFragment : Fragment() {
             }
             controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_pencil, LauncherSampleUi.MUTED) { showEditor(name, value) })
             controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_trash_2, LauncherSampleUi.DANGER) {
-                viewModel.removeTweakFlag(name)
-                refresh()
+                deleteTweakFlag(name)
             })
 
             LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, name, value.ifEmpty { "\"\"" }, null, controls, onClick = { showEditor(name, value) }))
@@ -153,54 +163,123 @@ class FFlagsFragment : Fragment() {
 
                 viewModel.setTweakFlag(newName, valueInput.text.toString(), name)
                 refresh()
-                if (FlagTweaks.mode() == FlagTweaks.Mode.NONE) {
-                    showDarkToast(str(R.string.menu_fflags_fast_flag_saved_unapplied), Toast.LENGTH_LONG)
-                } else {
-                    showDarkToast(str(R.string.menu_fflags_fast_flag_saved), Toast.LENGTH_SHORT)
-                    applyTweaks()
+                requirePrivilege(
+                    onNoPrivilege = {
+                        showDarkToast(str(R.string.menu_fflags_fast_flag_saved_unapplied), Toast.LENGTH_LONG)
+                    }
+                ) {
+                    applyTweaks {
+                        showDarkToast(str(R.string.menu_fflags_fast_flag_saved), Toast.LENGTH_SHORT)
+                    }
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    private fun privilegeLabel(): String {
-        return when (FlagTweaks.mode()) {
+    private fun deleteTweakFlag(name: String) {
+        viewModel.removeTweakFlag(name)
+        refresh()
+        requirePrivilege(
+            onNoPrivilege = {
+                showDarkToast(str(R.string.menu_fflags_fast_flag_removed_unapplied), Toast.LENGTH_LONG)
+            }
+        ) {
+            applyTweaks {
+                showDarkToast(str(R.string.menu_fflags_fast_flag_removed), Toast.LENGTH_SHORT)
+            }
+        }
+    }
+
+    private fun privilegeLabel(mode: FlagTweaks.Mode?): String {
+        return when (mode) {
+            null -> str(R.string.menu_fflags_privilege_checking)
             FlagTweaks.Mode.NATIVE_ROOT -> str(R.string.menu_fflags_privilege_native_root)
             FlagTweaks.Mode.SHIZUKU -> str(R.string.menu_fflags_privilege_shizuku)
             FlagTweaks.Mode.NONE -> str(R.string.menu_fflags_privilege_unavailable)
         }
     }
 
+    private fun updatePrivilegeLabel() {
+        privilegeButton?.text = privilegeLabel(privilegeMode)
+    }
+
+    private fun refreshPrivilege() {
+        if (!isAdded) return
+        privilegeMode = null
+        updatePrivilegeLabel()
+        probePrivilege()
+    }
+
+    private fun probePrivilege(onDetected: ((FlagTweaks.Mode) -> Unit)? = null) {
+        if (!isAdded) return
+        val request = ++privilegeProbe
+        viewLifecycleOwner.lifecycleScope.launch {
+            val detected = withContext(Dispatchers.IO) {
+                try {
+                    FlagTweaks.refreshMode()
+                } catch (_: Exception) {
+                    FlagTweaks.Mode.NONE
+                }
+            }
+            if (!isAdded || request != privilegeProbe) return@launch
+
+            privilegeMode = detected
+            updatePrivilegeLabel()
+            onDetected?.invoke(detected)
+        }
+    }
+
     private fun onPrivilegeClick() {
-        when (FlagTweaks.mode()) {
+        when (privilegeMode) {
+            null -> refreshPrivilege()
             FlagTweaks.Mode.NATIVE_ROOT,
             FlagTweaks.Mode.SHIZUKU -> showOutput(
                 str(R.string.menu_fflags_privilege_title),
-                "${privilegeLabel()} is active."
+                "${privilegeLabel(privilegeMode)} is active."
             )
 
             FlagTweaks.Mode.NONE -> {
                 FlagTweaks.requestShizuku()
-                refresh()
             }
         }
     }
 
-    private fun requirePrivilege(action: () -> Unit) {
-        if (FlagTweaks.mode() == FlagTweaks.Mode.NONE) {
-            Frontend.showMessageBox(requireActivity(), str(R.string.menu_fflags_tweaks_no_privilege))
-            return
+    private fun requirePrivilege(onNoPrivilege: (() -> Unit)? = null, action: () -> Unit) {
+        when (privilegeMode) {
+            FlagTweaks.Mode.NATIVE_ROOT,
+            FlagTweaks.Mode.SHIZUKU -> action()
+
+            FlagTweaks.Mode.NONE -> {
+                if (onNoPrivilege != null) {
+                    onNoPrivilege()
+                } else {
+                    Frontend.showMessageBox(requireActivity(), str(R.string.menu_fflags_tweaks_no_privilege))
+                }
+            }
+
+            null -> probePrivilege { mode ->
+                if (mode == FlagTweaks.Mode.NONE) {
+                    if (onNoPrivilege != null) {
+                        onNoPrivilege()
+                    } else {
+                        Frontend.showMessageBox(requireActivity(), str(R.string.menu_fflags_tweaks_no_privilege))
+                    }
+                } else {
+                    action()
+                }
+            }
         }
-        action()
     }
 
-    private fun applyTweaks() {
-        runShell { FlagTweaks.apply(FlagTweaks.currentTweaks(), viewModel.tweakFlags) }
+    private fun applyTweaks(onSuccess: (() -> Unit)? = null) {
+        runShell(str(R.string.menu_fflags_tweaks_apply_title), onSuccess = onSuccess) {
+            FlagTweaks.apply(FlagTweaks.currentTweaks(), viewModel.tweakFlags)
+        }
     }
 
     private fun viewTweaks() {
-        runShell { FlagTweaks.view() }
+        runShell(str(R.string.menu_fflags_tweaks_view_title)) { FlagTweaks.view() }
     }
 
     private fun confirmTweaksRemove() {
@@ -209,15 +288,24 @@ class FFlagsFragment : Fragment() {
             str(R.string.menu_fflags_tweaks_remove_confirm),
             true,
             {
-                FlagTweaks.resetTweaks()
-                runShell { FlagTweaks.remove() }
-                if (isAdded) refresh()
+                runShell(
+                    str(R.string.menu_fflags_tweaks_remove_title),
+                    onSuccess = {
+                        FlagTweaks.resetTweaks()
+                        viewModel.clearTweakFlags()
+                        refresh()
+                    }
+                ) { FlagTweaks.remove() }
             },
             null
         )
     }
 
-    private fun runShell(command: () -> FlagTweaks.ShellResult) {
+    private fun runShell(
+        title: String,
+        onSuccess: (() -> Unit)? = null,
+        command: () -> FlagTweaks.ShellResult
+    ) {
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val result = try {
                 command()
@@ -229,7 +317,8 @@ class FFlagsFragment : Fragment() {
                 if (!isAdded) return@withContext
 
                 if (result.success) {
-                    showOutput(str(R.string.menu_fflags_tweaks_apply_title), result.output)
+                    onSuccess?.invoke()
+                    showOutput(title, result.output)
                 } else {
                     Frontend.showMessageBox(
                         requireActivity(),
