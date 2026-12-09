@@ -4,7 +4,6 @@ import android.app.Dialog
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
@@ -19,7 +18,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.FragmentActivity
 import com.chevstrap.rbx.R
@@ -285,7 +283,6 @@ object FluentDialog {
                 FluentTheme.OVERLAY_RADIUS,
                 FluentTheme.BORDER_STRONG
             )
-            clipToOutline = true
         }
 
         val header = LinearLayout(ctx).apply {
@@ -441,7 +438,14 @@ object FluentDialog {
         dialog.setContentView(card)
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.apply {
-            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
+            setBackgroundDrawable(
+                LauncherSampleUi.rounded(
+                    ctx,
+                    FluentTheme.SURFACE,
+                    FluentTheme.OVERLAY_RADIUS,
+                    FluentTheme.BORDER_STRONG
+                )
+            )
             setDimAmount(0.55f)
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setGravity(Gravity.CENTER)
