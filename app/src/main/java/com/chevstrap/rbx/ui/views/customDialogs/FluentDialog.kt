@@ -58,22 +58,10 @@ object FluentDialog {
         val dialogRef = arrayOfNulls<Dialog>(1)
 
         items.forEachIndexed { index, item ->
-            val row = LauncherSampleUi.row(
-                context = ctx,
-                title = item.title,
-                subtitle = item.subtitle,
-                icon = item.icon,
-                control = if (item.selected) checkMark(ctx) else View(ctx),
-                onClick = item.onClick?.let { action ->
-                    {
-                        dialogRef[0]?.dismiss()
-                        action()
-                    }
-                },
-                horizontalPaddingDp = 24f
-            )
-            if (item.onClick != null) {
-                row.background = LauncherSampleUi.pressable(ctx, null)
+            val action = item.onClick
+            val row = listRow(ctx, item) {
+                dialogRef[0]?.dismiss()
+                action?.invoke()
             }
             body.addView(
                 row,
@@ -468,16 +456,86 @@ object FluentDialog {
         return dialog
     }
 
-    private fun checkMark(context: Context): View {
-        return ImageView(context).apply {
-            setImageResource(R.drawable.lucide_check)
-            imageTintList = ColorStateList.valueOf(FluentTheme.ACCENT.toColorInt())
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(
-                LauncherSampleUi.px(context, 18f),
-                LauncherSampleUi.px(context, 18f)
+    private fun listRow(
+        context: Context,
+        item: Item,
+        onClick: (() -> Unit)?
+    ): LinearLayout {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = LauncherSampleUi.px(context, 64f)
+            setPadding(
+                LauncherSampleUi.px(context, 24f),
+                LauncherSampleUi.px(context, 12f),
+                LauncherSampleUi.px(context, 24f),
+                LauncherSampleUi.px(context, 12f)
+            )
+            if (onClick != null) {
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onClick() }
+                background = LauncherSampleUi.pressable(context, null)
+            }
+        }
+
+        val title = TextView(context).apply {
+            text = item.title
+            textSize = 15f
+            typeface = LauncherSampleUi.SEMIBOLD
+            setTextColor(FluentTheme.TEXT.toColorInt())
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            val iconSize = LauncherSampleUi.px(context, 20f)
+            val start = item.icon?.let { id ->
+                context.getDrawable(id)?.mutate()?.apply {
+                    setTint(FluentTheme.TEXT.toColorInt())
+                    setBounds(0, 0, iconSize, iconSize)
+                }
+            }
+            val end = if (item.selected) {
+                context.getDrawable(R.drawable.lucide_check)?.mutate()?.apply {
+                    setTint(FluentTheme.ACCENT.toColorInt())
+                    setBounds(0, 0, iconSize, iconSize)
+                }
+            } else {
+                null
+            }
+            setCompoundDrawablesRelative(start, null, end, null)
+            if (start != null || end != null) {
+                compoundDrawablePadding = LauncherSampleUi.px(context, 12f)
+            }
+        }
+        row.addView(
+            title,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        if (!item.subtitle.isNullOrEmpty()) {
+            row.addView(
+                TextView(context).apply {
+                    text = item.subtitle
+                    textSize = 12f
+                    setTextColor(FluentTheme.MUTED.toColorInt())
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(
+                        if (item.icon != null) LauncherSampleUi.px(context, 32f) else 0,
+                        LauncherSampleUi.px(context, 2f),
+                        0,
+                        0
+                    )
+                },
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             )
         }
+        return row
     }
 
     private fun fieldBackground(context: Context, focused: Boolean): GradientDrawable {
