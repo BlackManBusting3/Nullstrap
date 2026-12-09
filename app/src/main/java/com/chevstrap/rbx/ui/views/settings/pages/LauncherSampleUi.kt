@@ -22,6 +22,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.toColorInt
+import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.viewModels.MethodPair
@@ -53,9 +54,26 @@ object LauncherSampleUi {
 
     fun rounded(context: Context, color: String, radiusDp: Float, stroke: String? = null, strokeDp: Float = 1f): GradientDrawable {
         return GradientDrawable().apply {
-            setColor(color.toColorInt())
+            setColor(resolveSurfaceColor(color).toColorInt())
             cornerRadius = px(context, radiusDp).toFloat()
             if (stroke != null) setStroke(px(context, strokeDp).coerceAtLeast(1), stroke.toColorInt())
+        }
+    }
+
+    private fun resolveSurfaceColor(color: String): String {
+        if (App.config.data.backgroundImageUri.isEmpty()) return color
+
+        val surface =
+            color.equals(FluentTheme.SURFACE, true) ||
+                    color.equals(FluentTheme.SURFACE_2, true) ||
+                    color.equals(FluentTheme.SURFACE_3, true) ||
+                    color.equals(FluentTheme.SUBTLE_FILL, true) ||
+                    color.equals(FluentTheme.LAYER, true)
+
+        return if (surface) {
+            "#99" + color.removePrefix("#").takeLast(6)
+        } else {
+            color
         }
     }
 
