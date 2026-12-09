@@ -288,7 +288,7 @@ class LauncherHomeFragment : Fragment() {
     fun addDropdown(name: String?, description: String?, parent: LinearLayout, options: JSONArray, method: MethodPair<*, String>, parentId: String? = null, onChange: ((String) -> Unit)? = null) {
         val title = name.orEmpty()
         if (onChange != null) method.addListener(onChange)
-        val holder = LauncherSampleUi.pill(requireContext(), options, method)
+        val holder = LauncherSampleUi.pill(requireContext(), options, method, title)
         toggles.addPill(holder, parentId ?: currentPanelId)
         attach(LauncherSampleUi.row(requireContext(), title, description, iconFor(title), holder.view))
     }

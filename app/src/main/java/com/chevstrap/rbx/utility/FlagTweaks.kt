@@ -34,6 +34,9 @@ object FlagTweaks {
         NONE
     }
 
+    @Volatile
+    private var cachedMode: Mode? = null
+
     fun currentTweaks(): Tweaks {
         val data = App.config.data
         return Tweaks(
@@ -63,12 +66,16 @@ object FlagTweaks {
 
     fun hasShizuku(): Boolean = PrivilegedShell.isGranted()
 
-    fun mode(): Mode {
-        return when {
+    fun mode(): Mode = cachedMode ?: Mode.NONE
+
+    fun refreshMode(): Mode {
+        val detected = when {
             hasNativeRoot() -> Mode.NATIVE_ROOT
             hasShizuku() -> Mode.SHIZUKU
             else -> Mode.NONE
         }
+        cachedMode = detected
+        return detected
     }
 
     fun requestShizuku(): Boolean {
@@ -109,16 +116,18 @@ object FlagTweaks {
         }
 
         val script = StringBuilder()
+        script.append("set -e\n")
         if (json.length() == 0) {
-            script.append("rm -f $FLAGS_PATH\n")
+            script.append("rm -f $FLAGS_PATH $FLAGS_PATH.new\n")
         } else {
             script.append("cat > $FLAGS_PATH.new <<'CHEVSTRAP_FFLAGS_END'\n")
             script.append(json.toString(2))
             script.append("\nCHEVSTRAP_FFLAGS_END\n")
-            script.append("mv -f $FLAGS_PATH.new $FLAGS_PATH && chmod 0644 $FLAGS_PATH\n")
+            script.append("mv -f $FLAGS_PATH.new $FLAGS_PATH\n")
+            script.append("chmod 0644 $FLAGS_PATH\n")
         }
         script.append(if (tweaks.fps) fpsOnScript() else fpsOffScript())
-        script.append("am force-stop $ROBLOX_PACKAGE\n")
+        script.append("am force-stop $ROBLOX_PACKAGE >/dev/null 2>&1 || true\n")
         script.append("echo 'Flags applied.'\n")
 
         return runShell(script.toString())
@@ -137,9 +146,10 @@ object FlagTweaks {
 
     fun remove(): ShellResult {
         return runShell(
-            "rm -f $FLAGS_PATH\n" +
+            "set -e\n" +
+                "rm -f $FLAGS_PATH $FLAGS_PATH.new\n" +
                 fpsOffScript() +
-                "am force-stop $ROBLOX_PACKAGE\n" +
+                "am force-stop $ROBLOX_PACKAGE >/dev/null 2>&1 || true\n" +
                 "echo 'All applied flags removed.'"
         )
     }
@@ -172,7 +182,7 @@ object FlagTweaks {
     private fun runShell(command: String): ShellResult {
         val failures = ArrayList<String>()
 
-        if (App.config.data.useRootAccess) {
+        if (App.config.data.useRootAccess && mode() == Mode.NATIVE_ROOT) {
             try {
                 val result = RootShell.execAsNativeRoot(command, TIMEOUT_MS)
                 if (result.exitCode == 0) {

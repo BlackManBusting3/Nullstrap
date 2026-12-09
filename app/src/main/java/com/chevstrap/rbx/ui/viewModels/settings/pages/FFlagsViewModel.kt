@@ -46,4 +46,10 @@ class FFlagsViewModel {
         App.config.data.flagTweakFlags = tweakFlags - name
         App.saveConfigIfChanged()
     }
+
+    fun clearTweakFlags() {
+        if (tweakFlags.isEmpty()) return
+        App.config.data.flagTweakFlags = emptyMap()
+        App.saveConfigIfChanged()
+    }
 }

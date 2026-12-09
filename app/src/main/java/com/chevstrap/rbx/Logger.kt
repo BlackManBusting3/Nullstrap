@@ -76,6 +76,12 @@ class Logger private constructor() {
         }
     }
 
+    fun clearHistory() {
+        synchronized(history) {
+            history.clear()
+        }
+    }
+
     fun closePersistent() {
         synchronized(lock) {
             try {

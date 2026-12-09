@@ -19,13 +19,13 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.viewModels.MethodPair
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import org.json.JSONArray
 
 object LauncherSampleUi {
@@ -466,7 +466,7 @@ object LauncherSampleUi {
         }
     }
 
-    fun pill(context: Context, options: JSONArray, method: MethodPair<*, String>): PillHolder {
+    fun pill(context: Context, options: JSONArray, method: MethodPair<*, String>, title: String): PillHolder {
         val labels = ArrayList<String>()
         val values = ArrayList<String>()
         for (i in 0 until options.length()) {
@@ -495,14 +495,26 @@ object LauncherSampleUi {
         val holder = PillHolder(pill)
         pill.setOnClickListener {
             if (!holder.view.isEnabled) return@setOnClickListener
-            AlertDialog.Builder(context)
-                .setSingleChoiceItems(labels.toTypedArray(), selected) { dialog, which ->
-                    selected = which
-                    pill.text = labels[which]
-                    values.getOrNull(which)?.let { value -> try { method.set(value) } catch (_: Exception) {} }
-                    dialog.dismiss()
-                }
-                .show()
+            val activity = FluentDialog.activity(context) ?: return@setOnClickListener
+
+            FluentDialog.showList(
+                activity = activity,
+                title = title,
+                items = labels.mapIndexed { index, label ->
+                    FluentDialog.Item(
+                        title = label,
+                        selected = index == selected,
+                        onClick = {
+                            selected = index
+                            pill.text = label
+                            values.getOrNull(index)?.let { value ->
+                                try { method.set(value) } catch (_: Exception) {}
+                            }
+                        }
+                    )
+                },
+                closeText = context.getString(R.string.common_close)
+            )
         }
         return holder
     }

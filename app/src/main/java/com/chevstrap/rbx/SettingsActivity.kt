@@ -14,7 +14,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -38,6 +37,7 @@ import com.chevstrap.rbx.ui.views.settings.pages.LoginWebFragment
 import com.chevstrap.rbx.ui.views.settings.pages.GamesHistoryFragment
 import com.chevstrap.rbx.ui.views.settings.pages.ModsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.SettingsHomeFragment
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.ui.views.settings.SettingsScreen
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import com.chevstrap.rbx.utility.AppPermissions
@@ -108,10 +108,25 @@ class SettingsActivity : AppCompatActivity() {
                 SettingsScreenViewModel.PAGE_SETTINGS,
                 SettingsScreenViewModel.PAGE_ABOUT
             )
-            AlertDialog.Builder(this)
-                .setTitle("Search pages")
-                .setItems(arrayOf(getString(R.string.menu_nav_launcher), getString(R.string.menu_fflags_title), getString(R.string.menu_mods_title), getString(R.string.menu_settings_title), getString(R.string.about_title))) { _, which -> movePage(pages[which]) }
-                .show()
+            val labels = arrayOf(
+                getString(R.string.menu_nav_launcher),
+                getString(R.string.menu_fflags_title),
+                getString(R.string.menu_mods_title),
+                getString(R.string.menu_settings_title),
+                getString(R.string.about_title)
+            )
+            FluentDialog.showList(
+                activity = this,
+                title = "Search pages",
+                items = labels.mapIndexed { index, label ->
+                    FluentDialog.Item(
+                        title = label,
+                        onClick = { movePage(pages[index]) }
+                    )
+                },
+                closeText = getString(R.string.common_close),
+                icon = R.drawable.lucide_search
+            )
         }
 
         findViewById<android.widget.LinearLayout>(

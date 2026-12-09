@@ -4,16 +4,15 @@ import android.content.Context
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 
 class NullSampleRows(private val context: () -> Context?) {
 
@@ -83,7 +82,7 @@ class NullSampleRows(private val context: () -> Context?) {
         parent: LinearLayout? = null
     ) {
         val ctx = context() ?: return
-        val holder = LauncherSampleUi.pill(ctx, options, method)
+        val holder = LauncherSampleUi.pill(ctx, options, method, title)
         toggles.addPill(holder, parentId)
         row(parent = parent, title = title, subtitle = subtitle, icon = icon, control = holder.view)
     }
@@ -100,21 +99,22 @@ class NullSampleRows(private val context: () -> Context?) {
         val initial = try { method.get() } catch (_: Exception) { "" }
         var button: TextView? = null
         button = LauncherSampleUi.smallButton(ctx, initial) {
-            val input = EditText(ctx).apply {
-                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-                setText(button?.text ?: initial)
-                gravity = Gravity.CENTER
-            }
-            AlertDialog.Builder(ctx)
-                .setTitle(title)
-                .setView(input)
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    val value = input.text.toString()
+            val activity = FluentDialog.activity(ctx) ?: return@smallButton
+            FluentDialog.showInput(
+                activity = activity,
+                title = title,
+                subtitle = subtitle,
+                icon = icon,
+                hint = "",
+                initial = button?.text?.toString().orEmpty(),
+                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                positiveText = activity.getString(android.R.string.ok),
+                secondaryText = activity.getString(android.R.string.cancel),
+                onSubmit = { value ->
                     button?.text = value
                     try { method.set(value) } catch (_: Exception) {}
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            )
         }
 
         val valueButton = button ?: return

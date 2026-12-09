@@ -151,13 +151,18 @@ class LogsFragment : Fragment() {
             getString(R.string.context_menu_logs_viewer_delete_confirm, file.name),
             true,
             {
-                if (deleteLog(file)) {
-                    Toast.makeText(activity, R.string.context_menu_logs_viewer_deleted, Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(activity, R.string.context_menu_logs_viewer_delete_failed, Toast.LENGTH_SHORT).show()
+                loader.execute {
+                    val deleted = deleteLog(file)
+                    main.post {
+                        if (!isAdded) return@post
+                        Toast.makeText(
+                            activity,
+                            if (deleted) R.string.context_menu_logs_viewer_deleted else R.string.context_menu_logs_viewer_delete_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        reload()
+                    }
                 }
-
-                reload()
             },
             {}
         )
@@ -176,15 +181,19 @@ class LogsFragment : Fragment() {
             getString(R.string.context_menu_logs_viewer_delete_all_confirm, currentFiles.size),
             true,
             {
-                val deleted = deleteAllLogs()
+                loader.execute {
+                    val deleted = deleteAllLogs()
+                    main.post {
+                        if (!isAdded) return@post
+                        Toast.makeText(
+                            activity,
+                            activity.getString(R.string.menu_settings_delete_logs_done, deleted),
+                            Toast.LENGTH_SHORT
+                        ).show()
 
-                Toast.makeText(
-                    activity,
-                    activity.getString(R.string.menu_settings_delete_logs_done, deleted),
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                reload()
+                        reload()
+                    }
+                }
             },
             {}
         )
@@ -259,13 +268,19 @@ class LogsFragment : Fragment() {
                     App.logger.closePersistent()
                 }
 
+                var deleted = false
                 try {
-                    file.delete()
+                    deleted = file.delete()
                 } finally {
+                    if (deleted && deletingActiveLog) {
+                        App.logger.clearHistory()
+                    }
                     if (deletingActiveLog) {
                         App.logger.initializePersistent()
                     }
                 }
+
+                deleted
             } catch (e: Exception) {
                 App.logger.writeException("LogsFragment::deleteLog", e)
                 false
@@ -287,14 +302,21 @@ class LogsFragment : Fragment() {
             }
 
             var deleted = 0
+            var activeLogDeleted = false
 
             try {
                 for (file in files) {
                     if (file.delete()) {
                         deleted++
+                        if (deletingActiveLog && file.absolutePath == activeLogPath) {
+                            activeLogDeleted = true
+                        }
                     }
                 }
             } finally {
+                if (activeLogDeleted) {
+                    App.logger.clearHistory()
+                }
                 if (deletingActiveLog) {
                     App.logger.initializePersistent()
                 }
