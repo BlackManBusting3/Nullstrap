@@ -64,4 +64,28 @@ class ChevstrapViewModel {
     fun logExplorer() {
         (App.savedSettingsActivity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LOGS)
     }
+
+    var activeProfileId: String
+        get() {
+            val profiles = com.chevstrap.rbx.utility.profiles.ProfileStore.profiles()
+            return profiles.firstOrNull { it.id == App.config.data.activeProfileId }?.id
+                ?: profiles.first().id
+        }
+        set(value) {
+            com.chevstrap.rbx.utility.profiles.ProfileStore.applyById(value)
+        }
+
+    fun captureProfile() {
+        val store = com.chevstrap.rbx.utility.profiles.ProfileStore
+        val name = "Profile ${store.profiles().size + 1}"
+        store.capture(name)
+    }
+
+    fun deleteActiveProfile() {
+        val store = com.chevstrap.rbx.utility.profiles.ProfileStore
+        val active = store.active()
+        if (active.id != com.chevstrap.rbx.utility.profiles.ProfileStore.DEFAULT_ID) {
+            store.delete(active.id)
+        }
+    }
 }

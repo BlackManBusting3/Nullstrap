@@ -22,6 +22,8 @@ import com.chevstrap.rbx.R
 import com.chevstrap.rbx.enums.ServerType
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
+import com.chevstrap.rbx.utility.GameShortcuts
 import com.chevstrap.rbx.utility.GamesHistoryStore
 import java.net.HttpURLConnection
 import java.net.URL
@@ -46,6 +48,8 @@ class GamesHistoryFragment : Fragment() {
         val history = GamesHistoryStore.read()
         val activeKey = activeSessionKey()
 
+        root.addView(toolbar(ctx))
+
         if (history.isEmpty()) {
             root.addView(emptyState(ctx))
             return
@@ -57,6 +61,53 @@ class GamesHistoryFragment : Fragment() {
             })
             entries.forEach { root.addView(card(ctx, it, it.key == activeKey)) }
         }
+    }
+
+    private fun toolbar(ctx: Context): View {
+        val bar = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, px(4f), 0, px(8f))
+        }
+        bar.addView(
+            LauncherSampleUi.accentButton(ctx, "Playtime stats", R.drawable.lucide_activity) {
+                (activity as? com.chevstrap.rbx.SettingsActivity)?.movePage(
+                    com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel.PAGE_PLAYTIME
+                )
+            },
+            LinearLayout.LayoutParams(0, px(38f), 1f).apply { marginEnd = px(6f) }
+        )
+        bar.addView(
+            LauncherSampleUi.smallButton(ctx, "Pin by Place ID") { pinPlaceDialog(ctx) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(38f))
+        )
+        return bar
+    }
+
+    private fun pinPlaceDialog(ctx: Context) {
+        val activity = FluentDialog.activity(ctx) ?: return
+        FluentDialog.showInput(
+            activity = activity,
+            title = "Pin game shortcut",
+            subtitle = "Enter a Roblox Place ID to pin it to the home screen.",
+            icon = R.drawable.lucide_house,
+            hint = "Place ID",
+            initial = "",
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER,
+            positiveText = activity.getString(android.R.string.ok),
+            secondaryText = activity.getString(android.R.string.cancel),
+            onSubmit = { value ->
+                val placeId = value.trim().toLongOrNull()
+                if (placeId != null) {
+                    val ok = GameShortcuts.pinPlace(ctx, placeId, "Place $placeId")
+                    android.widget.Toast.makeText(
+                        ctx,
+                        if (ok) "Shortcut requested" else "Could not pin shortcut",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
     }
 
     private fun activeSessionKey(): String? {
@@ -133,6 +184,15 @@ class GamesHistoryFragment : Fragment() {
         if (entry.serverType == ServerType.RESERVED) meta.addView(LauncherSampleUi.statusBadge(ctx, "Reserved", FluentTheme.WARNING).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(22f)).apply { marginStart = px(6f) } })
         copy.addView(meta)
         card.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        card.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_house, LauncherSampleUi.MUTED) {
+            val ok = GameShortcuts.pin(ctx, entry)
+            android.widget.Toast.makeText(
+                ctx,
+                if (ok) "Shortcut requested" else "Could not pin shortcut",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }, LinearLayout.LayoutParams(px(34f), px(34f)).apply { marginStart = px(6f) })
 
         card.addView(LauncherSampleUi.accentButton(ctx, ResourceManagerEx.getStringOrEmpty(ctx, R.string.context_menu_game_history_rejoin), R.drawable.lucide_play) {
             try {

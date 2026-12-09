@@ -19,6 +19,7 @@ class SettingsScreenViewModel : ViewModel() {
         const val PAGE_LOGS = "Logs"
         const val PAGE_LOG_VIEWER = "LogViewer"
         const val PAGE_GAMES_HISTORY = "GamesHistory"
+        const val PAGE_PLAYTIME = "Playtime"
     }
 
     var currentPage: String? = null
@@ -67,7 +68,8 @@ class SettingsScreenViewModel : ViewModel() {
             PAGE_LOGIN_WEB,
             PAGE_LOGS,
             PAGE_LOG_VIEWER,
-            PAGE_GAMES_HISTORY -> true
+            PAGE_GAMES_HISTORY,
+            PAGE_PLAYTIME -> true
 
             else -> false
         }
@@ -142,6 +144,8 @@ class SettingsScreenViewModel : ViewModel() {
                     R.string.menu_integrations_game_history_title
                 )
             }
+
+            PAGE_PLAYTIME -> "Playtime stats"
 
             else -> {
                 throw IllegalArgumentException(

@@ -79,6 +79,25 @@ object HTTPFetcher {
     }
 
     @JvmStatic
+    @Throws(IOException::class)
+    fun getRawText(urlString: String): String {
+        val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            requestMethod = "GET"
+        }
+        try {
+            val responseCode = connection.responseCode
+            if (responseCode != HttpURLConnection.HTTP_OK) {
+                throw IOException("HTTP request failed with code $responseCode")
+            }
+            return connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    @JvmStatic
     @Throws(IOException::class, JSONException::class)
     fun postJson(
         url: String,

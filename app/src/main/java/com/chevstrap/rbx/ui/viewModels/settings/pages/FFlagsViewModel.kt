@@ -31,6 +31,30 @@ class FFlagsViewModel {
         get() = App.config.data.flagTweakTextures
         set(value) { App.config.data.flagTweakTextures = value }
 
+    var validateFastFlagAllowlist: Boolean
+        get() = App.config.data.validateFastFlagAllowlist
+        set(value) {
+            App.config.data.validateFastFlagAllowlist = value
+            App.saveConfigIfChanged()
+        }
+
+    fun disallowedFlags(allowlist: Set<String>): List<String> =
+        com.chevstrap.rbx.utility.fflags.FastFlagValidator.disallowedFlags(
+            tweakFlags,
+            allowlist,
+            validateFastFlagAllowlist
+        )
+
+    fun cleanDisallowedFlags(allowlist: Set<String>): Int {
+        val cleaned = com.chevstrap.rbx.utility.fflags.FastFlagValidator.clean(tweakFlags, allowlist)
+        val removed = tweakFlags.size - cleaned.size
+        if (removed > 0) {
+            App.config.data.flagTweakFlags = cleaned
+            App.saveConfigIfChanged()
+        }
+        return removed
+    }
+
     fun setTweakFlag(name: String, value: String, previousName: String? = null) {
         val key = name.trim()
         if (key.isEmpty()) return

@@ -55,6 +55,30 @@ object SettingsHome {
             MethodAction { chevstrap.importCustomAppBackground() }
         )
 
+        fragment.addSection(parent, "Profiles")
+        fragment.addDropdown(
+            "Active profile",
+            "Applies the selected FastFlag profile, region and virtual space package.",
+            parent,
+            NullUiRows.options(
+                com.chevstrap.rbx.utility.profiles.ProfileStore.profiles()
+                    .map { it.id to it.name }
+            ),
+            MethodPair(chevstrap, ChevstrapViewModel::activeProfileId)
+        )
+        fragment.addButton(
+            "Capture current as profile",
+            "Save the current FastFlags, region and virtual space package as a new profile.",
+            parent,
+            MethodAction { chevstrap.captureProfile() }
+        )
+        fragment.addButton(
+            "Delete active profile",
+            "Removes the active profile (the default profile is protected).",
+            parent,
+            MethodAction { chevstrap.deleteActiveProfile() }
+        )
+
         fragment.addSection(
             parent,
             NullUiRows.string(

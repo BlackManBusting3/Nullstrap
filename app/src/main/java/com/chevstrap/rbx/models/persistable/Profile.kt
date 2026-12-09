@@ -1,0 +1,17 @@
+package com.chevstrap.rbx.models.persistable
+
+import kotlinx.serialization.Serializable
+
+/**
+ * A reusable bundle of FastFlags, user mod file names and launch preferences that can be
+ * applied to the current client configuration in one tap.
+ */
+@Serializable
+data class Profile(
+    var id: String = "default",
+    var name: String = "Default",
+    var flags: Map<String, String> = emptyMap(),
+    var modFileNames: List<String> = emptyList(),
+    var virtualSpacePackage: String = "",
+    var region: String = "auto"
+)

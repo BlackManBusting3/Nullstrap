@@ -36,6 +36,7 @@ import com.chevstrap.rbx.ui.views.settings.pages.LogsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LoginWebFragment
 import com.chevstrap.rbx.ui.views.settings.pages.GamesHistoryFragment
 import com.chevstrap.rbx.ui.views.settings.pages.ModsFragment
+import com.chevstrap.rbx.ui.views.settings.pages.PlaytimeStatsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.SettingsHomeFragment
 import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.ui.views.settings.SettingsScreen
@@ -467,6 +468,9 @@ class SettingsActivity : AppCompatActivity() {
             SettingsScreenViewModel.PAGE_GAMES_HISTORY ->
                 GamesHistoryFragment()
 
+            SettingsScreenViewModel.PAGE_PLAYTIME ->
+                PlaytimeStatsFragment()
+
             SettingsScreenViewModel.PAGE_LOGS -> LogsFragment()
 
             SettingsScreenViewModel.PAGE_LOG_VIEWER ->
@@ -676,6 +680,7 @@ class SettingsActivity : AppCompatActivity() {
                         SettingsScreenViewModel.PAGE_LOGS -> movePage(SettingsScreenViewModel.PAGE_SETTINGS)
 
                         SettingsScreenViewModel.PAGE_LOGIN_WEB, SettingsScreenViewModel.PAGE_GAMES_HISTORY -> movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
+                        SettingsScreenViewModel.PAGE_PLAYTIME -> movePage(SettingsScreenViewModel.PAGE_GAMES_HISTORY)
 
                         SettingsScreenViewModel.PAGE_LOGGED -> movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
 

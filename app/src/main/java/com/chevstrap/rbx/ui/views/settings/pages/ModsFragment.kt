@@ -18,11 +18,15 @@ import com.chevstrap.rbx.ConfigManager
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
+import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.ModsViewModel
 import com.chevstrap.rbx.ui.viewModels.settings.pages.UserModSummary
 import com.chevstrap.rbx.ui.viewModels.settings.pages.UserModsStore
 import com.chevstrap.rbx.ui.views.customDialogs.ModEditorFragment
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
+import com.chevstrap.rbx.utility.mods.ModFeed
+import com.chevstrap.rbx.utility.profiles.ProfileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,6 +38,7 @@ class ModsFragment : Fragment() {
     private val rows = NullSampleRows { context }
     private var contentRoot: LinearLayout? = null
     private var userModsContainer: LinearLayout? = null
+    private val settings = ModsSettings()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -166,6 +171,7 @@ class ModsFragment : Fragment() {
         parent.addView(LauncherSampleUi.searchField(ctx, "Search mods") { query -> filterRows(searchTargets, query) })
 
         Mods.addEveryPresets(ctx, parent, this)
+        addBrowserAndProfiles(parent)
 
         userModsContainer = LauncherSampleUi.collapsibleSection(ctx, parent, "Custom mods", action = LauncherSampleUi.smallButton(ctx, "Add") { showEditor(null) })
 
@@ -435,6 +441,114 @@ class ModsFragment : Fragment() {
             },
             null
         )
+    }
+
+    private fun addBrowserAndProfiles(parent: LinearLayout) {
+        rows.section(parent, "Mod browser & profiles")
+
+        rows.action(
+            "Browse community mods",
+            "Fetch the JSON feed and install mods without overwriting each other.",
+            R.drawable.lucide_file_text,
+            MethodAction { showModFeed() },
+            true
+        )
+        rows.textValue(
+            title = "Mod feed URL",
+            subtitle = "Optional JSON feed of community mods. Leave empty to disable browsing.",
+            method = MethodPair(settings, ModsSettings::feedUrl),
+            icon = R.drawable.lucide_link_2,
+            parent = parent,
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                    android.text.InputType.TYPE_TEXT_VARIATION_URI
+        )
+
+        rows.dropdown(
+            title = "Active profile",
+            subtitle = "Applies the selected FastFlag profile and its linked launch settings.",
+            options = NullUiRows.options(ProfileStore.profiles().map { it.id to it.name }),
+            method = MethodPair(settings, ModsSettings::activeProfileId),
+            icon = R.drawable.lucide_user,
+            parent = parent
+        )
+        rows.textValue(
+            title = "Virtual space package",
+            subtitle = "Package name of the cloned client / virtual space instance bound to this profile.",
+            method = MethodPair(settings, ModsSettings::virtualSpacePackage),
+            icon = R.drawable.lucide_layers,
+            parent = parent,
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+        )
+    }
+
+    private fun showModFeed() {
+        val ctx = context ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = ModFeed.fetch()
+            val mods = result.getOrNull()
+            withContext(Dispatchers.Main) {
+                if (!isAdded) return@withContext
+                if (mods.isNullOrEmpty()) {
+                    Frontend.showMessageBox(
+                        requireActivity(),
+                        "No community mods are available. Set a valid Mod feed URL first."
+                    )
+                    return@withContext
+                }
+                FluentDialog.showList(
+                    activity = requireActivity(),
+                    title = "Community mods",
+                    items = mods.map { mod ->
+                        FluentDialog.Item(
+                            title = mod.name,
+                            subtitle = mod.description.ifBlank { mod.target },
+                            icon = R.drawable.lucide_file_text,
+                            onClick = { installFeedMod(mod) }
+                        )
+                    },
+                    closeText = ResourceManagerEx.getStringOrEmpty(requireContext(), R.string.common_close),
+                    icon = R.drawable.lucide_file_text
+                )
+            }
+        }
+    }
+
+    private fun installFeedMod(mod: com.chevstrap.rbx.utility.mods.FeedMod) {
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val content = ModFeed.download(mod).getOrNull()
+            val error = if (content == null) {
+                "download_failed"
+            } else {
+                UserModsStore.save(mod.name, mod.description, content)
+            }
+            withContext(Dispatchers.Main) {
+                if (!isAdded) return@withContext
+                if (error == null) {
+                    android.widget.Toast.makeText(
+                        requireContext(),
+                        "Installed ${mod.name}",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    loadUserMods()
+                } else {
+                    Frontend.showMessageBox(requireActivity(), "Could not install ${mod.name}: $error")
+                }
+            }
+        }
+    }
+
+    private class ModsSettings {
+        var feedUrl: String
+            get() = App.config.data.modFeedUrl
+            set(value) { App.config.data.modFeedUrl = value.trim() }
+
+        var virtualSpacePackage: String
+            get() = App.config.data.virtualSpacePackage
+            set(value) { App.config.data.virtualSpacePackage = value.trim() }
+
+        var activeProfileId: String
+            get() = ProfileStore.active().id
+            set(value) { ProfileStore.applyById(value) }
     }
 
     private fun iconFor(title: String): Int {

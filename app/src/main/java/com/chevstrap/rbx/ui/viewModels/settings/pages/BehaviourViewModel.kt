@@ -48,4 +48,40 @@ class BehaviourViewModel {
                 App.config.data.preferredRobloxApp = "global"
             }
         }
+
+    var preferredRegion: String
+        get() = App.config.data.preferredRegion
+        set(value) {
+            App.config.data.preferredRegion = value
+            App.saveConfigIfChanged()
+        }
+
+    var afkAutoRejoinEnabled: Boolean
+        get() = App.config.data.afkAutoRejoinEnabled
+        set(value) {
+            App.config.data.afkAutoRejoinEnabled = value
+            App.saveConfigIfChanged()
+            if (!value) com.chevstrap.rbx.utility.AfkRejoinService.stop(App.appContext)
+        }
+
+    var afkAutoRejoinCooldownSeconds: String
+        get() = App.config.data.afkAutoRejoinCooldownSeconds.toString()
+        set(value) {
+            App.config.data.afkAutoRejoinCooldownSeconds = value.toIntOrNull()?.coerceIn(5, 600) ?: 60
+            App.saveConfigIfChanged()
+        }
+
+    var afkAutoRejoinMaxRetries: String
+        get() = App.config.data.afkAutoRejoinMaxRetries.toString()
+        set(value) {
+            App.config.data.afkAutoRejoinMaxRetries = value.toIntOrNull()?.coerceIn(1, 10) ?: 3
+            App.saveConfigIfChanged()
+        }
+
+    var playtimeTrackingEnabled: Boolean
+        get() = App.config.data.playtimeTrackingEnabled
+        set(value) {
+            App.config.data.playtimeTrackingEnabled = value
+            App.saveConfigIfChanged()
+        }
 }

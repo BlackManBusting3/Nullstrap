@@ -71,6 +71,49 @@ object LauncherHome {
             parent,
             NullUiRows.label(
                 context,
+                "nullstrap_region_title",
+                "Region & quick actions"
+            )
+        )
+
+        fragment.addDropdown(
+            "Preferred server region",
+            "Used by the Region hop action in the in-game notification and Quick Settings tile.",
+            parent,
+            NullUiRows.options(com.chevstrap.rbx.utility.RegionPreferences.REGIONS),
+            MethodPair(behaviour, BehaviourViewModel::preferredRegion)
+        )
+
+        fragment.addToggle(
+            "afk_auto_rejoin",
+            "AFK auto-rejoin",
+            "Detect an idle disconnect and relaunch the last experience. Cooldown and retry limits prevent crash loops.",
+            parent,
+            MethodPair(behaviour, BehaviourViewModel::afkAutoRejoinEnabled)
+        )
+
+        fragment.addDropdown(
+            "AFK rejoin cooldown",
+            "Delay before each relaunch attempt.",
+            parent,
+            NullUiRows.options(listOf("15" to "15 seconds", "30" to "30 seconds", "60" to "60 seconds", "120" to "120 seconds", "300" to "5 minutes")),
+            MethodPair(behaviour, BehaviourViewModel::afkAutoRejoinCooldownSeconds),
+            "afk_auto_rejoin"
+        )
+
+        fragment.addDropdown(
+            "AFK rejoin max retries",
+            "Give up after this many failed attempts.",
+            parent,
+            NullUiRows.options(listOf("1" to "1 attempt", "2" to "2 attempts", "3" to "3 attempts", "5" to "5 attempts", "10" to "10 attempts")),
+            MethodPair(behaviour, BehaviourViewModel::afkAutoRejoinMaxRetries),
+            "afk_auto_rejoin"
+        )
+
+        fragment.addSection(
+            parent,
+            NullUiRows.label(
+                context,
                 "nullstrap_rpc_title",
                 NullUiRows.string(
                     context,
@@ -370,6 +413,31 @@ object LauncherHome {
                 )
             }
         }
+
+        fragment.addSection(
+            parent,
+            NullUiRows.label(context, "nullstrap_playtime_title", "Playtime")
+        )
+
+        fragment.addToggle(
+            "playtime_tracking",
+            "Track local playtime",
+            "Record session start/end times on this device only.",
+            parent,
+            MethodPair(behaviour, BehaviourViewModel::playtimeTrackingEnabled)
+        )
+
+        fragment.addButton(
+            "Playtime stats",
+            "Total playtime, hours per experience, recent sessions and daily streaks.",
+            parent,
+            MethodAction {
+                (fragment.activity as? com.chevstrap.rbx.SettingsActivity)?.movePage(
+                    com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel.PAGE_PLAYTIME
+                )
+            },
+            R.drawable.lucide_activity
+        )
     }
 
     private fun lastPlayedLabel(playedAtMillis: Long): String {

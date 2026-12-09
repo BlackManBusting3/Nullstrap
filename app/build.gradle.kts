@@ -53,4 +53,6 @@ dependencies {
 
     implementation(projects.gateway)
     implementation(projects.common)
+
+    testImplementation(libs.junit)
 }
