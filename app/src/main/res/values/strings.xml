@@ -96,6 +96,7 @@
     <string name="dialog_rovalra_place_fallback">Place %1$d</string>
     <string name="dialog_rovalra_launch_failed">Could not launch that Roblox experience.</string>
     <string name="dialog_rovalra_server_counts_title">Servers by region</string>
+    <string name="dialog_rovalra_place_description">Enter a Roblox Place ID to look up its server counts.</string>
     <string name="dialog_rovalra_server_counts_result_title">Servers for place %1$d</string>
     <string name="dialog_rovalra_server_counts_total">Total servers: %1$d</string>
     <string name="dialog_rovalra_server_counts_versions">Tracked place versions: %1$d – %2$d</string>

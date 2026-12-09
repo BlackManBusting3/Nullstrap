@@ -1,30 +1,25 @@
 package com.chevstrap.rbx.ui.views.settings.pages
 
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
-import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
-import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.FFlagsViewModel
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.utility.FlagTweaks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -136,45 +131,64 @@ class FFlagsFragment : Fragment() {
 
     private fun showEditor(name: String?, value: String?) {
         val ctx = requireContext()
-        val pad = LauncherSampleUi.px(ctx, 20f)
-        val nameInput = EditText(ctx).apply {
-            hint = str(R.string.menu_fflags_name_hint)
-            isSingleLine = true
-            setText(name.orEmpty())
-        }
-        val valueInput = EditText(ctx).apply {
-            hint = str(R.string.menu_fflags_value_hint)
-            isSingleLine = true
-            setText(value.orEmpty())
-        }
+        val nameInput = FluentDialog.inputField(
+            ctx,
+            str(R.string.menu_fflags_name_hint),
+            name.orEmpty()
+        )
+        val valueInput = FluentDialog.inputField(
+            ctx,
+            str(R.string.menu_fflags_value_hint),
+            value.orEmpty()
+        )
         val layout = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, LauncherSampleUi.px(ctx, 8f), pad, 0)
+            setPadding(
+                LauncherSampleUi.px(ctx, 24f),
+                0,
+                LauncherSampleUi.px(ctx, 24f),
+                LauncherSampleUi.px(ctx, 20f)
+            )
             addView(nameInput)
-            addView(valueInput)
+            addView(
+                valueInput,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = LauncherSampleUi.px(ctx, 10f) }
+            )
         }
 
-        AlertDialog.Builder(ctx)
-            .setTitle(if (name == null) str(R.string.menu_fflags_add_fast_flag_title) else name)
-            .setView(layout)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+        FluentDialog.showContent(
+            activity = requireActivity(),
+            title = if (name == null) str(R.string.menu_fflags_add_fast_flag_title) else name,
+            icon = R.drawable.lucide_flag,
+            body = layout,
+            primaryText = getString(android.R.string.ok),
+            secondaryText = getString(android.R.string.cancel),
+            showKeyboard = true,
+            onShown = { nameInput.requestFocus() },
+            onPrimary = {
                 val newName = nameInput.text.toString().trim()
-                if (newName.isEmpty()) return@setPositiveButton
-
-                viewModel.setTweakFlag(newName, valueInput.text.toString(), name)
-                refresh()
-                requirePrivilege(
-                    onNoPrivilege = {
-                        showDarkToast(str(R.string.menu_fflags_fast_flag_saved_unapplied), Toast.LENGTH_LONG)
+                if (newName.isEmpty()) {
+                    nameInput.error = str(R.string.menu_mods_name_required)
+                    false
+                } else {
+                    viewModel.setTweakFlag(newName, valueInput.text.toString(), name)
+                    refresh()
+                    requirePrivilege(
+                        onNoPrivilege = {
+                            showDarkToast(str(R.string.menu_fflags_fast_flag_saved_unapplied), Toast.LENGTH_LONG)
+                        }
+                    ) {
+                        applyTweaks {
+                            showDarkToast(str(R.string.menu_fflags_fast_flag_saved), Toast.LENGTH_SHORT)
+                        }
                     }
-                ) {
-                    applyTweaks {
-                        showDarkToast(str(R.string.menu_fflags_fast_flag_saved), Toast.LENGTH_SHORT)
-                    }
+                    true
                 }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        )
     }
 
     private fun deleteTweakFlag(name: String) {
@@ -352,24 +366,12 @@ class FFlagsFragment : Fragment() {
     }
 
     private fun showOutput(title: String, output: String) {
-        val ctx = requireContext()
-        val padding = LauncherSampleUi.px(ctx, 16f)
-        val text = TextView(ctx).apply {
-            this.text = output
-            typeface = Typeface.MONOSPACE
-            textSize = 11f
-            setTextColor(FluentTheme.TEXT.toColorInt())
-            setPadding(padding, padding / 2, padding, padding / 2)
-        }
-        val scroll = ScrollView(ctx).apply {
-            addView(text, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-
-        AlertDialog.Builder(ctx)
-            .setTitle(title)
-            .setView(scroll)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
+        FluentDialog.showText(
+            activity = requireActivity(),
+            title = title,
+            text = output,
+            primaryText = getString(android.R.string.ok)
+        )
     }
 
     private fun str(id: Int): String = ResourceManagerEx.getStringOrEmpty(requireContext(), id)
