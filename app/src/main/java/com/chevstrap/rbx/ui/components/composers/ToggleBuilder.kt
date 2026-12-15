@@ -359,7 +359,7 @@ object ToggleBuilder {
             }
         )
 
-        ComponentAppearance.applyCompactDensity(toggleView)
+        ComponentAppearance.applyCompactLayout(toggleView)
         return result
     }
 }

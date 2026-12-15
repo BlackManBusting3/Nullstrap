@@ -56,7 +56,7 @@ object SmallButtonBuilder {
 
         buttonView.layoutParams = params
 
-        ComponentAppearance.applyCompactDensity(buttonView)
+        ComponentAppearance.applyCompactLayout(buttonView)
         return SmallButtonResult(
             buttonView,
             container,

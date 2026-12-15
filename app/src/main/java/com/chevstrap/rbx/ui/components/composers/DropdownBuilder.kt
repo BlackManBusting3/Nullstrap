@@ -449,7 +449,7 @@ object DropdownBuilder {
             )
         }
 
-        ComponentAppearance.applyCompactDensity(dropDownView)
+        ComponentAppearance.applyCompactLayout(dropDownView)
         return result
     }
 }

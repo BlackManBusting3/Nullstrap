@@ -17,7 +17,7 @@ import com.chevstrap.rbx.R
 
 object ComponentAppearance {
     @JvmStatic
-    fun applyCompactDensity(root: View) {
+    fun applyCompactLayout(root: View) {
         if (!FluentTheme.compactGuiEnabled) return
 
         val density = root.resources.displayMetrics.density

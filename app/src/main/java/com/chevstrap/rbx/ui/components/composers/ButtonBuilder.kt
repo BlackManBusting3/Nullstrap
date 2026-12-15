@@ -128,7 +128,7 @@ object ButtonBuilder {
             selectedMethod?.invoke()
         }
 
-        ComponentAppearance.applyCompactDensity(buttonView)
+        ComponentAppearance.applyCompactLayout(buttonView)
         return ButtonResult(
             buttonView,
             container,
