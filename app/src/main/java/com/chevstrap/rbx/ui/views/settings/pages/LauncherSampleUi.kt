@@ -113,8 +113,8 @@ object LauncherSampleUi {
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(context, 2f), px(context, 20f), px(context, 2f), px(context, 6f))
-            addView(label(context, title, 14f, TEXT, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            setPadding(px(context, 2f), px(context, FluentTheme.density(12f, 20f)), px(context, 2f), px(context, FluentTheme.density(4f, 6f)))
+            addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             if (!trailing.isNullOrEmpty()) addView(label(context, trailing, 12f, SUBTLE))
         }
     }
@@ -123,7 +123,7 @@ object LauncherSampleUi {
         val prefs = context.getSharedPreferences(SECTION_PREFS, Context.MODE_PRIVATE)
         val key = title.lowercase()
         var collapsed = prefs.getBoolean(key, false)
-        val pad = px(context, 8f)
+        val pad = px(context, FluentTheme.density(6f, 8f))
 
         val chevron = ImageView(context).apply {
             setImageResource(R.drawable.lucide_chevron_down)
@@ -135,14 +135,15 @@ object LauncherSampleUi {
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(context, 4f), px(context, 12f), 0, px(context, 2f))
+            setPadding(px(context, 3f), px(context, FluentTheme.density(7f, 12f)), 0, px(context, 2f))
             background = pressable(context, null)
             isClickable = true
             isFocusable = true
-            addView(label(context, title, 14f, TEXT, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            if (!trailing.isNullOrEmpty()) addView(label(context, trailing, 12f, SUBTLE))
+            addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (!trailing.isNullOrEmpty()) addView(label(context, trailing, FluentTheme.density(11f, 12f), SUBTLE))
             if (action != null) addView(action, (action.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)).apply { marginStart = px(context, 8f) })
-            addView(chevron, LinearLayout.LayoutParams(px(context, 32f), px(context, 32f)))
+            val chevronSize = px(context, FluentTheme.density(28f, 32f))
+            addView(chevron, LinearLayout.LayoutParams(chevronSize, chevronSize))
         }
 
         body.visibility = if (collapsed) View.GONE else View.VISIBLE
@@ -162,6 +163,10 @@ object LauncherSampleUi {
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             tag = GROUP_TAG
+            if (FluentTheme.compactGuiEnabled) {
+                background = rounded(context, SURFACE, FluentTheme.CARD_RADIUS, BORDER)
+                clipToOutline = true
+            }
         }
     }
 
@@ -179,16 +184,32 @@ object LauncherSampleUi {
             visibility = View.GONE
             tag = PANEL_TAG
             background = rounded(context, FluentTheme.SURFACE_2, FluentTheme.CARD_RADIUS, BORDER_STRONG)
-            setPadding(px(context, 4f), px(context, 2f), px(context, 4f), px(context, 2f))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = px(context, 3f) }
+            val inset = px(context, FluentTheme.density(3f, 4f))
+            setPadding(inset, px(context, 2f), inset, px(context, 2f))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = px(context, FluentTheme.density(2f, 3f)) }
         }
     }
 
     fun addCardRow(card: LinearLayout, row: View) {
         val ctx = card.context
         if (card.tag == GROUP_TAG) {
+            if (FluentTheme.compactGuiEnabled) {
+                if (card.childCount > 0) {
+                    card.addView(View(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(ctx, 1f)).apply {
+                            marginStart = px(ctx, 12f)
+                            marginEnd = px(ctx, 12f)
+                        }
+                        setBackgroundColor(BORDER.toColorInt())
+                    })
+                }
+                row.background = if (row.isClickable) pressable(ctx, null) else null
+                card.addView(row)
+                return
+            }
             row.background = cardBackground(ctx, row.isClickable)
-            card.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, px(ctx, 4f), 0, px(ctx, 4f)) })
+            val gap = px(ctx, FluentTheme.density(2f, 4f))
+            card.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, gap, 0, gap) })
             return
         }
 
@@ -216,8 +237,10 @@ object LauncherSampleUi {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = px(context, 64f)
-            setPadding(px(context, horizontalPaddingDp), px(context, 12f), px(context, horizontalPaddingDp), px(context, 12f))
+            minimumHeight = px(context, FluentTheme.density(52f, 64f))
+            val horizontalPadding = px(context, FluentTheme.density(12f, horizontalPaddingDp))
+            val verticalPadding = px(context, FluentTheme.density(7f, 12f))
+            setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
             isClickable = onClick != null
             isFocusable = onClick != null
             if (onClick != null) setOnClickListener { onClick() }
@@ -228,17 +251,17 @@ object LauncherSampleUi {
                 setImageResource(icon)
                 imageTintList = ColorStateList.valueOf((iconColor ?: TEXT).toColorInt())
                 scaleType = ImageView.ScaleType.FIT_CENTER
-            }, LinearLayout.LayoutParams(px(context, 20f), px(context, 20f)).apply { marginEnd = px(context, 16f) })
+            }, LinearLayout.LayoutParams(px(context, FluentTheme.density(18f, 20f)), px(context, FluentTheme.density(18f, 20f))).apply { marginEnd = px(context, FluentTheme.density(12f, 16f)) })
         }
 
         val copy = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        copy.addView(label(context, title, 14f, TEXT, true))
+        copy.addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true))
         if (!subtitle.isNullOrEmpty()) {
-            copy.addView(label(context, subtitle, 12f, MUTED).apply {
-                maxLines = 2
+            copy.addView(label(context, subtitle, FluentTheme.density(11f, 12f), MUTED).apply {
+                maxLines = if (FluentTheme.compactGuiEnabled) 1 else 2
                 tag = SUBTITLE_TAG
                 setPadding(0, px(context, 2f), 0, 0)
             })
@@ -257,28 +280,29 @@ object LauncherSampleUi {
 
         val endControl = control ?: if (onClick != null) chevron(context) else null
         if (endControl != null) {
-            row.addView(endControl, (endControl.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)).apply { marginStart = px(context, 12f) })
+            row.addView(endControl, (endControl.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)).apply { marginStart = px(context, FluentTheme.density(8f, 12f)) })
         }
 
         return row
     }
 
     fun smallButton(context: Context, text: String, onClick: () -> Unit): TextView {
-        return label(context, text, 13f, TEXT).apply {
+        return label(context, text, FluentTheme.density(12f, 13f), TEXT).apply {
             gravity = Gravity.CENTER
-            setPadding(px(context, 12f), 0, px(context, 12f), 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, 32f))
+            val inset = px(context, FluentTheme.density(9f, 12f))
+            setPadding(inset, 0, inset, 0)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, FluentTheme.density(29f, 32f)))
             background = pressable(context, rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER_STRONG))
             setOnClickListener { onClick() }
         }
     }
 
     fun statusBadge(context: Context, text: String, color: String): TextView {
-        return label(context, text, 12f, color, true).apply {
+        return label(context, text, FluentTheme.density(11f, 12f), color, true).apply {
             gravity = Gravity.CENTER_VERTICAL
             compoundDrawablePadding = px(context, 6f)
-            setPadding(px(context, 8f), 0, px(context, 10f), 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, 24f))
+            setPadding(px(context, FluentTheme.density(6f, 8f)), 0, px(context, FluentTheme.density(8f, 10f)), 0)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, FluentTheme.density(22f, 24f)))
             setStatusBadge(context, this, text, color)
         }
     }
@@ -313,9 +337,10 @@ object LauncherSampleUi {
     }
 
     fun iconButton(context: Context, icon: Int, color: String = TEXT, onClick: () -> Unit): ImageView {
-        val pad = px(context, 8f)
+        val pad = px(context, FluentTheme.density(6f, 8f))
         return ImageView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(px(context, 32f), px(context, 32f)).apply { marginStart = px(context, 4f) }
+            val size = px(context, FluentTheme.density(28f, 32f))
+            layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = px(context, 3f) }
             setImageResource(icon)
             imageTintList = ColorStateList.valueOf(color.toColorInt())
             setPadding(pad, pad, pad, pad)
@@ -325,9 +350,10 @@ object LauncherSampleUi {
     }
 
     fun chevron(context: Context): View {
-        val pad = px(context, 8f)
+        val pad = px(context, FluentTheme.density(6f, 8f))
         return ImageView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(px(context, 32f), px(context, 32f))
+            val size = px(context, FluentTheme.density(28f, 32f))
+            layoutParams = LinearLayout.LayoutParams(size, size)
             setImageResource(R.drawable.lucide_chevron_right)
             imageTintList = ColorStateList.valueOf(MUTED.toColorInt())
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -336,10 +362,11 @@ object LauncherSampleUi {
     }
 
     fun accentButton(context: Context, text: String, icon: Int? = null, onClick: () -> Unit): TextView {
-        return label(context, text, 14f, FluentTheme.ON_ACCENT, true).apply {
+        return label(context, text, FluentTheme.density(13f, 14f), FluentTheme.ON_ACCENT, true).apply {
             gravity = Gravity.CENTER
-            minimumHeight = px(context, 48f)
-            setPadding(px(context, 20f), 0, px(context, 20f), 0)
+            minimumHeight = px(context, FluentTheme.density(42f, 48f))
+            val inset = px(context, FluentTheme.density(16f, 20f))
+            setPadding(inset, 0, inset, 0)
             val colors = ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
                 intArrayOf(FluentTheme.ACCENT_PRESSED.toColorInt(), ACCENT.toColorInt())
@@ -366,14 +393,15 @@ object LauncherSampleUi {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER_STRONG)
-            setPadding(px(context, 12f), 0, px(context, 6f), 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(context, 40f)).apply { setMargins(0, px(context, 3f), 0, px(context, 3f)) }
+            setPadding(px(context, FluentTheme.density(10f, 12f)), 0, px(context, 6f), 0)
+            val gap = px(context, FluentTheme.density(1f, 3f))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(context, FluentTheme.density(36f, 40f))).apply { setMargins(0, gap, 0, gap) }
         }
 
         val input = EditText(context).apply {
             this.hint = hint
             setText(initial)
-            textSize = 14f
+            textSize = FluentTheme.density(13f, 14f)
             setTextColor(TEXT.toColorInt())
             setHintTextColor(SUBTLE.toColorInt())
             background = null
@@ -405,9 +433,10 @@ object LauncherSampleUi {
         val content = label(ctx, text.toString(), 13f, TEXT).apply {
             maxLines = Int.MAX_VALUE
             ellipsize = null
-            maxWidth = (ctx.resources.displayMetrics.widthPixels - px(ctx, 48f)).coerceAtMost(px(ctx, 360f))
-            setLineSpacing(px(ctx, 2f).toFloat(), 1f)
-            setPadding(px(ctx, 12f), px(ctx, 8f), px(ctx, 12f), px(ctx, 10f))
+            maxWidth = (ctx.resources.displayMetrics.widthPixels - px(ctx, 40f)).coerceAtMost(px(ctx, FluentTheme.density(320f, 360f)))
+            setLineSpacing(px(ctx, FluentTheme.density(1f, 2f)).toFloat(), 1f)
+            val inset = px(ctx, FluentTheme.density(10f, 12f))
+            setPadding(inset, px(ctx, FluentTheme.density(6f, 8f)), inset, px(ctx, FluentTheme.density(8f, 10f)))
             background = rounded(ctx, SURFACE_2, FluentTheme.OVERLAY_RADIUS, BORDER_STRONG)
         }
         val popup = PopupWindow(content, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {
@@ -424,7 +453,8 @@ object LauncherSampleUi {
     fun hero(context: Context, title: String, badges: List<View>, onClick: () -> Unit): LinearLayout {
         val hero = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(px(context, 16f), px(context, 16f), px(context, 16f), px(context, 16f))
+            val inset = px(context, FluentTheme.density(12f, 16f))
+            setPadding(inset, inset, inset, inset)
             background = if (App.config.data.backgroundImageUri.isEmpty()) {
                 GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
@@ -436,7 +466,7 @@ object LauncherSampleUi {
             } else {
                 rounded(context, SURFACE, FluentTheme.HERO_RADIUS, BORDER)
             }
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(context, 3f) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(context, FluentTheme.density(2f, 3f)) }
         }
 
         val top = LinearLayout(context).apply {
@@ -447,15 +477,15 @@ object LauncherSampleUi {
         top.addView(ImageView(context).apply {
             setImageResource(R.drawable.lucide_rocket)
             imageTintList = ColorStateList.valueOf(ACCENT.toColorInt())
-        }, LinearLayout.LayoutParams(px(context, 28f), px(context, 28f)).apply { marginEnd = px(context, 12f) })
+        }, LinearLayout.LayoutParams(px(context, FluentTheme.density(24f, 28f)), px(context, FluentTheme.density(24f, 28f))).apply { marginEnd = px(context, FluentTheme.density(9f, 12f)) })
 
         val copy = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        copy.addView(label(context, title, 20f, TEXT, true))
+        copy.addView(label(context, title, FluentTheme.density(17f, 20f), TEXT, true))
 
         val metaRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, px(context, 6f), 0, 0)
+            setPadding(0, px(context, FluentTheme.density(4f, 6f)), 0, 0)
         }
         badges.forEach { badge ->
             metaRow.addView(badge, (badge.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, 24f))).apply { marginEnd = px(context, 6f) })
@@ -467,7 +497,7 @@ object LauncherSampleUi {
         top.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         hero.addView(top)
 
-        hero.addView(accentButton(context, title, R.drawable.lucide_play, onClick), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(context, 14f) })
+        hero.addView(accentButton(context, title, R.drawable.lucide_play, onClick), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(context, FluentTheme.density(10f, 14f)) })
         return hero
     }
 
@@ -547,17 +577,17 @@ object LauncherSampleUi {
         val currentValue = try { method.get() } catch (_: Exception) { "" }
         var selected = values.indexOf(currentValue).coerceAtLeast(0)
 
-        val pill = label(context, labels.getOrElse(selected) { "" }, 13f, TEXT).apply {
-            maxWidth = px(context, 150f)
-            minWidth = px(context, 96f)
+        val pill = label(context, labels.getOrElse(selected) { "" }, FluentTheme.density(12f, 13f), TEXT).apply {
+            maxWidth = px(context, FluentTheme.density(130f, 150f))
+            minWidth = px(context, FluentTheme.density(82f, 96f))
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            compoundDrawablePadding = px(context, 8f)
+            compoundDrawablePadding = px(context, FluentTheme.density(6f, 8f))
             val down = ContextCompat.getDrawable(context, R.drawable.lucide_chevron_down)?.mutate()
             down?.setBounds(0, 0, px(context, 14f), px(context, 14f))
             down?.setTint(MUTED.toColorInt())
             setCompoundDrawables(null, null, down, null)
-            setPadding(px(context, 11f), 0, px(context, 10f), 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, 32f))
+            setPadding(px(context, FluentTheme.density(8f, 11f)), 0, px(context, FluentTheme.density(8f, 10f)), 0)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, FluentTheme.density(30f, 32f)))
             background = pressable(context, rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER_STRONG))
         }
 

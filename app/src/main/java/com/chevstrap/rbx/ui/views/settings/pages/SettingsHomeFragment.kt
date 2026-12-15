@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
+import com.chevstrap.rbx.SettingsActivity
 import org.json.JSONArray
 
 class SettingsHomeFragment : Fragment() {
@@ -112,6 +113,24 @@ class SettingsHomeFragment : Fragment() {
             parentId = parentId,
             parentEnabled = parentEnabled,
             onToggle = onToggle
+        )
+    }
+
+
+    fun addCompactGuiBetaToggle() {
+        val ctx = context ?: return
+        val title = getString(R.string.settings_compact_gui)
+        val subtitle = getString(R.string.settings_compact_gui_description)
+        val holder = LauncherSampleUi.switch(ctx, App.config.data.compactGuiEnabled) { checked ->
+            App.config.data.compactGuiEnabled = checked
+            App.saveConfigIfChanged()
+            (activity as? SettingsActivity)?.refreshCompactGui()
+        }
+        rows.row(
+            title = title,
+            subtitle = subtitle,
+            icon = R.drawable.lucide_sparkles,
+            control = holder.view
         )
     }
 

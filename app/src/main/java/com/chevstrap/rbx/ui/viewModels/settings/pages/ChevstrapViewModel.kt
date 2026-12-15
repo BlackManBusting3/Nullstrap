@@ -12,6 +12,13 @@ import kotlin.collections.iterator
 
 class ChevstrapViewModel {
 
+    var compactGuiEnabled: Boolean
+        get() = App.config.data.compactGuiEnabled
+        set(value) {
+            App.config.data.compactGuiEnabled = value
+            App.saveConfigIfChanged()
+        }
+
     var liquidGlassEnabled: Boolean
         get() = App.config.data.liquidGlassEnabled
         set(value) {

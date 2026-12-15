@@ -128,6 +128,7 @@ object ButtonBuilder {
             selectedMethod?.invoke()
         }
 
+        ComponentAppearance.applyCompactLayout(buttonView)
         return ButtonResult(
             buttonView,
             container,

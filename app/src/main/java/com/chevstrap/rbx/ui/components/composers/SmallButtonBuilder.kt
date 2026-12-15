@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.R
+import com.chevstrap.rbx.ui.components.ComponentAppearance
 import com.chevstrap.rbx.ui.components.GlassStyle
 import com.chevstrap.rbx.ui.components.GlassStyleVariant
 import com.chevstrap.rbx.ui.components.FluentTheme
@@ -55,6 +56,7 @@ object SmallButtonBuilder {
 
         buttonView.layoutParams = params
 
+        ComponentAppearance.applyCompactLayout(buttonView)
         return SmallButtonResult(
             buttonView,
             container,

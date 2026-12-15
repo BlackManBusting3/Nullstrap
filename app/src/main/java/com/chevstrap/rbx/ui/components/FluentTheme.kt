@@ -7,7 +7,10 @@ object FluentTheme {
     val isMidnight: Boolean get() = App.config.data.appThemeInApp == "midnight"
 
     val isDark: Boolean get() = App.config.data.appThemeInApp != "light"
+    val compactGuiEnabled: Boolean get() = App.config.data.compactGuiEnabled
     val liquidGlassEnabled: Boolean get() = App.config.data.liquidGlassEnabled
+
+    fun density(compact: Float, legacy: Float): Float = if (compactGuiEnabled) compact else legacy
 
     private fun pick(midnight: String, dark: String, light: String): String {
         return when {

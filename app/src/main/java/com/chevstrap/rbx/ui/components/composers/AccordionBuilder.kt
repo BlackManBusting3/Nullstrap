@@ -218,6 +218,7 @@ object AccordionBuilder {
             }
         }
 
+        ComponentAppearance.applyCompactLayout(buttonView)
         return AccordionMenuResult(
             buttonView,
             container,

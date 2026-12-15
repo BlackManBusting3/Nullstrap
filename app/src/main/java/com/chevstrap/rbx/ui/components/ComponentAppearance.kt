@@ -5,15 +5,130 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.View.OnLayoutChangeListener
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.R
 
 object ComponentAppearance {
+    @JvmStatic
+    fun applyCompactLayout(root: View) {
+        if (!FluentTheme.compactGuiEnabled) return
+
+        val density = root.resources.displayMetrics.density
+        fun dp(value: Float) = (value * density + 0.5f).toInt()
+
+        fun compactRowBackground(): LayerDrawable {
+            val surface = GradientDrawable().apply {
+                setColor(FluentTheme.SURFACE.toColorInt())
+            }
+            val divider = GradientDrawable().apply {
+                setColor(FluentTheme.BORDER.toColorInt())
+            }
+            return LayerDrawable(arrayOf(surface, divider)).apply {
+                setLayerGravity(1, Gravity.BOTTOM)
+                setLayerWidth(1, ViewGroup.LayoutParams.MATCH_PARENT)
+                setLayerHeight(1, dp(1f))
+            }
+        }
+
+        fun visit(view: View) {
+            when (view.id) {
+                R.id.linear_hey -> {
+                    val params = view.layoutParams as? ViewGroup.MarginLayoutParams
+                    params?.let {
+                        it.topMargin = 0
+                        it.bottomMargin = 0
+                        view.layoutParams = it
+                    }
+                    val accordion = view.findViewById<View>(R.id.linear_hes) != null
+                    if (view is LinearLayout) {
+                        view.background = compactRowBackground()
+                        view.setPadding(0, 0, 0, 0)
+                        if (!accordion) {
+                            view.orientation = LinearLayout.HORIZONTAL
+                            view.minimumHeight = dp(52f)
+                        }
+                    }
+                }
+                R.id.linear_hes -> if (view is LinearLayout) {
+                    view.setPadding(dp(12f), dp(7f), dp(12f), dp(7f))
+                    view.minimumHeight = dp(52f)
+                }
+                R.id.linear_info -> if (view is LinearLayout) {
+                    view.setPadding(0, 0, 0, 0)
+                    (view.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+                        params.width = 0
+                        params.weight = 1.1f
+                        params.marginEnd = dp(10f)
+                        view.layoutParams = params
+                    }
+                }
+                R.id.linear_of_dropdown, R.id.linear_of_textbox -> if (view is LinearLayout) {
+                    (view.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+                        params.width = 0
+                        params.weight = 0.9f
+                        view.layoutParams = params
+                    }
+                }
+                R.id.linear_of_toggle, R.id.linear_of_button, R.id.linear_of_accordion -> if (view is LinearLayout) {
+                    (view.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+                        params.width = 0
+                        params.weight = 0.45f
+                        view.layoutParams = params
+                    }
+                }
+                R.id.textview_name_option -> if (view is TextView) {
+                    view.textSize = 12f
+                    view.includeFontPadding = false
+                    view.layoutParams = view.layoutParams.apply { width = ViewGroup.LayoutParams.MATCH_PARENT }
+                }
+                R.id.textview_is_desc -> if (view is TextView) {
+                    view.textSize = 11f
+                    view.includeFontPadding = false
+                    view.layoutParams = view.layoutParams.apply { width = ViewGroup.LayoutParams.MATCH_PARENT }
+                }
+                R.id.spinnercustom -> if (view is Spinner) {
+                    (view.layoutParams as? ViewGroup.LayoutParams)?.let {
+                        it.width = ViewGroup.LayoutParams.MATCH_PARENT
+                        it.height = dp(38f)
+                        view.layoutParams = it
+                    }
+                }
+                R.id.linear_edittext13 -> if (view is LinearLayout) {
+                    (view.layoutParams as? LinearLayout.LayoutParams)?.let {
+                        it.width = ViewGroup.LayoutParams.MATCH_PARENT
+                        it.height = dp(38f)
+                        view.layoutParams = it
+                    }
+                }
+                R.id.edittext -> if (view is TextView) view.textSize = 12f
+                R.id.linear_container_expander -> if (view is LinearLayout) {
+                    view.setBackgroundColor(FluentTheme.SURFACE_2.toColorInt())
+                    view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, dp(6f))
+                }
+                R.id.linear_expander -> if (view is LinearLayout) {
+                    (view.layoutParams as? LinearLayout.LayoutParams)?.let {
+                        it.marginStart = dp(12f)
+                        it.marginEnd = dp(12f)
+                        view.layoutParams = it
+                    }
+                }
+            }
+
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) visit(view.getChildAt(index))
+            }
+        }
+
+        visit(root)
+    }
+
     @JvmStatic
     fun styleButton(button: LinearLayout) {
         GlassStyle.apply(

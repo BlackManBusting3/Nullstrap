@@ -449,6 +449,7 @@ object DropdownBuilder {
             )
         }
 
+        ComponentAppearance.applyCompactLayout(dropDownView)
         return result
     }
 }

@@ -119,7 +119,7 @@ class NullSampleRows(private val context: () -> Context?) {
         }
 
         val valueButton = button ?: return
-        valueButton.minWidth = LauncherSampleUi.px(ctx, 64f)
+        valueButton.minWidth = LauncherSampleUi.px(ctx, FluentTheme.density(58f, 64f))
 
         if (parentId != null) toggles.addPill(LauncherSampleUi.PillHolder(valueButton), parentId)
 
@@ -182,7 +182,8 @@ class NullSampleRows(private val context: () -> Context?) {
         val target = parent ?: currentCard ?: return
         val holder = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, LauncherSampleUi.px(ctx, 3f), 0, LauncherSampleUi.px(ctx, 3f))
+            val vertical = LauncherSampleUi.px(ctx, FluentTheme.density(2f, 3f))
+            setPadding(0, vertical, 0, vertical)
         }
 
         fun swatch(index: Int) {
@@ -192,10 +193,12 @@ class NullSampleRows(private val context: () -> Context?) {
                 val card = LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    layoutParams = LinearLayout.LayoutParams(0, LauncherSampleUi.px(ctx, 72f), 1f).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LauncherSampleUi.px(ctx, FluentTheme.density(62f, 72f)), 1f).apply {
                         if (i > 0) marginStart = LauncherSampleUi.px(ctx, 8f)
                     }
-                    setPadding(LauncherSampleUi.px(ctx, 6f), LauncherSampleUi.px(ctx, 8f), LauncherSampleUi.px(ctx, 6f), LauncherSampleUi.px(ctx, 8f))
+                    val horizontal = LauncherSampleUi.px(ctx, FluentTheme.density(5f, 6f))
+                    val vertical = LauncherSampleUi.px(ctx, FluentTheme.density(6f, 8f))
+                    setPadding(horizontal, vertical, horizontal, vertical)
                     background = LauncherSampleUi.pressable(ctx, LauncherSampleUi.rounded(ctx, if (selected) FluentTheme.SURFACE_2 else FluentTheme.SURFACE, FluentTheme.CARD_RADIUS, if (selected) FluentTheme.ACCENT else FluentTheme.BORDER, if (selected) 2f else 1f))
                     setOnClickListener {
                         try { method.set(entry.second) } catch (_: Exception) {}
@@ -209,7 +212,7 @@ class NullSampleRows(private val context: () -> Context?) {
                     imageTintList = android.content.res.ColorStateList.valueOf(FluentTheme.ACCENT.toColorInt())
                     visibility = if (selected) View.VISIBLE else View.INVISIBLE
                 })
-                card.addView(LauncherSampleUi.label(ctx, entry.first, 12f, FluentTheme.TEXT, selected).apply {
+                card.addView(LauncherSampleUi.label(ctx, entry.first, FluentTheme.density(11f, 12f), FluentTheme.TEXT, selected).apply {
                     gravity = Gravity.CENTER
                     setPadding(0, LauncherSampleUi.px(ctx, 6f), 0, 0)
                 })

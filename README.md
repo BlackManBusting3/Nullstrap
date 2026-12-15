@@ -10,6 +10,10 @@
 
 </div>
 
+## About this branch
+
+`ui-redesign` is where the app's screens and styling are being updated. It builds on the newer changes in `experimental` and focuses on how Nullstrap looks, while keeping the existing settings and actions working.
+
 ## Features
 
 - A practical Discord Rich Presence feature that lets your friends know which Roblox game you're currently playing. However, it uses a Discord Gateway connection, **Use this at your own risk.**
