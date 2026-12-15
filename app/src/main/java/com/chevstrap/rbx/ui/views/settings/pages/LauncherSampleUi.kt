@@ -154,6 +154,10 @@ object LauncherSampleUi {
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             tag = GROUP_TAG
+            if (FluentTheme.compactGuiEnabled) {
+                background = rounded(context, SURFACE, FluentTheme.CARD_RADIUS, BORDER)
+                clipToOutline = true
+            }
         }
     }
 
@@ -180,6 +184,20 @@ object LauncherSampleUi {
     fun addCardRow(card: LinearLayout, row: View) {
         val ctx = card.context
         if (card.tag == GROUP_TAG) {
+            if (FluentTheme.compactGuiEnabled) {
+                if (card.childCount > 0) {
+                    card.addView(View(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(ctx, 1f)).apply {
+                            marginStart = px(ctx, 12f)
+                            marginEnd = px(ctx, 12f)
+                        }
+                        setBackgroundColor(BORDER.toColorInt())
+                    })
+                }
+                row.background = if (row.isClickable) pressable(ctx, null) else null
+                card.addView(row)
+                return
+            }
             row.background = cardBackground(ctx, row.isClickable)
             val gap = px(ctx, FluentTheme.density(2f, 4f))
             card.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, gap, 0, gap) })
@@ -234,7 +252,7 @@ object LauncherSampleUi {
         copy.addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true))
         if (!subtitle.isNullOrEmpty()) {
             copy.addView(label(context, subtitle, FluentTheme.density(11f, 12f), MUTED).apply {
-                maxLines = 2
+                maxLines = if (FluentTheme.compactGuiEnabled) 1 else 2
                 tag = SUBTITLE_TAG
                 setPadding(0, px(context, 2f), 0, 0)
             })
