@@ -48,12 +48,21 @@ object GlassStyle {
                 setStroke(strokeWidth, palette.stroke)
             }
 
-        val highlight =
+        val highlight = if (FluentTheme.liquidGlassEnabled) {
+            GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf("#24FFFFFF".toColorInt(), Color.TRANSPARENT)
+            ).apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radius
+            }
+        } else {
             GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = radius
                 setColor(Color.TRANSPARENT)
             }
+        }
 
         return LayerDrawable(
             arrayOf<Drawable>(base, highlight)

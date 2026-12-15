@@ -55,14 +55,23 @@ object LauncherSampleUi {
     fun px(context: Context, value: Float): Int = (value * context.resources.displayMetrics.density).toInt()
 
     fun rounded(context: Context, color: String, radiusDp: Float, stroke: String? = null, strokeDp: Float = 1f): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(resolveSurfaceColor(color).toColorInt())
+        val resolved = resolveSurfaceColor(color).toColorInt()
+        return (if (FluentTheme.liquidGlassEnabled) {
+            GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 0x22), resolved), resolved)
+            )
+        } else {
+            GradientDrawable()
+        }).apply {
+            if (!FluentTheme.liquidGlassEnabled) setColor(resolved)
             cornerRadius = px(context, radiusDp).toFloat()
             if (stroke != null) setStroke(px(context, strokeDp).coerceAtLeast(1), stroke.toColorInt())
         }
     }
 
     private fun resolveSurfaceColor(color: String): String {
+        if (FluentTheme.liquidGlassEnabled) return color
         if (App.config.data.backgroundImageUri.isEmpty()) return color
 
         val surface =
@@ -419,7 +428,7 @@ object LauncherSampleUi {
             background = if (App.config.data.backgroundImageUri.isEmpty()) {
                 GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf("#143B82F6".toColorInt(), SURFACE.toColorInt())
+                    intArrayOf(FluentTheme.ACCENT_FILL.toColorInt(), SURFACE.toColorInt())
                 ).apply {
                     cornerRadius = px(context, FluentTheme.HERO_RADIUS).toFloat()
                     setStroke(px(context, 1f).coerceAtLeast(1), BORDER.toColorInt())

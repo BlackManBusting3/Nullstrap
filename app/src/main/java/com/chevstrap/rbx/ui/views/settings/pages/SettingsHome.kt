@@ -55,6 +55,17 @@ object SettingsHome {
             MethodAction { chevstrap.importCustomAppBackground() }
         )
 
+        fragment.addSection(parent, context.getString(R.string.settings_beta_features))
+        fragment.addToggle(
+            "liquid_glass_enabled",
+            context.getString(R.string.settings_liquid_glass),
+            context.getString(R.string.settings_liquid_glass_description),
+            parent,
+            MethodPair(chevstrap, ChevstrapViewModel::liquidGlassEnabled),
+            icon = R.drawable.lucide_sparkles,
+            onToggle = { (fragment.activity as? SettingsActivity)?.refreshAppearance() }
+        )
+
         fragment.addSection(parent, "Profiles")
         fragment.addDropdown(
             "Active profile",

@@ -7,6 +7,7 @@ object FluentTheme {
     val isMidnight: Boolean get() = App.config.data.appThemeInApp == "midnight"
 
     val isDark: Boolean get() = App.config.data.appThemeInApp != "light"
+    val liquidGlassEnabled: Boolean get() = App.config.data.liquidGlassEnabled
 
     private fun pick(midnight: String, dark: String, light: String): String {
         return when {
@@ -16,25 +17,25 @@ object FluentTheme {
         }
     }
 
-    val BG get() = pick("#09090B", "#09090B", "#F3F3F3")
-    val LAYER get() = pick("#18181B", "#18181B", "#F9F9F9")
-    val LAYER_STROKE get() = pick("#27272A", "#27272A", "#E5E5E5")
-    val SURFACE get() = pick("#18181B", "#18181B", "#FFFFFF")
-    val SURFACE_2 get() = pick("#27272A", "#27272A", "#FBFBFB")
-    val SURFACE_3 get() = pick("#3F3F46", "#3F3F46", "#F0F0F0")
-    val SUBTLE_FILL get() = pick("#27272A", "#27272A", "#EAEAEA")
-    val BORDER get() = pick("#27272A", "#27272A", "#E5E5E5")
-    val BORDER_STRONG get() = pick("#3F3F46", "#3F3F46", "#D1D1D1")
-    val TEXT get() = pick("#FAFAFA", "#FAFAFA", "#1A1A1A")
-    val MUTED get() = pick("#A1A1AA", "#A1A1AA", "#5D5D5D")
-    val SUBTLE get() = pick("#71717A", "#71717A", "#8A8A8A")
-    val ACCENT get() = pick("#3B82F6", "#3B82F6", "#005FB8")
-    val ACCENT_PRESSED get() = pick("#2563EB", "#2563EB", "#1A6FC0")
+    val BG get() = pick("#050408", "#09090B", "#F3F3F3")
+    val LAYER get() = if (liquidGlassEnabled) pick("#A30E0D14", "#B018181B", "#CCF9F9F9") else pick("#100F17", "#18181B", "#F9F9F9")
+    val LAYER_STROKE get() = if (liquidGlassEnabled) pick("#3DFFFFFF", "#3DFFFFFF", "#3D000000") else pick("#211E2A", "#27272A", "#E5E5E5")
+    val SURFACE get() = if (liquidGlassEnabled) pick("#B8111018", "#B818181B", "#CCFFFFFF") else pick("#111017", "#18181B", "#FFFFFF")
+    val SURFACE_2 get() = if (liquidGlassEnabled) pick("#C61A1822", "#C627272A", "#CCFBFBFB") else pick("#1B1923", "#27272A", "#FBFBFB")
+    val SURFACE_3 get() = if (liquidGlassEnabled) pick("#D4262430", "#D43F3F46", "#DDF0F0F0") else pick("#292632", "#3F3F46", "#F0F0F0")
+    val SUBTLE_FILL get() = if (liquidGlassEnabled) pick("#24FFFFFF", "#24FFFFFF", "#1A000000") else pick("#171620", "#27272A", "#EAEAEA")
+    val BORDER get() = if (liquidGlassEnabled) pick("#4DFFFFFF", "#4DFFFFFF", "#44000000") else pick("#262430", "#27272A", "#E5E5E5")
+    val BORDER_STRONG get() = if (liquidGlassEnabled) pick("#77FFFFFF", "#66FFFFFF", "#66000000") else pick("#383444", "#3F3F46", "#D1D1D1")
+    val TEXT get() = pick("#F7F4FF", "#FAFAFA", "#1A1A1A")
+    val MUTED get() = pick("#AAA6B8", "#A1A1AA", "#5D5D5D")
+    val SUBTLE get() = pick("#767181", "#71717A", "#8A8A8A")
+    val ACCENT get() = pick("#A78BFA", "#3B82F6", "#005FB8")
+    val ACCENT_PRESSED get() = pick("#8B5CF6", "#2563EB", "#1A6FC0")
     val ON_ACCENT get() = pick("#FFFFFF", "#FFFFFF", "#FFFFFF")
-    val ACCENT_FILL get() = pick("#1A3B82F6", "#1A3B82F6", "#1A005FB8")
-    val INFO get() = pick("#60A5FA", "#60A5FA", "#005FB8")
-    val INFO_FILL get() = pick("#1A3B82F6", "#1A3B82F6", "#1A005FB8")
-    val INFO_STROKE get() = pick("#333B82F6", "#333B82F6", "#33005FB8")
+    val ACCENT_FILL get() = pick("#1AA78BFA", "#1A3B82F6", "#1A005FB8")
+    val INFO get() = pick("#A78BFA", "#60A5FA", "#005FB8")
+    val INFO_FILL get() = pick("#1AA78BFA", "#1A3B82F6", "#1A005FB8")
+    val INFO_STROKE get() = pick("#33A78BFA", "#333B82F6", "#33005FB8")
     val SUCCESS get() = pick("#34D399", "#34D399", "#0F7B0F")
     val SUCCESS_FILL get() = pick("#1A10B981", "#1A10B981", "#1A0F7B0F")
     val SUCCESS_STROKE get() = pick("#3310B981", "#3310B981", "#330F7B0F")

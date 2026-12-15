@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_beta_features">Beta Features</string>
+    <string name="settings_liquid_glass">Liquid Glass</string>
+    <string name="settings_liquid_glass_description">Try translucent panels, soft reflections and bright edges across the app. This visual preview works best with a custom background.</string>
     <string name="settings_check_updates">Check for Nullstrap updates</string>
     <string name="settings_check_updates_description">Check GitHub for a newer published release.</string>
     <string name="update_available">A new update is available</string>
