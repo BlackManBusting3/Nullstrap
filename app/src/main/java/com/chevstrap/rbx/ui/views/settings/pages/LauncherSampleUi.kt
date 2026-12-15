@@ -64,7 +64,7 @@ object LauncherSampleUi {
         return (if (FluentTheme.liquidGlassEnabled && isSurface) {
             GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 0x12), resolved), resolved)
+                intArrayOf(ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 0x30), resolved), resolved)
             )
         } else {
             GradientDrawable()
@@ -140,10 +140,16 @@ object LauncherSampleUi {
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(context, 3f), px(context, FluentTheme.density(7f, 12f)), 0, px(context, 2f))
-            background = pressable(context, null)
+            val compact = FluentTheme.compactGuiEnabled
+            setPadding(px(context, if (compact) 10f else 3f), px(context, if (compact) 3f else 12f), px(context, if (compact) 4f else 0f), px(context, 2f))
+            background = pressable(context, if (compact) rounded(context, FluentTheme.SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER) else null)
             isClickable = true
             isFocusable = true
+            if (compact) {
+                addView(View(context).apply {
+                    background = rounded(context, FluentTheme.ACCENT, 2f)
+                }, LinearLayout.LayoutParams(px(context, 3f), px(context, 16f)).apply { marginEnd = px(context, 8f) })
+            }
             addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             if (!trailing.isNullOrEmpty()) addView(label(context, trailing, FluentTheme.density(11f, 12f), SUBTLE))
             if (action != null) addView(action, (action.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)).apply { marginStart = px(context, 8f) })
@@ -159,7 +165,9 @@ object LauncherSampleUi {
             chevron.animate().rotation(if (collapsed) -90f else 0f).setDuration(150L).start()
         }
 
-        parent.addView(header)
+        parent.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            if (FluentTheme.compactGuiEnabled) topMargin = px(context, 8f)
+        })
         parent.addView(body)
         return body
     }
@@ -169,7 +177,7 @@ object LauncherSampleUi {
             orientation = LinearLayout.VERTICAL
             tag = GROUP_TAG
             if (FluentTheme.compactGuiEnabled) {
-                background = rounded(context, SURFACE, FluentTheme.CARD_RADIUS, BORDER)
+                background = rounded(context, SURFACE, FluentTheme.CARD_RADIUS, BORDER_STRONG)
                 clipToOutline = true
             }
         }

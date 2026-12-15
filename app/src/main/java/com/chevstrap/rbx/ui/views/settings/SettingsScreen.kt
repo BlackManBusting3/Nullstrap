@@ -433,7 +433,15 @@ class SettingsScreen(
         val title = FluentTheme.TEXT.toColorInt()
         val chrome = if (hasCustomBackground() || FluentTheme.liquidGlassEnabled) ColorUtils.setAlphaComponent(bg, 0xD8) else bg
 
-        linearBackground?.setBackgroundColor(bg)
+        if (FluentTheme.liquidGlassEnabled && !hasCustomBackground()) {
+            linearBackground?.background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                if (FluentTheme.isDark) intArrayOf("#382667".toColorInt(), "#131228".toColorInt(), "#19384A".toColorInt())
+                else intArrayOf("#D9C8FA".toColorInt(), "#ECF0FA".toColorInt(), "#BFDCEB".toColorInt())
+            )
+        } else {
+            linearBackground?.setBackgroundColor(bg)
+        }
         lineardark?.setBackgroundColor(Color.TRANSPARENT)
         activity.findViewById<View?>(R.id.top_bar)?.setBackgroundColor(chrome)
         bottomNav?.setBackgroundColor(chrome)
