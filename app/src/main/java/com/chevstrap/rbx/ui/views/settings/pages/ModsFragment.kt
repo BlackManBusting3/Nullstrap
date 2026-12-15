@@ -187,11 +187,23 @@ class ModsFragment : Fragment() {
 
     private fun filterRows(groups: List<LinearLayout>, query: String) {
         groups.forEach { group ->
+            var previousVisible = false
+            var divider: View? = null
             for (i in 0 until group.childCount) {
-                val row = group.getChildAt(i) as? LinearLayout ?: continue
+                val child = group.getChildAt(i)
+                if (child.tag == LauncherSampleUi.DIVIDER_TAG) {
+                    divider = child
+                    child.visibility = View.GONE
+                    continue
+                }
+                val row = child as? LinearLayout ?: continue
                 if (row.tag == LauncherSampleUi.PANEL_TAG) continue
                 val text = collectText(row)
-                row.visibility = if (query.isBlank() || text.contains(query, true)) View.VISIBLE else View.GONE
+                val visible = query.isBlank() || text.contains(query, true)
+                row.visibility = if (visible) View.VISIBLE else View.GONE
+                divider?.visibility = if (visible && previousVisible) View.VISIBLE else View.GONE
+                divider = null
+                if (visible) previousVisible = true
             }
         }
     }

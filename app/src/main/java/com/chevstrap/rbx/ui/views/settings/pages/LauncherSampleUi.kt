@@ -48,6 +48,7 @@ object LauncherSampleUi {
 
     const val GROUP_TAG = "fluent_group"
     const val PANEL_TAG = "fluent_panel"
+    const val DIVIDER_TAG = "fluent_row_divider"
     const val SUBTITLE_TAG = "fluent_row_subtitle"
     private const val SECTION_PREFS = "fluent_sections"
     val SEMIBOLD: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -196,6 +197,7 @@ object LauncherSampleUi {
             if (FluentTheme.compactGuiEnabled) {
                 if (card.childCount > 0) {
                     card.addView(View(ctx).apply {
+                        tag = DIVIDER_TAG
                         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(ctx, 1f)).apply {
                             marginStart = px(ctx, 12f)
                             marginEnd = px(ctx, 12f)
@@ -261,7 +263,7 @@ object LauncherSampleUi {
         copy.addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true))
         if (!subtitle.isNullOrEmpty()) {
             copy.addView(label(context, subtitle, FluentTheme.density(11f, 12f), MUTED).apply {
-                maxLines = if (FluentTheme.compactGuiEnabled) 1 else 2
+                maxLines = if (FluentTheme.compactGuiEnabled) Int.MAX_VALUE else 2
                 tag = SUBTITLE_TAG
                 setPadding(0, px(context, 2f), 0, 0)
             })
@@ -451,6 +453,35 @@ object LauncherSampleUi {
     }
 
     fun hero(context: Context, title: String, badges: List<View>, onClick: () -> Unit): LinearLayout {
+        if (FluentTheme.compactGuiEnabled) {
+            return LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                val inset = px(context, 14f)
+                setPadding(inset, inset, inset, inset)
+                background = rounded(context, SURFACE, FluentTheme.HERO_RADIUS, BORDER)
+                addView(label(context, title, 18f, TEXT, true))
+                val badgeRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    badges.forEach { badge ->
+                        addView(badge, (badge.layoutParams as? LinearLayout.LayoutParams
+                            ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, 24f))).apply {
+                            marginEnd = px(context, 6f)
+                        })
+                    }
+                }
+                addView(HorizontalScrollView(context).apply {
+                    isHorizontalScrollBarEnabled = false
+                    addView(badgeRow)
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = px(context, 8f)
+                })
+                addView(accentButton(context, title, R.drawable.lucide_play, onClick),
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = px(context, 12f)
+                    })
+            }
+        }
         val hero = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val inset = px(context, FluentTheme.density(12f, 16f))
