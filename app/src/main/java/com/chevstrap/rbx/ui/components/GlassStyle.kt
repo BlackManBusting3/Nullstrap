@@ -48,32 +48,55 @@ object GlassStyle {
                 setStroke(strokeWidth, palette.stroke)
             }
 
-        val highlight = if (FluentTheme.liquidGlassEnabled) {
-            GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf("#18FFFFFF".toColorInt(), "#04FFFFFF".toColorInt(), Color.TRANSPARENT)
-            ).apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = radius
-            }
-        } else {
-            GradientDrawable().apply {
+        if (!FluentTheme.liquidGlassEnabled) {
+            val transparent = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = radius
                 setColor(Color.TRANSPARENT)
             }
+            return LayerDrawable(
+                arrayOf<Drawable>(base, transparent)
+            ).apply {
+                setLayerInset(1, strokeWidth, strokeWidth, strokeWidth, strokeWidth)
+            }
+        }
+
+        // Panels stay quiet: translucency and a soft edge from the palette only.
+        val glossColors = glassGloss(variant, FluentTheme.isDark)
+            ?: return base
+
+        val gloss = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            glossColors
+        ).apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
         }
 
         return LayerDrawable(
-            arrayOf<Drawable>(base, highlight)
+            arrayOf<Drawable>(base, gloss)
         ).apply {
-            setLayerInset(
-                1,
-                strokeWidth,
-                strokeWidth,
-                strokeWidth,
-                strokeWidth
+            setLayerInset(1, strokeWidth, strokeWidth, strokeWidth, strokeWidth)
+        }
+    }
+
+    private fun glassGloss(variant: GlassStyleVariant, isDark: Boolean): IntArray? {
+        return when (variant) {
+            GlassStyleVariant.PANEL -> null
+            GlassStyleVariant.ACCENT, GlassStyleVariant.MENU_ACTIVE -> intArrayOf(
+                "#33FFFFFF".toColorInt(),
+                "#12FFFFFF".toColorInt(),
+                Color.TRANSPARENT
             )
+            GlassStyleVariant.BUTTON,
+            GlassStyleVariant.TEXTBOX,
+            GlassStyleVariant.DROPDOWN,
+            GlassStyleVariant.NEUTRAL,
+            GlassStyleVariant.MENU_INACTIVE -> if (isDark) {
+                intArrayOf("#24FFFFFF".toColorInt(), "#0AFFFFFF".toColorInt(), Color.TRANSPARENT)
+            } else {
+                intArrayOf("#7AFFFFFF".toColorInt(), "#1FFFFFFF".toColorInt(), Color.TRANSPARENT)
+            }
         }
     }
 
@@ -103,7 +126,8 @@ object GlassStyle {
 
     @JvmStatic
     fun highlightColor(isDark: Boolean): Int {
-        return Color.TRANSPARENT
+        if (!FluentTheme.liquidGlassEnabled) return Color.TRANSPARENT
+        return (if (isDark) "#24FFFFFF" else "#7AFFFFFF").toColorInt()
     }
 
     @JvmStatic

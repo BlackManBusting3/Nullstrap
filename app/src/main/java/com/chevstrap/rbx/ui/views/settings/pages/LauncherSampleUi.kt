@@ -257,7 +257,12 @@ object LauncherSampleUi {
                 setImageResource(icon)
                 imageTintList = ColorStateList.valueOf((iconColor ?: TEXT).toColorInt())
                 scaleType = ImageView.ScaleType.FIT_CENTER
-            }, LinearLayout.LayoutParams(px(context, FluentTheme.density(18f, 20f)), px(context, FluentTheme.density(18f, 20f))).apply { marginEnd = px(context, FluentTheme.density(12f, 16f)) })
+                if (FluentTheme.compactGuiEnabled) {
+                    val inset = px(context, 7f)
+                    setPadding(inset, inset, inset, inset)
+                    background = rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER)
+                }
+            }, LinearLayout.LayoutParams(px(context, FluentTheme.density(32f, 20f)), px(context, FluentTheme.density(32f, 20f))).apply { marginEnd = px(context, FluentTheme.density(10f, 16f)) })
         }
 
         val copy = LinearLayout(context).apply {

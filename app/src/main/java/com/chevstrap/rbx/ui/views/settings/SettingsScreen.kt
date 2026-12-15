@@ -119,11 +119,13 @@ class SettingsScreen(
             body.orientation = LinearLayout.HORIZONTAL
             nav.orientation = LinearLayout.VERTICAL
             nav.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            nav.setPadding(dp(if (compact) 3f else 4f), dp(3f), dp(if (compact) 3f else 4f), dp(if (compact) 5f else 8f))
+            nav.setPadding(dp(if (compact) 4f else 4f), dp(if (compact) 6f else 3f), dp(if (compact) 4f else 4f), dp(if (compact) 6f else 8f))
 
             body.addView(nav, LinearLayout.LayoutParams(dp(if (compact) 72f else 80f), LinearLayout.LayoutParams.MATCH_PARENT))
             body.addView(divider, LinearLayout.LayoutParams(0, 0))
-            body.addView(content, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            body.addView(content, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                if (compact) setMargins(dp(4f), dp(4f), dp(4f), dp(4f))
+            })
 
             navItems.values.forEach { item ->
                 item.container.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -134,15 +136,17 @@ class SettingsScreen(
             body.orientation = LinearLayout.VERTICAL
             nav.orientation = LinearLayout.HORIZONTAL
             nav.gravity = Gravity.CENTER_VERTICAL
-            nav.setPadding(dp(if (compact) 4f else 6f), dp(if (compact) 3f else 4f), dp(if (compact) 4f else 6f), dp(if (compact) 4f else 6f))
+            nav.setPadding(dp(if (compact) 8f else 6f), dp(if (compact) 6f else 4f), dp(if (compact) 8f else 6f), dp(if (compact) 6f else 6f))
 
-            body.addView(content, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            body.addView(divider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1f)))
+            body.addView(content, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                if (compact) setMargins(dp(4f), dp(4f), dp(4f), 0)
+            })
+            body.addView(divider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(if (compact) 0f else 1f)))
             body.addView(nav, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
             navItems.values.forEach { item ->
                 item.container.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(dp(if (compact) 1f else 2f), 0, dp(if (compact) 1f else 2f), 0)
+                    setMargins(dp(if (compact) 2f else 2f), 0, dp(if (compact) 2f else 2f), 0)
                 }
             }
         }
@@ -156,14 +160,21 @@ class SettingsScreen(
         val radius = GlassStyle.pxFromDp(content, FluentTheme.OVERLAY_RADIUS).toFloat()
         val stroke = GlassStyle.pxFromDp(content, 1f).coerceAtLeast(1)
         val hasBackground = hasCustomBackground()
+        val compact = FluentTheme.compactGuiEnabled
         content.background = GradientDrawable().apply {
-            if (hasBackground) {
-                setColor(Color.TRANSPARENT)
-            } else {
-                setColor(FluentTheme.LAYER.toColorInt())
+            if (compact) {
+                setColor(if (hasBackground) ColorUtils.setAlphaComponent(FluentTheme.LAYER.toColorInt(), 0xD8) else FluentTheme.LAYER.toColorInt())
                 setStroke(stroke, FluentTheme.LAYER_STROKE.toColorInt())
+                cornerRadius = radius
+            } else {
+                if (hasBackground) {
+                    setColor(Color.TRANSPARENT)
+                } else {
+                    setColor(FluentTheme.LAYER.toColorInt())
+                    setStroke(stroke, FluentTheme.LAYER_STROKE.toColorInt())
+                }
+                cornerRadii = if (isLandscapeNav) floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, 0f, 0f) else floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
             }
-            cornerRadii = if (isLandscapeNav) floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, 0f, 0f) else floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
         }
         content.clipToOutline = true
     }
@@ -200,13 +211,15 @@ class SettingsScreen(
     private fun updateNavItem(item: NavItem, selected: Boolean) {
         val view = item.container
         val dp = { value: Float -> GlassStyle.pxFromDp(view, value) }
+        val compact = FluentTheme.compactGuiEnabled
+        val radiusDp = if (compact) 10f else FluentTheme.CONTROL_RADIUS
         val fill = GradientDrawable().apply {
-            cornerRadius = dp(FluentTheme.CONTROL_RADIUS).toFloat()
+            cornerRadius = dp(radiusDp).toFloat()
             setColor(if (selected) FluentTheme.ACCENT_FILL.toColorInt() else Color.TRANSPARENT)
         }
         val indicator = GradientDrawable().apply {
             cornerRadius = dp(2f).toFloat()
-            setColor(if (selected) FluentTheme.ACCENT.toColorInt() else Color.TRANSPARENT)
+            setColor(if (selected && !compact) FluentTheme.ACCENT.toColorInt() else Color.TRANSPARENT)
         }
         val layers = LayerDrawable(arrayOf(fill, indicator))
         if (isLandscapeNav) {
@@ -219,30 +232,47 @@ class SettingsScreen(
         }
         val pressColor = ColorUtils.setAlphaComponent(FluentTheme.TEXT.toColorInt(), 0x14)
         view.background = RippleDrawable(ColorStateList.valueOf(pressColor), layers, GradientDrawable().apply {
-            cornerRadius = dp(FluentTheme.CONTROL_RADIUS).toFloat()
+            cornerRadius = dp(radiusDp).toFloat()
             setColor(Color.WHITE)
         })
-        view.minimumHeight = dp(if (FluentTheme.compactGuiEnabled) 48f else if (isLandscapeNav) 60f else 54f)
+        view.setPadding(dp(6f), dp(if (compact) 4f else 6f), dp(6f), dp(if (compact) 4f else 6f))
+        view.minimumHeight = dp(if (compact) 48f else if (isLandscapeNav) 60f else 54f)
         item.iconView.setColorFilter((if (selected) FluentTheme.ACCENT else FluentTheme.SUBTLE).toColorInt())
         item.iconView.alpha = 1f
         item.labelView.setTextColor((if (selected) FluentTheme.ACCENT else FluentTheme.SUBTLE).toColorInt())
         item.labelView.typeface = Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
         item.iconView.layoutParams = item.iconView.layoutParams.apply {
-            val iconSize = dp(if (FluentTheme.compactGuiEnabled) 20f else 22f)
+            val iconSize = dp(if (compact) 20f else 22f)
             width = iconSize
             height = iconSize
         }
-        item.labelView.textSize = if (FluentTheme.compactGuiEnabled) 10f else 11f
+        item.labelView.setPadding(
+            item.labelView.paddingLeft,
+            dp(if (compact) 2f else 5f),
+            item.labelView.paddingRight,
+            item.labelView.paddingBottom
+        )
+        item.labelView.textSize = if (compact) 10f else 11f
     }
 
     private fun applyCompactChrome() {
         val compact = FluentTheme.compactGuiEnabled
         val density = activity.resources.displayMetrics.density
         fun dp(value: Float) = (value * density + 0.5f).toInt()
+        val title = FluentTheme.TEXT.toColorInt()
 
         activity.findViewById<LinearLayout?>(R.id.top_bar)?.let { bar ->
-            bar.minimumHeight = dp(if (compact) 46f else 52f)
-            bar.setPadding(bar.paddingLeft, dp(if (compact) 4f else 6f), bar.paddingRight, dp(if (compact) 4f else 6f))
+            bar.minimumHeight = dp(if (compact) 54f else 52f)
+            bar.setPadding(
+                dp(if (compact) 14f else 8f),
+                dp(if (compact) 6f else 6f),
+                dp(if (compact) 12f else 10f),
+                dp(if (compact) 6f else 6f)
+            )
+        }
+        activity.findViewById<View?>(R.id.top_bar_divider)?.let { divider ->
+            divider.visibility = if (compact) View.VISIBLE else View.GONE
+            if (compact) divider.setBackgroundColor(FluentTheme.BORDER.toColorInt())
         }
         activity.findViewById<LinearLayout?>(R.id.account_pill)?.let { pill ->
             pill.layoutParams = pill.layoutParams.apply { height = dp(if (compact) 32f else 36f) }
@@ -253,8 +283,92 @@ class SettingsScreen(
                 height = dp(if (compact) 25f else 28f)
             }
         }
-        activity.findViewById<TextView?>(R.id.textview_account_name)?.textSize = if (compact) 12f else 13f
-        activity.findViewById<TextView?>(R.id.textview5)?.textSize = if (compact) 14f else 15f
+        activity.findViewById<TextView?>(R.id.textview_account_name)?.let { name ->
+            name.textSize = if (compact) 12f else 13f
+            name.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        activity.findViewById<TextView?>(R.id.textview5)?.let { titleView ->
+            titleView.textSize = if (compact) 15f else 15f
+            titleView.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            (titleView.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                lp.marginStart = dp(if (compact) 8f else 12f)
+                titleView.layoutParams = lp
+            }
+        }
+        activity.findViewById<ImageView?>(R.id.imageview_brand)?.let { brand ->
+            brand.layoutParams = brand.layoutParams.apply {
+                val size = dp(if (compact) 25f else 18f)
+                width = size
+                height = size
+            }
+            if (compact) {
+                brand.setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
+                brand.scaleType = ImageView.ScaleType.FIT_CENTER
+                brand.background = GradientDrawable().apply {
+                    cornerRadius = dp(7f).toFloat()
+                    setColor(FluentTheme.ACCENT.toColorInt())
+                }
+                brand.setColorFilter(FluentTheme.ON_ACCENT.toColorInt())
+            } else {
+                brand.setPadding(0, 0, 0, 0)
+                brand.background = null
+                brand.setColorFilter(title)
+            }
+        }
+        styleSaveBar(compact, dp)
+    }
+
+    private fun styleSaveBar(compact: Boolean, dp: (Float) -> Int) {
+        val bar = activity.findViewById<LinearLayout?>(R.id.linear24) ?: return
+        val buttons = listOf(
+            activity.findViewById<LinearLayout?>(R.id.button_saveandlaunch),
+            activity.findViewById<LinearLayout?>(R.id.button_save),
+            activity.findViewById<LinearLayout?>(R.id.button_close)
+        ).filterNotNull()
+        val legacyMargin = activity.resources.getDimensionPixelSize(R.dimen.settings_button_margin)
+
+        bar.gravity = if (compact) Gravity.CENTER_VERTICAL else Gravity.END
+        bar.setPadding(
+            dp(if (compact) 12f else 8f),
+            dp(if (compact) 7f else 8f),
+            dp(if (compact) 12f else 8f),
+            dp(if (compact) 7f else 8f)
+        )
+
+        buttons.forEach { button ->
+            button.layoutParams = (button.layoutParams as? LinearLayout.LayoutParams
+                ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)).apply {
+                if (compact) {
+                    width = 0
+                    weight = 1f
+                    height = dp(38f)
+                    setMargins(dp(3f), 0, dp(3f), 0)
+                } else {
+                    width = LinearLayout.LayoutParams.WRAP_CONTENT
+                    weight = 0f
+                    height = LinearLayout.LayoutParams.WRAP_CONTENT
+                    setMargins(legacyMargin, 0, legacyMargin, 0)
+                }
+            }
+            button.gravity = Gravity.CENTER
+            button.minimumHeight = if (compact) dp(38f) else 0
+            button.setPadding(
+                dp(if (compact) 6f else 8f),
+                dp(if (compact) 0f else 8f),
+                dp(if (compact) 6f else 8f),
+                dp(if (compact) 0f else 8f)
+            )
+            for (index in 0 until button.childCount) {
+                val label = button.getChildAt(index) as? TextView ?: continue
+                label.textSize = 12f
+                label.typeface = if (compact) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT
+                val hMargin = dp(if (compact) 4f else 10f)
+                (label.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                    lp.setMargins(hMargin, lp.topMargin, hMargin, lp.bottomMargin)
+                    label.layoutParams = lp
+                }
+            }
+        }
     }
 
     fun setPageTitle(title: String) {
@@ -283,12 +397,13 @@ class SettingsScreen(
 
     fun animatePage(view: View?) {
         if (view == null) return
-        view.translationY = 40f
-        view.alpha = 0.96f
+        val compact = FluentTheme.compactGuiEnabled
+        view.translationY = if (compact) GlassStyle.pxFromDp(view, 10f).toFloat() else 40f
+        view.alpha = if (compact) 0f else 0.96f
         view.animate()
             .translationY(0f)
             .alpha(1f)
-            .setDuration(180L)
+            .setDuration(if (compact) 160L else 180L)
             .start()
     }
 
@@ -323,8 +438,21 @@ class SettingsScreen(
         activity.findViewById<View?>(R.id.top_bar)?.setBackgroundColor(chrome)
         bottomNav?.setBackgroundColor(chrome)
         activity.findViewById<View?>(R.id.linear24)?.setBackgroundColor(chrome)
-        activity.findViewById<View?>(R.id.top_bar_divider)?.visibility = View.GONE
-        linear024?.setBackgroundColor(if (hasCustomBackground()) ColorUtils.setAlphaComponent(divider, 0x88) else divider)
+        activity.findViewById<View?>(R.id.top_bar_divider)?.let { topDivider ->
+            if (FluentTheme.compactGuiEnabled) {
+                topDivider.visibility = View.VISIBLE
+                topDivider.setBackgroundColor(FluentTheme.BORDER.toColorInt())
+            } else {
+                topDivider.visibility = View.GONE
+            }
+        }
+        linear024?.setBackgroundColor(
+            when {
+                hasCustomBackground() -> ColorUtils.setAlphaComponent(divider, 0x88)
+                FluentTheme.compactGuiEnabled -> FluentTheme.BORDER.toColorInt()
+                else -> divider
+            }
+        )
         textview5?.setTextColor(title)
         textview1?.setTextColor(FluentTheme.SUBTLE.toColorInt())
         activity.findViewById<ImageView?>(R.id.imageview_search)?.let { search ->
@@ -334,7 +462,9 @@ class SettingsScreen(
                 setColor(Color.WHITE)
             })
         }
-        activity.findViewById<ImageView?>(R.id.imageview_brand)?.setColorFilter(title)
+        activity.findViewById<ImageView?>(R.id.imageview_brand)?.setColorFilter(
+            if (FluentTheme.compactGuiEnabled) FluentTheme.ON_ACCENT.toColorInt() else title
+        )
         activity.findViewById<TextView?>(R.id.textview_account_name)?.setTextColor(title)
         activity.findViewById<ImageView?>(R.id.imageview_account_chevron)?.setColorFilter(FluentTheme.MUTED.toColorInt())
         activity.findViewById<View?>(R.id.account_pill)?.let { pill ->
@@ -439,22 +569,21 @@ class SettingsScreen(
 
     fun addDivider() {
         val container = linear27 ?: return
+        val compact = FluentTheme.compactGuiEnabled
         val divider = View(activity)
         val density = activity.resources.displayMetrics.density
-        val heightPx = (density + 0.5f).toInt()
+        fun dp(value: Float) = (value * density + 0.5f).toInt()
+        val heightPx = dp(if (compact) 1f else 1f)
+        val horizontal = dp(if (compact) 12f else 10f)
+        val vertical = dp(if (compact) 0f else 10f)
         val params = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             heightPx
         ).apply {
-            setMargins(
-                (10 * density + 0.5f).toInt(),
-                (10 * density + 0.5f).toInt(),
-                (10 * density + 0.5f).toInt(),
-                (10 * density + 0.5f).toInt()
-            )
+            setMargins(horizontal, vertical, horizontal, vertical)
         }
         divider.layoutParams = params
-        divider.setBackgroundColor(FluentTheme.BORDER_STRONG.toColorInt())
+        divider.setBackgroundColor((if (compact) FluentTheme.BORDER else FluentTheme.BORDER_STRONG).toColorInt())
         dividers += divider
         container.addView(divider)
     }
