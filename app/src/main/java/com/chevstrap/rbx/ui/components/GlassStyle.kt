@@ -89,7 +89,7 @@ object GlassStyle {
 
     @JvmStatic
     fun strokeColor(isDark: Boolean): Int {
-        return if (isDark) "#3D3D3D".toColorInt() else "#D1D1D1".toColorInt()
+        return (if (isDark) FluentTheme.BORDER_STRONG else "#D1D1D1").toColorInt()
     }
 
     @JvmStatic
@@ -120,7 +120,7 @@ object GlassStyle {
             GlassStyleVariant.DROPDOWN -> SolidPalette(FluentTheme.SURFACE_2.toColorInt(), FluentTheme.BORDER_STRONG.toColorInt())
             GlassStyleVariant.ACCENT -> SolidPalette(FluentTheme.ACCENT.toColorInt(), FluentTheme.ACCENT.toColorInt())
             GlassStyleVariant.NEUTRAL -> SolidPalette(FluentTheme.SURFACE_2.toColorInt(), FluentTheme.BORDER_STRONG.toColorInt())
-            GlassStyleVariant.MENU_ACTIVE -> SolidPalette(FluentTheme.SUBTLE_FILL.toColorInt(), FluentTheme.ACCENT.toColorInt())
+            GlassStyleVariant.MENU_ACTIVE -> SolidPalette(FluentTheme.ACCENT_FILL.toColorInt(), FluentTheme.ACCENT.toColorInt())
             GlassStyleVariant.MENU_INACTIVE -> SolidPalette(FluentTheme.SURFACE.toColorInt(), FluentTheme.BORDER.toColorInt())
         }
     }

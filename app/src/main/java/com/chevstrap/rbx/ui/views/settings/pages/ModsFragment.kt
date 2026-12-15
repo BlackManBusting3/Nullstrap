@@ -53,8 +53,10 @@ class ModsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        view.findViewById<TextView>(R.id.textview_desc)?.text =
-            ResourceManagerEx.getStringOrEmpty(requireContext(), R.string.menu_mods_description)
+        view.findViewById<TextView>(R.id.textview_desc)?.apply {
+            text = ResourceManagerEx.getStringOrEmpty(requireContext(), R.string.menu_mods_description)
+            setTextColor(com.chevstrap.rbx.ui.components.FluentTheme.MUTED.toColorInt())
+        }
 
         contentRoot = view.findViewById(R.id.linear2)
 

@@ -193,10 +193,10 @@ class NullSampleRows(private val context: () -> Context?) {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                     layoutParams = LinearLayout.LayoutParams(0, LauncherSampleUi.px(ctx, 72f), 1f).apply {
-                        if (i > 0) marginStart = LauncherSampleUi.px(ctx, 6f)
+                        if (i > 0) marginStart = LauncherSampleUi.px(ctx, 8f)
                     }
                     setPadding(LauncherSampleUi.px(ctx, 6f), LauncherSampleUi.px(ctx, 8f), LauncherSampleUi.px(ctx, 6f), LauncherSampleUi.px(ctx, 8f))
-                    background = LauncherSampleUi.pressable(ctx, LauncherSampleUi.rounded(ctx, if (selected) FluentTheme.SURFACE_2 else FluentTheme.SURFACE, FluentTheme.CONTROL_RADIUS, if (selected) FluentTheme.ACCENT else FluentTheme.BORDER, if (selected) 2f else 1f))
+                    background = LauncherSampleUi.pressable(ctx, LauncherSampleUi.rounded(ctx, if (selected) FluentTheme.SURFACE_2 else FluentTheme.SURFACE, FluentTheme.CARD_RADIUS, if (selected) FluentTheme.ACCENT else FluentTheme.BORDER, if (selected) 2f else 1f))
                     setOnClickListener {
                         try { method.set(entry.second) } catch (_: Exception) {}
                         swatch(i)

@@ -4,33 +4,22 @@ import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.MarginLayoutParams
-import com.chevstrap.rbx.App
 import androidx.core.graphics.toColorInt
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.components.holders.DividerResult
 
 object DividerBuilder {
     fun addDivider(context: Context?): DividerResult {
         val divider = View(context)
 
-        val params =
-            MarginLayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                5
-            )
-
-        params.setMargins(10, 25, 10, 20)
+        val density = context?.resources?.displayMetrics?.density ?: 1f
+        val dp = { value: Float -> (value * density + 0.5f).toInt() }
+        val params = MarginLayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1f))
+        params.setMargins(dp(12f), dp(8f), dp(12f), dp(8f))
 
         divider.layoutParams = params
 
-        val dark =
-            App.config.data.appThemeInApp != "light"
-
-        divider.setBackgroundColor(
-            if (dark)
-                "#181818".toColorInt()
-            else
-                "#E8DDF5".toColorInt()
-        )
+        divider.setBackgroundColor(FluentTheme.BORDER.toColorInt())
 
         return DividerResult(divider)
     }

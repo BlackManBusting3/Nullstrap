@@ -1,12 +1,11 @@
 package com.chevstrap.rbx.ui.components.composers
 
 import android.content.Context
-import android.graphics.Typeface
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
-import com.chevstrap.rbx.App
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.components.holders.SectionResult
 
 object SectionBuilder {
@@ -32,18 +31,16 @@ object SectionBuilder {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
 
-        params.setMargins(10, 25, 10, 5)
+        val density = context?.resources?.displayMetrics?.density ?: 1f
+        val dp = { value: Float -> (value * density + 0.5f).toInt() }
+        params.setMargins(dp(14f), dp(18f), dp(14f), dp(8f))
 
         sectionText.layoutParams = params
         sectionText.text = text
         sectionText.textSize = 14f
-        sectionText.setTypeface(null, Typeface.BOLD)
+        sectionText.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
 
-        if (App.config.data.appThemeInApp == "light") {
-            sectionText.setTextColor("#000000".toColorInt())
-        } else {
-            sectionText.setTextColor("#FFFFFF".toColorInt())
-        }
+        sectionText.setTextColor(FluentTheme.TEXT.toColorInt())
 
         container?.addView(sectionText)
 

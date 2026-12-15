@@ -12,6 +12,7 @@ import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.ComponentAppearance
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.components.holders.ToggleResult
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 
@@ -51,13 +52,8 @@ object ToggleBuilder {
         val linearInfo =
             toggleView.findViewById<LinearLayout>(R.id.linear_info)
 
-        if (App.config.data.appThemeInApp == "light") {
-            nameView.setTextColor("#000000".toColorInt())
-            descView.setTextColor("#545454".toColorInt())
-        } else {
-            nameView.setTextColor("#FFFFFF".toColorInt())
-            descView.setTextColor("#ABABAB".toColorInt())
-        }
+        nameView.setTextColor(FluentTheme.TEXT.toColorInt())
+        descView.setTextColor(FluentTheme.MUTED.toColorInt())
 
         val isSmallMode = App.isSmallMode
 

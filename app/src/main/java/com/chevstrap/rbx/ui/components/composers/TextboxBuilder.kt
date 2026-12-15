@@ -17,6 +17,7 @@ import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.ComponentAppearance
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.components.holders.TextboxOnlyResult
 import com.chevstrap.rbx.ui.components.holders.TextboxResult
 import com.chevstrap.rbx.ui.viewModels.MethodPair
@@ -121,15 +122,9 @@ object TextboxBuilder {
         }
         linearInfo.layoutParams = paramsInfo
 
-        if (App.config.data.appThemeInApp == "light") {
-            nameView.setTextColor("#000000".toColorInt())
-            descView.setTextColor("#545454".toColorInt())
-            input.setTextColor("#000000".toColorInt())
-        } else {
-            nameView.setTextColor("#FFFFFF".toColorInt())
-            descView.setTextColor("#ABABAB".toColorInt())
-            input.setTextColor("#FFFFFF".toColorInt())
-        }
+        nameView.setTextColor(FluentTheme.TEXT.toColorInt())
+        descView.setTextColor(FluentTheme.MUTED.toColorInt())
+        input.setTextColor(FluentTheme.TEXT.toColorInt())
 
         input.inputType =
             if (typeIs == "number")
@@ -243,17 +238,7 @@ object TextboxBuilder {
 
         ComponentAppearance.styleTextbox(linearTextbox)
 
-        if (App.config.data.appThemeInApp == "light") {
-
-            imageView.setColorFilter(
-                "#000000".toColorInt(),
-                PorterDuff.Mode.SRC_ATOP
-            )
-
-        } else {
-
-            imageView.clearColorFilter()
-        }
+        imageView.setColorFilter(FluentTheme.TEXT.toColorInt(), PorterDuff.Mode.SRC_ATOP)
 
         if (imageResId != 0) {
 
@@ -275,14 +260,7 @@ object TextboxBuilder {
 
         input.hint = placeholderText
 
-        if (App.config.data.appThemeInApp == "light") {
-
-            input.setTextColor("#000000".toColorInt())
-
-        } else {
-
-            input.setTextColor("#FFFFFF".toColorInt())
-        }
+        input.setTextColor(FluentTheme.TEXT.toColorInt())
 
         input.inputType = InputType.TYPE_CLASS_TEXT
 
