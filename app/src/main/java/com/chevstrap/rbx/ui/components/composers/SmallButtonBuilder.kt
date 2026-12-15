@@ -7,10 +7,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
-import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.GlassStyle
 import com.chevstrap.rbx.ui.components.GlassStyleVariant
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.components.holders.SmallButtonResult
 
 object SmallButtonBuilder {
@@ -43,14 +43,7 @@ object SmallButtonBuilder {
             GlassStyleVariant.BUTTON
         )
 
-        val isDark =
-            App.config.data.appThemeInApp != "light"
-
-        if (isDark) {
-            nameView.setTextColor("#FFFFFF".toColorInt())
-        } else {
-            nameView.setTextColor("#000000".toColorInt())
-        }
+        nameView.setTextColor(FluentTheme.TEXT.toColorInt())
 
         imageView.visibility = View.GONE
 

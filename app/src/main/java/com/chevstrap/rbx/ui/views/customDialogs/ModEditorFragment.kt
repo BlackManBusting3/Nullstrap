@@ -2,7 +2,6 @@ package com.chevstrap.rbx.ui.views.customDialogs
 
 import android.app.Dialog
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
@@ -16,9 +15,10 @@ import android.widget.TextView
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.DialogFragment
-import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.ComponentUtils
+import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi
 
 class ModEditorFragment : DialogFragment() {
     interface Listener {
@@ -104,9 +104,8 @@ class ModEditorFragment : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: android.os.Bundle?): Dialog {
         val context = requireContext()
         val density = resources.displayMetrics.density
-        val isDark = App.config.data.appThemeInApp != "light"
-        val textColor = if (isDark) "#FFFFFF".toColorInt() else "#000000".toColorInt()
-        val hintColor = "#808080".toColorInt()
+        val textColor = FluentTheme.TEXT.toColorInt()
+        val hintColor = FluentTheme.SUBTLE.toColorInt()
 
         fun dp(value: Int): Int {
             return (value * density).toInt()
@@ -114,32 +113,21 @@ class ModEditorFragment : DialogFragment() {
 
         fun inputDrawable(): GradientDrawable {
             return GradientDrawable().apply {
-                cornerRadius = dp(8).toFloat()
-
-                if (isDark) {
-                    setColor("#111111".toColorInt())
-                    setStroke(dp(1), "#252525".toColorInt())
-                } else {
-                    setColor("#FFFFFF".toColorInt())
-                    setStroke(dp(1), "#C6C6C6".toColorInt())
-                }
+                cornerRadius = dp(FluentTheme.CONTROL_RADIUS.toInt()).toFloat()
+                setColor(FluentTheme.SURFACE_2.toColorInt())
+                setStroke(dp(1), FluentTheme.BORDER_STRONG.toColorInt())
             }
         }
 
         val container = LinearLayout(context)
         container.orientation = LinearLayout.VERTICAL
-        container.setPadding(dp(20), dp(20), dp(20), dp(20))
-        container.background = GradientDrawable().apply {
-            cornerRadius = dp(15).toFloat()
-
-            if (isDark) {
-                setColor("#060606".toColorInt())
-                setStroke(dp(1), "#151515".toColorInt())
-            } else {
-                setColor("#EFEFEF".toColorInt())
-                setStroke(dp(1), "#EAEAEA".toColorInt())
-            }
-        }
+        container.setPadding(dp(16), dp(16), dp(16), dp(16))
+        container.background = LauncherSampleUi.rounded(
+            context,
+            FluentTheme.SURFACE,
+            FluentTheme.CARD_RADIUS,
+            FluentTheme.BORDER
+        )
 
         fun addLabel(textResId: Int, topMargin: Int) {
             val label = TextView(context)
@@ -176,7 +164,7 @@ class ModEditorFragment : DialogFragment() {
         )
         title.setTextColor(textColor)
         title.textSize = 18f
-        title.setTypeface(title.typeface, Typeface.BOLD)
+        title.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         container.addView(
             title,
             LinearLayout.LayoutParams(

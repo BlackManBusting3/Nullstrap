@@ -1,7 +1,5 @@
 package com.chevstrap.rbx.ui.views.settings.pages
 
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -10,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.chevstrap.rbx.App
@@ -48,7 +47,10 @@ class FFlagsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        view.findViewById<TextView>(R.id.textview_desc)?.text = str(R.string.menu_fflags_description)
+        view.findViewById<TextView>(R.id.textview_desc)?.apply {
+            text = str(R.string.menu_fflags_description)
+            setTextColor(FluentTheme.MUTED.toColorInt())
+        }
 
         allowlist = FastFlagAllowlist.cached(requireContext())
 
@@ -141,7 +143,7 @@ class FFlagsFragment : Fragment() {
 
         val fastBody = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         LauncherSampleUi.collapsibleSection(ctx, parent, str(R.string.menu_fflags_section_fast_flags), viewModel.tweakFlags.size.toString(), body = fastBody)
-        val fastCard = LauncherSampleUi.card(ctx)
+        val fastCard = LauncherSampleUi.group(ctx)
         fastBody.addView(fastCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = LauncherSampleUi.px(ctx, 3f) })
         fastFlagsCard = fastCard
 
@@ -472,12 +474,9 @@ class FFlagsFragment : Fragment() {
         val text = TextView(ctx).apply {
             this.text = message
             textSize = 13f
-            setTextColor(Color.WHITE)
+            setTextColor(FluentTheme.TEXT.toColorInt())
             setPadding(horizontal, vertical, horizontal, vertical)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#333333"))
-                cornerRadius = 12f * density
-            }
+            background = LauncherSampleUi.rounded(ctx, FluentTheme.SURFACE_2, FluentTheme.CARD_RADIUS, FluentTheme.BORDER_STRONG)
         }
 
         Toast(ctx).apply {

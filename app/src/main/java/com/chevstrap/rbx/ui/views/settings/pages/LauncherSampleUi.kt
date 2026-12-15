@@ -2,6 +2,7 @@ package com.chevstrap.rbx.ui.views.settings.pages
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -40,6 +41,7 @@ object LauncherSampleUi {
     val MUTED get() = FluentTheme.MUTED
     val SUBTLE get() = FluentTheme.SUBTLE
     val ACCENT get() = FluentTheme.ACCENT
+    val INFO get() = FluentTheme.INFO
     val SUCCESS get() = FluentTheme.SUCCESS
     val WARNING get() = FluentTheme.WARNING
     val DANGER get() = FluentTheme.DANGER
@@ -83,7 +85,7 @@ object LauncherSampleUi {
     }
 
     fun cardBackground(context: Context, clickable: Boolean): Drawable {
-        val base = rounded(context, SURFACE, FluentTheme.CONTROL_RADIUS, BORDER)
+        val base = rounded(context, SURFACE, FluentTheme.CARD_RADIUS, BORDER)
         return if (clickable) pressable(context, base) else base
     }
 
@@ -157,7 +159,7 @@ object LauncherSampleUi {
     fun card(context: Context): LinearLayout {
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(context, SURFACE, FluentTheme.CONTROL_RADIUS, BORDER)
+            background = rounded(context, SURFACE, FluentTheme.CARD_RADIUS, BORDER)
             clipToOutline = true
         }
     }
@@ -167,7 +169,7 @@ object LauncherSampleUi {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
             tag = PANEL_TAG
-            background = rounded(context, FluentTheme.LAYER, FluentTheme.CONTROL_RADIUS, BORDER)
+            background = rounded(context, FluentTheme.SURFACE_2, FluentTheme.CARD_RADIUS, BORDER_STRONG)
             setPadding(px(context, 4f), px(context, 2f), px(context, 4f), px(context, 2f))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = px(context, 3f) }
         }
@@ -177,7 +179,7 @@ object LauncherSampleUi {
         val ctx = card.context
         if (card.tag == GROUP_TAG) {
             row.background = cardBackground(ctx, row.isClickable)
-            card.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, px(ctx, 3f), 0, px(ctx, 3f)) })
+            card.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, px(ctx, 4f), 0, px(ctx, 4f)) })
             return
         }
 
@@ -268,19 +270,36 @@ object LauncherSampleUi {
             compoundDrawablePadding = px(context, 6f)
             setPadding(px(context, 8f), 0, px(context, 10f), 0)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, 24f))
-            background = rounded(context, FluentTheme.SUBTLE_FILL, FluentTheme.CONTROL_RADIUS, BORDER_STRONG)
             setStatusBadge(context, this, text, color)
         }
     }
 
     fun setStatusBadge(context: Context, badge: TextView, text: String, color: String) {
+        val isSuccess = color.equals(FluentTheme.SUCCESS, true)
+        val isInfo = color.equals(FluentTheme.ACCENT, true) || color.equals(FluentTheme.INFO, true)
+        val textColor = when {
+            isSuccess -> FluentTheme.SUCCESS
+            isInfo -> FluentTheme.INFO
+            else -> color
+        }
+        val fill = when {
+            isSuccess -> FluentTheme.SUCCESS_FILL
+            isInfo -> FluentTheme.INFO_FILL
+            else -> FluentTheme.SUBTLE_FILL
+        }
+        val stroke = when {
+            isSuccess -> FluentTheme.SUCCESS_STROKE
+            isInfo -> FluentTheme.INFO_STROKE
+            else -> BORDER_STRONG
+        }
+        badge.background = rounded(context, fill, FluentTheme.CONTROL_RADIUS, stroke)
         val dot = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(color.toColorInt())
+            setColor(textColor.toColorInt())
             setBounds(0, 0, px(context, 8f), px(context, 8f))
         }
         badge.text = text
-        badge.setTextColor(color.toColorInt())
+        badge.setTextColor(textColor.toColorInt())
         badge.setCompoundDrawables(dot, null, null, null)
     }
 
@@ -310,9 +329,18 @@ object LauncherSampleUi {
     fun accentButton(context: Context, text: String, icon: Int? = null, onClick: () -> Unit): TextView {
         return label(context, text, 14f, FluentTheme.ON_ACCENT, true).apply {
             gravity = Gravity.CENTER
-            minimumHeight = px(context, 40f)
+            minimumHeight = px(context, 48f)
             setPadding(px(context, 20f), 0, px(context, 20f), 0)
-            background = pressable(context, rounded(context, ACCENT, FluentTheme.CONTROL_RADIUS))
+            val colors = ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
+                intArrayOf(FluentTheme.ACCENT_PRESSED.toColorInt(), ACCENT.toColorInt())
+            )
+            val button = rounded(context, ACCENT, FluentTheme.BUTTON_RADIUS).apply { setColor(colors) }
+            background = RippleDrawable(
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(Color.WHITE, 0x30)),
+                button,
+                rounded(context, "#FFFFFF", FluentTheme.BUTTON_RADIUS)
+            )
             if (icon != null) {
                 compoundDrawablePadding = px(context, 8f)
                 val drawable = ContextCompat.getDrawable(context, icon)?.mutate()
@@ -388,7 +416,17 @@ object LauncherSampleUi {
         val hero = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(px(context, 16f), px(context, 16f), px(context, 16f), px(context, 16f))
-            background = rounded(context, SURFACE, FluentTheme.OVERLAY_RADIUS, BORDER)
+            background = if (App.config.data.backgroundImageUri.isEmpty()) {
+                GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf("#143B82F6".toColorInt(), SURFACE.toColorInt())
+                ).apply {
+                    cornerRadius = px(context, FluentTheme.HERO_RADIUS).toFloat()
+                    setStroke(px(context, 1f).coerceAtLeast(1), BORDER.toColorInt())
+                }
+            } else {
+                rounded(context, SURFACE, FluentTheme.HERO_RADIUS, BORDER)
+            }
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = px(context, 3f) }
         }
 
@@ -465,8 +503,12 @@ object LauncherSampleUi {
         track.addView(thumb)
 
         fun render(checked: Boolean, enabled: Boolean) {
-            track.background = if (checked) rounded(context, ACCENT, 999f) else rounded(context, "#00000000", 999f, MUTED)
-            thumb.background = rounded(context, if (checked) FluentTheme.ON_ACCENT else MUTED, 999f)
+            track.background = if (checked) {
+                rounded(context, ACCENT, 999f)
+            } else {
+                rounded(context, FluentTheme.SWITCH_TRACK_OFF, 999f, if (FluentTheme.isDark) FluentTheme.BORDER_STRONG else MUTED)
+            }
+            thumb.background = rounded(context, if (checked) FluentTheme.ON_ACCENT else FluentTheme.SWITCH_THUMB_OFF, 999f)
             thumb.animate().translationX(if (checked) px(context, 20f).toFloat() else 0f).setDuration(120L).start()
             track.alpha = if (enabled) 1f else 0.4f
         }

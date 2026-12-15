@@ -15,6 +15,7 @@ import androidx.core.view.isGone
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.ComponentAppearance
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.components.holders.AccordionMenuResult
 
 object AccordionBuilder {
@@ -86,65 +87,40 @@ object AccordionBuilder {
 
         imageViewButton.setBackgroundResource(R.drawable.arrow_down)
 
-        val isDark = App.config.data.appThemeInApp != "light"
-
         val videoUri: String =
             App.config.data.backgroundImageUri
 
         val useTransparent =
             videoUri.isNotEmpty()
 
-        nameView.setTextColor(
-            if (isDark) {
-                "#FFFFFF".toColorInt()
-            } else {
-                "#000000".toColorInt()
-            }
-        )
-
-        descView.setTextColor(
-            if (isDark) {
-                "#ABABAB".toColorInt()
-            } else {
-                "#545454".toColorInt()
-            }
-        )
+        nameView.setTextColor(FluentTheme.TEXT.toColorInt())
+        descView.setTextColor(FluentTheme.MUTED.toColorInt())
 
         imageViewButton.backgroundTintList =
             ColorStateList.valueOf(
-                if (isDark) {
-                    "#FFFFFF".toColorInt()
-                } else {
-                    "#000000".toColorInt()
-                }
+                FluentTheme.MUTED.toColorInt()
             )
 
         val drawable = GradientDrawable()
 
+        val radius = (FluentTheme.CARD_RADIUS * context!!.resources.displayMetrics.density).toInt().toFloat()
         drawable.cornerRadii = floatArrayOf(
             0f, 0f,
             0f, 0f,
-            30f, 30f,
-            30f, 30f
+            radius, radius,
+            radius, radius
         )
 
-        if (isDark) {
-            drawable.setColor(
-                if (useTransparent) {
-                    "#99070707".toColorInt()
-                } else {
-                    "#000000".toColorInt()
-                }
-            )
+        val surface = if (useTransparent) {
+            "#99" + FluentTheme.SURFACE.removePrefix("#").takeLast(6)
         } else {
-            drawable.setColor(
-                if (useTransparent) {
-                    "#997A6691".toColorInt()
-                } else {
-                    "#7A6691".toColorInt()
-                }
-            )
+            FluentTheme.SURFACE
         }
+        drawable.setColor(surface.toColorInt())
+        drawable.setStroke(
+            (context.resources.displayMetrics.density + 0.5f).toInt().coerceAtLeast(1),
+            FluentTheme.BORDER.toColorInt()
+        )
 
         expanderContainer.background = drawable
         expanderContainer.visibility = View.GONE

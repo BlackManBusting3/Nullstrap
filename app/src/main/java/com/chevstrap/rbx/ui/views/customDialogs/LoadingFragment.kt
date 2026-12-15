@@ -1,7 +1,6 @@
 package com.chevstrap.rbx.ui.views.customDialogs
 
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -11,11 +10,12 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.drawable.toDrawable
-import androidx.core.graphics.toColorInt
 import androidx.fragment.app.DialogFragment
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.components.ComponentUtils
+import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi
 import kotlin.math.min
 
 class LoadingFragment : DialogFragment() {
@@ -98,11 +98,15 @@ class LoadingFragment : DialogFragment() {
 
         textviewTaskCurrently?.text = pendingText
         textviewLoadingStatus?.text = pendingStatus
+        textviewTaskCurrently?.setTextColor(FluentTheme.TEXT.toColorInt())
+        textviewLoadingStatus?.setTextColor(FluentTheme.MUTED.toColorInt())
 
-        linear2.background = GradientDrawable().apply {
-            cornerRadius = 20f
-            setColor("#CC060606".toColorInt())
-        }
+        linear2.background = LauncherSampleUi.rounded(
+            requireContext(),
+            FluentTheme.SURFACE,
+            FluentTheme.CARD_RADIUS,
+            FluentTheme.BORDER
+        )
 
         buttonCancel?.setOnClickListener {
             listener?.onCancelClicked()

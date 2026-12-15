@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.chevstrap.rbx.App
@@ -46,6 +47,7 @@ class SettingsHomeFragment : Fragment() {
                 "nullstrap_settings_description",
                 "Manage accounts, appearance, and launcher behavior."
             )
+            textviewDesc?.setTextColor(FluentTheme.MUTED.toColorInt())
 
             val parent = view.findViewById<LinearLayout>(R.id.linear2)
             rows.reset()

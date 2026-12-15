@@ -13,6 +13,7 @@ import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.ComponentAppearance
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.components.holders.ButtonResult
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 
@@ -115,24 +116,12 @@ object ButtonBuilder {
 
         linearInfo.layoutParams = paramsInfo
 
-        val isDark =
-            App.config.data.appThemeInApp != "light"
-
-        if (!isDark) {
-            nameView.setTextColor("#000000".toColorInt())
-            descView.setTextColor("#545454".toColorInt())
-        } else {
-            nameView.setTextColor("#FFFFFF".toColorInt())
-            descView.setTextColor("#ABABAB".toColorInt())
-        }
+        nameView.setTextColor(FluentTheme.TEXT.toColorInt())
+        descView.setTextColor(FluentTheme.MUTED.toColorInt())
 
         imageViewButton.backgroundTintList =
             ColorStateList.valueOf(
-                if (isDark) {
-                    "#FFFFFF".toColorInt()
-                } else {
-                    "#000000".toColorInt()
-                }
+                FluentTheme.TEXT.toColorInt()
             )
 
         container.setOnClickListener {

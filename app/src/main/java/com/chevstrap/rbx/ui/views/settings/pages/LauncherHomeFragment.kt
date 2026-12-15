@@ -189,9 +189,9 @@ class LauncherHomeFragment : Fragment() {
         val panel = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(LauncherSampleUi.px(ctx, 16f), LauncherSampleUi.px(ctx, 12f), LauncherSampleUi.px(ctx, 16f), LauncherSampleUi.px(ctx, 12f))
-            background = LauncherSampleUi.rounded(ctx, FluentTheme.SURFACE, FluentTheme.CONTROL_RADIUS, FluentTheme.BORDER)
+            background = LauncherSampleUi.rounded(ctx, FluentTheme.SURFACE, FluentTheme.CARD_RADIUS, FluentTheme.BORDER)
         }
-        ensureCard().addView(panel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, LauncherSampleUi.px(ctx, 3f), 0, LauncherSampleUi.px(ctx, 3f)) })
+        ensureCard().addView(panel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, LauncherSampleUi.px(ctx, 4f), 0, LauncherSampleUi.px(ctx, 4f)) })
         appInfoPanel = panel
         renderAppInfo()
     }

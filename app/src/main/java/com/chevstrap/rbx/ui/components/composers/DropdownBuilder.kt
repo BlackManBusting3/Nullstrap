@@ -15,6 +15,8 @@ import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.ComponentAppearance
+import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.components.GlassStyle
 import com.chevstrap.rbx.ui.components.holders.DropdownResult
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import org.json.JSONArray
@@ -148,51 +150,24 @@ object DropdownBuilder {
 
         val popupBg = GradientDrawable()
 
-        val isDark =
-            App.config.data.appThemeInApp != "light"
-
         val videoUri =
             App.config.data.backgroundImageUri
 
         val useTransparent =
             videoUri.isNotEmpty()
 
-        if (isDark) {
-            nameView.setTextColor(
-                "#FFFFFF".toColorInt()
-            )
-
-            descView.setTextColor(
-                "#ABABAB".toColorInt()
-            )
-
-            popupBg.setColor(
-                if (useTransparent) {
-                    "#66070707".toColorInt()
-                } else {
-                    "#070707".toColorInt()
-                }
-            )
+        nameView.setTextColor(FluentTheme.TEXT.toColorInt())
+        descView.setTextColor(FluentTheme.MUTED.toColorInt())
+        val popupSurface = if (useTransparent) {
+            "#66" + FluentTheme.SURFACE_2.removePrefix("#").takeLast(6)
         } else {
-            nameView.setTextColor(
-                "#000000".toColorInt()
-            )
-
-            descView.setTextColor(
-                "#545454".toColorInt()
-            )
-
-            popupBg.setColor(
-                if (useTransparent) {
-                    "#66FFFFFF".toColorInt()
-                } else {
-                    "#FFFFFF".toColorInt()
-                }
-            )
+            FluentTheme.SURFACE_2
         }
+        popupBg.setColor(popupSurface.toColorInt())
 
         popupBg.shape = GradientDrawable.RECTANGLE
-        popupBg.cornerRadius = 20f
+        popupBg.cornerRadius = GlassStyle.pxFromDp(spinner, FluentTheme.CONTROL_RADIUS).toFloat()
+        popupBg.setStroke(GlassStyle.pxFromDp(spinner, 1f).coerceAtLeast(1), FluentTheme.BORDER_STRONG.toColorInt())
 
         for (i in 0 until (jsonArray?.length() ?: 0)) {
             try {
@@ -219,16 +194,7 @@ object DropdownBuilder {
                 val textView =
                     view.findViewById<TextView>(R.id.textview1)
 
-                val light =
-                    App.config.data.appThemeInApp == "light"
-
-                textView.setTextColor(
-                    if (light) {
-                        "#000000".toColorInt()
-                    } else {
-                        "#FFFFFF".toColorInt()
-                    }
-                )
+                textView.setTextColor(FluentTheme.TEXT.toColorInt())
 
                 return view
             }

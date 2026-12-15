@@ -1,6 +1,7 @@
 package com.chevstrap.rbx.ui.components
 
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.view.View
@@ -9,9 +10,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
 import androidx.core.content.ContextCompat
-import com.chevstrap.rbx.App
-import com.chevstrap.rbx.R
 import androidx.core.graphics.toColorInt
+import com.chevstrap.rbx.R
 
 object ComponentAppearance {
     @JvmStatic
@@ -57,18 +57,13 @@ object ComponentAppearance {
                 GlassStyleVariant.DROPDOWN
             )
 
-        val isDark = App.config.data.appThemeInApp != "light"
-
         val arrow = ContextCompat.getDrawable(
             spinner.context,
             R.drawable.arrow_down
         )
 
         if (arrow != null) {
-            val arrowColor = if (isDark)
-                "#FFFFFF".toColorInt()
-            else
-                "#000000".toColorInt()
+            val arrowColor = FluentTheme.MUTED.toColorInt()
 
             arrow.setTint(arrowColor)
 
@@ -119,7 +114,8 @@ object ComponentAppearance {
         state: Boolean,
         enabled: Boolean
     ) {
-        if (App.config.data.appThemeInApp == "light") {
+        if (!FluentTheme.isDark) {
+            toggleSwitch.setImageResource(R.drawable.nothing_real)
             toggleSwitch.setBackgroundResource(
                 if (state)
                     R.drawable.toggle_on_light
@@ -127,12 +123,29 @@ object ComponentAppearance {
                     R.drawable.toggle_off_light
             )
         } else {
-            toggleSwitch.setBackgroundResource(
-                if (state)
-                    R.drawable.toggle_on
-                else
-                    R.drawable.toggle_off
-            )
+            val density = toggleSwitch.resources.displayMetrics.density
+            val dp = { value: Float -> (value * density + 0.5f).toInt() }
+            val track = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(999f).toFloat()
+                setColor((if (state) FluentTheme.ACCENT else FluentTheme.SWITCH_TRACK_OFF).toColorInt())
+                setStroke(dp(1f).coerceAtLeast(1), (if (state) FluentTheme.ACCENT else FluentTheme.BORDER_STRONG).toColorInt())
+            }
+            val thumb = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor((if (state) FluentTheme.ON_ACCENT else FluentTheme.SWITCH_THUMB_OFF).toColorInt())
+            }
+            val toggle = LayerDrawable(arrayOf<Drawable>(track, thumb)).apply {
+                setLayerSize(0, dp(40f), dp(22f))
+                setLayerGravity(0, Gravity.CENTER)
+                setLayerSize(1, dp(14f), dp(14f))
+                setLayerGravity(1, (if (state) Gravity.END else Gravity.START) or Gravity.CENTER_VERTICAL)
+                setLayerInsetStart(1, dp(4f))
+                setLayerInsetEnd(1, dp(4f))
+            }
+            toggleSwitch.background = null
+            toggleSwitch.setImageDrawable(toggle)
+            toggleSwitch.scaleType = ImageView.ScaleType.CENTER
         }
 
         toggleSwitch.tag = state

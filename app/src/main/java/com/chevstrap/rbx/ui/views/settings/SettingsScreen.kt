@@ -200,7 +200,7 @@ class SettingsScreen(
         val dp = { value: Float -> GlassStyle.pxFromDp(view, value) }
         val fill = GradientDrawable().apply {
             cornerRadius = dp(FluentTheme.CONTROL_RADIUS).toFloat()
-            setColor(if (selected) FluentTheme.SUBTLE_FILL.toColorInt() else Color.TRANSPARENT)
+            setColor(if (selected) FluentTheme.ACCENT_FILL.toColorInt() else Color.TRANSPARENT)
         }
         val indicator = GradientDrawable().apply {
             cornerRadius = dp(2f).toFloat()
@@ -221,9 +221,9 @@ class SettingsScreen(
             setColor(Color.WHITE)
         })
         view.minimumHeight = dp(if (isLandscapeNav) 60f else 54f)
-        item.iconView.setColorFilter(FluentTheme.TEXT.toColorInt())
-        item.iconView.alpha = if (selected) 1f else 0.78f
-        item.labelView.setTextColor((if (selected) FluentTheme.TEXT else FluentTheme.MUTED).toColorInt())
+        item.iconView.setColorFilter((if (selected) FluentTheme.ACCENT else FluentTheme.SUBTLE).toColorInt())
+        item.iconView.alpha = 1f
+        item.labelView.setTextColor((if (selected) FluentTheme.ACCENT else FluentTheme.SUBTLE).toColorInt())
         item.labelView.typeface = Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
         item.labelView.textSize = 11f
     }
