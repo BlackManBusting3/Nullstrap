@@ -21,16 +21,17 @@ object FluentTheme {
     }
 
     val BG get() = pick("#050408", "#09090B", "#F3F3F3")
-    // Glass mode keeps panels mostly opaque for readability and makes controls
-    // softly translucent with restrained edges.
-    val LAYER get() = if (liquidGlassEnabled) pick("#C20E0D14", "#CC18181B", "#D9F9F9F9") else pick("#100F17", "#18181B", "#F9F9F9")
-    val LAYER_STROKE get() = if (liquidGlassEnabled) pick("#2EFFFFFF", "#33FFFFFF", "#22000000") else pick("#211E2A", "#27272A", "#E5E5E5")
-    val SURFACE get() = if (liquidGlassEnabled) pick("#99111018", "#9E18181B", "#B8FFFFFF") else pick("#111017", "#18181B", "#FFFFFF")
-    val SURFACE_2 get() = if (liquidGlassEnabled) pick("#B31A1822", "#B827272A", "#C7FBFBFB") else pick("#1B1923", "#27272A", "#FBFBFB")
-    val SURFACE_3 get() = if (liquidGlassEnabled) pick("#C7262430", "#CC3F3F46", "#D6F0F0F0") else pick("#292632", "#3F3F46", "#F0F0F0")
-    val SUBTLE_FILL get() = if (liquidGlassEnabled) pick("#1FFFFFFF", "#1FFFFFFF", "#14000000") else pick("#171620", "#27272A", "#EAEAEA")
-    val BORDER get() = if (liquidGlassEnabled) pick("#29FFFFFF", "#29FFFFFF", "#1F000000") else pick("#262430", "#27272A", "#E5E5E5")
-    val BORDER_STRONG get() = if (liquidGlassEnabled) pick("#47FFFFFF", "#47FFFFFF", "#33000000") else pick("#383444", "#3F3F46", "#D1D1D1")
+    // Glass mode keeps panels readable but translucent enough for the tinted
+    // backdrop to show through. GlassStyle layers sheen, rim and shade on top;
+    // no backdrop blur is performed.
+    val LAYER get() = if (liquidGlassEnabled) pick("#A80E0D14", "#A8141417", "#C2F7F7FA") else pick("#100F17", "#18181B", "#F9F9F9")
+    val LAYER_STROKE get() = if (liquidGlassEnabled) pick("#33FFFFFF", "#2EFFFFFF", "#1F000000") else pick("#211E2A", "#27272A", "#E5E5E5")
+    val SURFACE get() = if (liquidGlassEnabled) pick("#8A14121B", "#8A18181B", "#A6FFFFFF") else pick("#111017", "#18181B", "#FFFFFF")
+    val SURFACE_2 get() = if (liquidGlassEnabled) pick("#9E1C1A26", "#9E27272A", "#B4FBFBFB") else pick("#1B1923", "#27272A", "#FBFBFB")
+    val SURFACE_3 get() = if (liquidGlassEnabled) pick("#B0272533", "#B03F3F46", "#C0F0F0F0") else pick("#292632", "#3F3F46", "#F0F0F0")
+    val SUBTLE_FILL get() = if (liquidGlassEnabled) pick("#14FFFFFF", "#14FFFFFF", "#0F000000") else pick("#171620", "#27272A", "#EAEAEA")
+    val BORDER get() = if (liquidGlassEnabled) pick("#24FFFFFF", "#24FFFFFF", "#1A000000") else pick("#262430", "#27272A", "#E5E5E5")
+    val BORDER_STRONG get() = if (liquidGlassEnabled) pick("#3DFFFFFF", "#3DFFFFFF", "#29000000") else pick("#383444", "#3F3F46", "#D1D1D1")
     val TEXT get() = pick("#F7F4FF", "#FAFAFA", "#1A1A1A")
     val MUTED get() = pick("#AAA6B8", "#A1A1AA", "#5D5D5D")
     val SUBTLE get() = pick("#767181", "#71717A", "#8A8A8A")

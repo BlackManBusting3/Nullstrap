@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -52,9 +53,27 @@ object LauncherSampleUi {
     const val SUBTITLE_TAG = "fluent_row_subtitle"
     const val TITLE_TAG = "fluent_row_title"
     private const val SECTION_PREFS = "fluent_sections"
+    private const val WIDE_CONTROL_TAG = "fluent_wide_control"
+    private const val SWITCH_TAG = "fluent_switch"
+    private const val LARGE_FONT_SCALE = 1.3f
     val SEMIBOLD: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
     fun px(context: Context, value: Float): Int = (value * context.resources.displayMetrics.density).toInt()
+
+    fun isRtl(context: Context): Boolean =
+        context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+
+    private fun shouldStack(
+        widthDp: Float,
+        fontScale: Float,
+        currentlyStacked: Boolean = false
+    ): Boolean {
+        if (widthDp <= 0f) return false
+        // Hysteresis avoids flip-flopping when the row width lands exactly on
+        // a breakpoint during repeated layout passes.
+        val breakpoint = if (currentlyStacked) 344f else 320f
+        return widthDp < breakpoint || (fontScale >= LARGE_FONT_SCALE && widthDp < 520f)
+    }
 
     fun styleCompactPage(view: View) {
         if (!FluentTheme.compactGuiEnabled) return
@@ -126,6 +145,7 @@ object LauncherSampleUi {
             typeface = if (bold) SEMIBOLD else Typeface.DEFAULT
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
+            includeFontPadding = false
         }
     }
 
@@ -134,8 +154,12 @@ object LauncherSampleUi {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(px(context, 2f), px(context, FluentTheme.density(12f, 20f)), px(context, 2f), px(context, FluentTheme.density(4f, 6f)))
-            addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            if (!trailing.isNullOrEmpty()) addView(label(context, trailing, 12f, SUBTLE))
+            addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true).apply {
+                maxLines = 2
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (!trailing.isNullOrEmpty()) addView(label(context, trailing, 12f, SUBTLE).apply {
+                setPadding(px(context, 8f), 0, 0, 0)
+            })
         }
     }
 
@@ -156,8 +180,9 @@ object LauncherSampleUi {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             val compact = FluentTheme.compactGuiEnabled
-            setPadding(px(context, if (compact) 10f else 3f), px(context, if (compact) 3f else 12f), px(context, if (compact) 4f else 0f), px(context, 2f))
+            setPadding(px(context, if (compact) 10f else 3f), px(context, if (compact) 6f else 12f), px(context, if (compact) 4f else 0f), px(context, if (compact) 6f else 2f))
             background = pressable(context, if (compact) rounded(context, FluentTheme.SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER) else null)
+            if (compact) minimumHeight = px(context, 48f)
             isClickable = true
             isFocusable = true
             if (compact) {
@@ -165,8 +190,12 @@ object LauncherSampleUi {
                     background = rounded(context, FluentTheme.ACCENT, 2f)
                 }, LinearLayout.LayoutParams(px(context, 3f), px(context, 16f)).apply { marginEnd = px(context, 8f) })
             }
-            addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            if (!trailing.isNullOrEmpty()) addView(label(context, trailing, FluentTheme.density(11f, 12f), SUBTLE))
+            addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true).apply {
+                maxLines = 2
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (!trailing.isNullOrEmpty()) addView(label(context, trailing, FluentTheme.density(11f, 12f), SUBTLE).apply {
+                setPadding(px(context, 8f), 0, 0, 0)
+            })
             if (action != null) addView(action, (action.layoutParams as? LinearLayout.LayoutParams ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)).apply { marginStart = px(context, 8f) })
             val chevronSize = px(context, FluentTheme.density(28f, 32f))
             addView(chevron, LinearLayout.LayoutParams(chevronSize, chevronSize))
@@ -264,6 +293,15 @@ object LauncherSampleUi {
         iconColor: String? = null
     ): LinearLayout {
         if (FluentTheme.compactGuiEnabled) {
+            val config = context.resources.configuration
+            val initialContentDp = config.screenWidthDp - 44f
+            val wideControl = control != null && control.tag == WIDE_CONTROL_TAG
+            var stacked = wideControl && shouldStack(initialContentDp, config.fontScale)
+
+            if (control != null && control.tag == SWITCH_TAG && control.contentDescription.isNullOrEmpty()) {
+                control.contentDescription = title
+            }
+
             val compactRow = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 minimumHeight = px(context, 48f)
@@ -284,11 +322,22 @@ object LauncherSampleUi {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     setPadding(px(context, 6f), px(context, 6f), px(context, 6f), px(context, 6f))
                     background = rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LinearLayout.LayoutParams(px(context, 30f), px(context, 30f)).apply { marginEnd = px(context, 10f) })
             }
-            header.addView(label(context, title, 13f, TEXT, true).apply { tag = TITLE_TAG },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            val endControl = control ?: if (onClick != null) chevron(context) else null
+            header.addView(label(context, title, 13f, TEXT, true).apply {
+                tag = TITLE_TAG
+                maxLines = 2
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+            val footer = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                visibility = View.GONE
+            }
+
+            val inlineControl = if (wideControl) null else control
+            val endControl = inlineControl ?: if (onClick != null) chevron(context) else null
             if (endControl != null) {
                 header.addView(endControl, (endControl.layoutParams as? LinearLayout.LayoutParams
                     ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)).apply {
@@ -296,6 +345,7 @@ object LauncherSampleUi {
                 })
             }
             compactRow.addView(header)
+
             if (!subtitle.isNullOrEmpty()) {
                 compactRow.addView(label(context, subtitle, 11f, MUTED).apply {
                     maxLines = Int.MAX_VALUE
@@ -304,6 +354,59 @@ object LauncherSampleUi {
                     marginStart = if (icon != null) px(context, 40f) else 0
                     topMargin = px(context, 2f)
                 })
+            }
+
+            if (wideControl) {
+                compactRow.addView(footer, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = px(context, 4f) })
+            }
+
+            fun placeControl(stack: Boolean) {
+                val view = control ?: return
+                if (!wideControl || stack == stacked) return
+                stacked = stack
+                (view.parent as? ViewGroup)?.removeView(view)
+                val params = view.layoutParams as? LinearLayout.LayoutParams
+                    ?: LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                params.marginStart = if (stack) 0 else px(context, 8f)
+                if (stack) {
+                    footer.addView(view, params)
+                    footer.visibility = View.VISIBLE
+                } else {
+                    header.addView(view, params)
+                    footer.visibility = View.GONE
+                }
+            }
+
+            if (wideControl && control != null) {
+                // Keep adapting when the row width changes later (rotation,
+                // split screen, foldable). Re-place only on a real breakpoint
+                // change, which prevents layout-listener loops.
+                val target = control
+                val initialParent = if (stacked) footer else header
+                initialParent.addView(target, target.layoutParams as? LinearLayout.LayoutParams
+                    ?: LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ))
+                footer.visibility = if (stacked) View.VISIBLE else View.GONE
+
+                compactRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    if (compactRow.width <= 0) return@addOnLayoutChangeListener
+                    val density = context.resources.displayMetrics.density
+                    val contentDp = compactRow.width / density - 24f
+                    val targetStack = shouldStack(
+                        contentDp,
+                        compactRow.resources.configuration.fontScale,
+                        stacked
+                    )
+                    if (targetStack != stacked) compactRow.post { placeControl(targetStack) }
+                }
             }
             return compactRow
         }
@@ -369,7 +472,7 @@ object LauncherSampleUi {
             gravity = Gravity.CENTER
             val inset = px(context, FluentTheme.density(9f, 12f))
             setPadding(inset, 0, inset, 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, FluentTheme.density(29f, 32f)))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, FluentTheme.density(34f, 32f)))
             background = pressable(context, rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER_STRONG))
             setOnClickListener { onClick() }
         }
@@ -411,13 +514,13 @@ object LauncherSampleUi {
         }
         badge.text = text
         badge.setTextColor(textColor.toColorInt())
-        badge.setCompoundDrawables(dot, null, null, null)
+        badge.setCompoundDrawablesRelative(dot, null, null, null)
     }
 
     fun iconButton(context: Context, icon: Int, color: String = TEXT, onClick: () -> Unit): ImageView {
         val pad = px(context, FluentTheme.density(6f, 8f))
         return ImageView(context).apply {
-            val size = px(context, FluentTheme.density(28f, 32f))
+            val size = px(context, FluentTheme.density(34f, 32f))
             layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = px(context, 3f) }
             setImageResource(icon)
             imageTintList = ColorStateList.valueOf(color.toColorInt())
@@ -436,6 +539,7 @@ object LauncherSampleUi {
             imageTintList = ColorStateList.valueOf(MUTED.toColorInt())
             scaleType = ImageView.ScaleType.FIT_CENTER
             setPadding(pad, pad, pad, pad)
+            if (isRtl(context)) scaleX = -1f
         }
     }
 
@@ -460,7 +564,7 @@ object LauncherSampleUi {
                 val drawable = ContextCompat.getDrawable(context, icon)?.mutate()
                 drawable?.setBounds(0, 0, px(context, 16f), px(context, 16f))
                 drawable?.setTint(FluentTheme.ON_ACCENT.toColorInt())
-                setCompoundDrawables(drawable, null, null, null)
+                setCompoundDrawablesRelative(drawable, null, null, null)
             }
             setOnClickListener { onClick() }
         }
@@ -523,7 +627,8 @@ object LauncherSampleUi {
             animationStyle = android.R.style.Animation_Toast
         }
         content.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        popup.showAsDropDown(anchor, px(ctx, 16f), -anchor.height - content.measuredHeight - px(ctx, 4f))
+        val offset = if (isRtl(ctx)) -px(ctx, 16f) else px(ctx, 16f)
+        popup.showAsDropDown(anchor, offset, -anchor.height - content.measuredHeight - px(ctx, 4f))
         content.setOnClickListener { popup.dismiss() }
         anchor.postDelayed({ if (popup.isShowing) popup.dismiss() }, 3500L)
     }
@@ -640,13 +745,24 @@ object LauncherSampleUi {
 
     fun switch(context: Context, initial: Boolean, onChange: (Boolean) -> Unit): SwitchHolder {
         val track = FrameLayout(context).apply {
-            layoutParams = LinearLayout.LayoutParams(px(context, 40f), px(context, 20f))
-            isClickable = true
+            layoutParams = FrameLayout.LayoutParams(px(context, 40f), px(context, 20f), Gravity.CENTER)
+            isClickable = false
         }
         val thumb = View(context).apply {
             layoutParams = FrameLayout.LayoutParams(px(context, 12f), px(context, 12f), Gravity.CENTER_VERTICAL).apply { leftMargin = px(context, 4f) }
         }
         track.addView(thumb)
+
+        // The visual switch stays 40x20dp; the clickable surface is the full
+        // 48x48dp accessibility minimum.
+        val touchTarget = FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(px(context, 48f), px(context, 48f))
+            tag = SWITCH_TAG
+            isClickable = true
+            isFocusable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            addView(track)
+        }
 
         fun render(checked: Boolean, enabled: Boolean) {
             track.background = if (checked) {
@@ -659,9 +775,18 @@ object LauncherSampleUi {
             track.alpha = if (enabled) 1f else 0.4f
         }
 
-        val holder = SwitchHolder(track, ::render, onChange)
+        val holder = SwitchHolder(touchTarget, ::render, onChange)
         holder.setChecked(initial, notify = false)
-        track.setOnClickListener { if (holder.isEnabled) holder.setChecked(!holder.isChecked) }
+        touchTarget.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = "android.widget.Switch"
+                info.isCheckable = true
+                info.isChecked = holder.isChecked
+                info.isClickable = holder.isEnabled && host.isEnabled
+            }
+        }
+        touchTarget.setOnClickListener { if (holder.isEnabled) holder.setChecked(!holder.isChecked) }
         return holder
     }
 
@@ -685,6 +810,7 @@ object LauncherSampleUi {
         var selected = values.indexOf(currentValue).coerceAtLeast(0)
 
         val pill = label(context, labels.getOrElse(selected) { "" }, FluentTheme.density(12f, 13f), TEXT).apply {
+            tag = WIDE_CONTROL_TAG
             maxWidth = px(context, FluentTheme.density(130f, 150f))
             minWidth = px(context, FluentTheme.density(82f, 96f))
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
@@ -692,9 +818,9 @@ object LauncherSampleUi {
             val down = ContextCompat.getDrawable(context, R.drawable.lucide_chevron_down)?.mutate()
             down?.setBounds(0, 0, px(context, 14f), px(context, 14f))
             down?.setTint(MUTED.toColorInt())
-            setCompoundDrawables(null, null, down, null)
+            setCompoundDrawablesRelative(null, null, down, null)
             setPadding(px(context, FluentTheme.density(8f, 11f)), 0, px(context, FluentTheme.density(8f, 10f)), 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, FluentTheme.density(30f, 32f)))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, FluentTheme.density(34f, 32f)))
             background = pressable(context, rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER_STRONG))
         }
 
@@ -713,6 +839,7 @@ object LauncherSampleUi {
                         onClick = {
                             selected = index
                             pill.text = label
+                            pill.tooltipText = label
                             values.getOrNull(index)?.let { value ->
                                 try { method.set(value) } catch (_: Exception) {}
                             }

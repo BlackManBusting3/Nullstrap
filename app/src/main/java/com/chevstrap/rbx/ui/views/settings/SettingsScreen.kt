@@ -2,9 +2,12 @@ package com.chevstrap.rbx.ui.views.settings
 
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
@@ -49,6 +52,13 @@ class SettingsScreen(
     private var bottomNav: LinearLayout? = null
     private var avatarView: ImageView? = null
     private var isLandscapeNav = false
+    // Keep the source separate from the frosted copy.  Blurring the background
+    // bitmap (rather than the settings view) keeps text and controls sharp on
+    // every supported Android version.
+    private var customBackgroundPath: String? = null
+    private var customBackgroundSignature: Long = Long.MIN_VALUE
+    private var customBackground: Bitmap? = null
+    private var blurredBackground: Bitmap? = null
 
     data class NavItem(
         val page: String,
@@ -514,9 +524,99 @@ class SettingsScreen(
     }
 
     fun displayCustomBackgroundImage(path: String) {
-        val bitmap = BitmapFactory.decodeFile(path) ?: return
-        linearBackground?.background = bitmap.toDrawable(activity.resources).apply {
-            gravity = Gravity.CENTER
+        val file = java.io.File(path)
+        val signature = 31L * (31L * path.hashCode() + file.lastModified()) + file.length()
+        if (customBackgroundPath != path || customBackgroundSignature != signature) {
+            // Detach the old drawable, but do not recycle its bitmap: a frame
+            // already queued by the hardware renderer may still reference it.
+            linearBackground?.background = null
+            customBackground = BitmapFactory.decodeFile(path)
+            customBackgroundPath = path
+            customBackgroundSignature = signature
+            blurredBackground = null
+        }
+        val bitmap = if (FluentTheme.liquidGlassEnabled) {
+            blurredBackground ?: customBackground?.let(::createFrostedBitmap).also { blurredBackground = it }
+        } else customBackground
+        if (bitmap == null || bitmap.isRecycled) return
+        linearBackground?.background = if (FluentTheme.liquidGlassEnabled) {
+            FrostedBitmapDrawable(activity.resources, bitmap, customBackground!!.width, customBackground!!.height)
+        } else bitmap.toDrawable(activity.resources).apply { gravity = Gravity.CENTER }
+    }
+
+    /**
+     * Produces a small, inexpensive backdrop copy.  This is deliberately a
+     * bitmap operation: RenderEffect on the root would blur the foreground
+     * controls too, and is unavailable on API 26-30.
+     */
+    private fun createFrostedBitmap(source: Bitmap): Bitmap {
+        val maxSide = 480
+        val scale = minOf(1f, maxSide.toFloat() / maxOf(source.width, source.height))
+        val width = (source.width * scale).toInt().coerceAtLeast(1)
+        val height = (source.height * scale).toInt().coerceAtLeast(1)
+        val small = if (width == source.width && height == source.height) source.copy(Bitmap.Config.ARGB_8888, false)
+        else Bitmap.createScaledBitmap(source, width, height, true)
+        val pixels = IntArray(width * height)
+        small.getPixels(pixels, 0, width, 0, 0, width, height)
+        if (small !== source) small.recycle()
+
+        val radius = 14
+        val horizontal = IntArray(pixels.size)
+        blurAxis(pixels, horizontal, width, height, radius, horizontalAxis = true)
+        blurAxis(horizontal, pixels, width, height, radius, horizontalAxis = false)
+        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    private fun blurAxis(source: IntArray, target: IntArray, width: Int, height: Int, radius: Int, horizontalAxis: Boolean) {
+        val span = radius * 2 + 1
+        if (horizontalAxis) {
+            for (y in 0 until height) {
+                var a = 0; var r = 0; var g = 0; var b = 0
+                for (offset in -radius..radius) {
+                    val pixel = source[y * width + offset.coerceIn(0, width - 1)]
+                    a += pixel ushr 24; r += pixel shr 16 and 255; g += pixel shr 8 and 255; b += pixel and 255
+                }
+                for (x in 0 until width) {
+                    target[y * width + x] = (a / span shl 24) or (r / span shl 16) or (g / span shl 8) or (b / span)
+                    val remove = source[y * width + (x - radius).coerceIn(0, width - 1)]
+                    val add = source[y * width + (x + radius + 1).coerceIn(0, width - 1)]
+                    a += (add ushr 24) - (remove ushr 24); r += (add shr 16 and 255) - (remove shr 16 and 255)
+                    g += (add shr 8 and 255) - (remove shr 8 and 255); b += (add and 255) - (remove and 255)
+                }
+            }
+        } else {
+            for (x in 0 until width) {
+                var a = 0; var r = 0; var g = 0; var b = 0
+                for (offset in -radius..radius) {
+                    val pixel = source[offset.coerceIn(0, height - 1) * width + x]
+                    a += pixel ushr 24; r += pixel shr 16 and 255; g += pixel shr 8 and 255; b += pixel and 255
+                }
+                for (y in 0 until height) {
+                    target[y * width + x] = (a / span shl 24) or (r / span shl 16) or (g / span shl 8) or (b / span)
+                    val remove = source[(y - radius).coerceIn(0, height - 1) * width + x]
+                    val add = source[(y + radius + 1).coerceIn(0, height - 1) * width + x]
+                    a += (add ushr 24) - (remove ushr 24); r += (add shr 16 and 255) - (remove shr 16 and 255)
+                    g += (add shr 8 and 255) - (remove shr 8 and 255); b += (add and 255) - (remove and 255)
+                }
+            }
+        }
+    }
+
+    /** Draws the reduced blur at the source bitmap's original size and center. */
+    private class FrostedBitmapDrawable(
+        resources: android.content.res.Resources,
+        bitmap: Bitmap,
+        private val sourceWidth: Int,
+        private val sourceHeight: Int
+    ) : BitmapDrawable(resources, bitmap) {
+        override fun getIntrinsicWidth(): Int = sourceWidth
+        override fun getIntrinsicHeight(): Int = sourceHeight
+
+        override fun draw(canvas: Canvas) {
+            val bounds = bounds
+            val left = bounds.left + (bounds.width() - sourceWidth) / 2
+            val top = bounds.top + (bounds.height() - sourceHeight) / 2
+            canvas.drawBitmap(bitmap, null, android.graphics.Rect(left, top, left + sourceWidth, top + sourceHeight), paint)
         }
     }
 
@@ -598,6 +698,13 @@ class SettingsScreen(
 
     fun clear() {
         DiscordAccount.removeListener(accountListener)
+        // Do not recycle: the view system may still be rendering a queued
+        // frame. Dropping references lets the bitmaps be collected safely.
+        linearBackground?.background = null
+        customBackground = null
+        blurredBackground = null
+        customBackgroundPath = null
+        customBackgroundSignature = Long.MIN_VALUE
         navItems.clear()
         dividers.clear()
     }

@@ -3,6 +3,7 @@ package com.chevstrap.rbx.ui.components
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +17,9 @@ import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.R
 
 object ComponentAppearance {
+    private const val STACK_WIDTH_DP = 300f
+    private const val LARGE_FONT_SCALE = 1.3f
+
     @JvmStatic
     fun applyCompactLayout(root: View) {
         if (!FluentTheme.compactGuiEnabled) return
@@ -37,6 +41,92 @@ object ComponentAppearance {
             }
         }
 
+        // A row only stacks its control below the labels when there is genuinely
+        // no horizontal room left, so normal phones keep the compact single-line
+        // layout while very narrow screens and large font scales stay usable.
+        fun shouldStack(
+            widthDp: Float,
+            fontScale: Float,
+            currentlyStacked: Boolean = false
+        ): Boolean {
+            if (widthDp <= 0f) return false
+            // Slight hysteresis stops a row from flapping between layouts if
+            // its own measured width sits right on the breakpoint.
+            val breakpoint = if (currentlyStacked) STACK_WIDTH_DP + 24f else STACK_WIDTH_DP
+            if (widthDp < breakpoint) return true
+            return fontScale >= LARGE_FONT_SCALE && widthDp < 520f
+        }
+
+        fun applyRowLayout(row: LinearLayout, stack: Boolean) {
+            // Only dropdowns and textboxes need the full width when space gets
+            // tight; toggles and arrows stay next to their label.
+            val hasStackableControl =
+                row.findViewById<View>(R.id.linear_of_dropdown) != null ||
+                    row.findViewById<View>(R.id.linear_of_textbox) != null
+            val stackRow = stack && hasStackableControl
+
+            // A horizontal row cannot wrap, so stacking is a real orientation
+            // change rather than a width tweak.
+            row.orientation = if (stackRow) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            row.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+
+            val info = row.findViewById<LinearLayout>(R.id.linear_info)
+            val infoParams = info?.layoutParams as? LinearLayout.LayoutParams
+            if (info != null && infoParams != null) {
+                infoParams.width = if (stackRow) ViewGroup.LayoutParams.MATCH_PARENT else 0
+                infoParams.weight = if (stackRow) 0f else 1.1f
+                infoParams.marginEnd = if (stackRow) 0 else dp(10f)
+                info.layoutParams = infoParams
+            }
+
+            val controlIds = intArrayOf(
+                R.id.linear_of_dropdown,
+                R.id.linear_of_textbox,
+                R.id.linear_of_toggle,
+                R.id.linear_of_button,
+                R.id.linear_of_accordion
+            )
+            for (id in controlIds) {
+                val control = row.findViewById<LinearLayout>(id) ?: continue
+                val params = control.layoutParams as? LinearLayout.LayoutParams ?: continue
+                val canStack = id == R.id.linear_of_dropdown || id == R.id.linear_of_textbox
+                val stacked = stack && canStack
+
+                params.topMargin = if (stacked) dp(6f) else 0
+                params.marginStart = 0
+                params.marginEnd = 0
+                params.weight = 0f
+
+                when {
+                    stacked -> {
+                        params.width = ViewGroup.LayoutParams.MATCH_PARENT
+                        control.minimumHeight = dp(44f)
+                    }
+                    canStack -> {
+                        params.width = 0
+                        params.weight = 0.9f
+                        control.minimumHeight = 0
+                    }
+                    else -> {
+                        // Arrow / toggle containers only need their natural size;
+                        // the label column takes every remaining pixel.
+                        params.width = ViewGroup.LayoutParams.WRAP_CONTENT
+                        control.minimumWidth = dp(48f)
+                        control.minimumHeight = dp(48f)
+                    }
+                }
+
+                control.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                control.setPaddingRelative(
+                    control.paddingStart,
+                    control.paddingTop,
+                    dp(2f),
+                    control.paddingBottom
+                )
+                control.layoutParams = params
+            }
+        }
+
         fun visit(view: View) {
             when (view.id) {
                 R.id.linear_hey -> {
@@ -46,13 +136,18 @@ object ComponentAppearance {
                         it.bottomMargin = 0
                         view.layoutParams = it
                     }
-                    val accordion = view.findViewById<View>(R.id.linear_hes) != null
+                    val header = view.findViewById<LinearLayout>(R.id.linear_hes)
                     if (view is LinearLayout) {
                         view.background = compactRowBackground()
                         view.setPadding(0, 0, 0, 0)
-                        if (!accordion) {
+                        if (header != null) {
+                            view.orientation = LinearLayout.VERTICAL
+                            view.minimumHeight = 0
+                            applyRowLayout(header, shouldStack(root.resources.configuration.screenWidthDp - 44f, root.resources.configuration.fontScale))
+                        } else {
                             view.orientation = LinearLayout.HORIZONTAL
                             view.minimumHeight = dp(52f)
+                            applyRowLayout(view, shouldStack(root.resources.configuration.screenWidthDp - 44f, root.resources.configuration.fontScale))
                         }
                     }
                 }
@@ -62,52 +157,40 @@ object ComponentAppearance {
                 }
                 R.id.linear_info -> if (view is LinearLayout) {
                     view.setPadding(0, 0, 0, 0)
-                    (view.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
-                        params.width = 0
-                        params.weight = 1.1f
-                        params.marginEnd = dp(10f)
-                        view.layoutParams = params
-                    }
-                }
-                R.id.linear_of_dropdown, R.id.linear_of_textbox -> if (view is LinearLayout) {
-                    (view.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
-                        params.width = 0
-                        params.weight = 0.9f
-                        view.layoutParams = params
-                    }
-                }
-                R.id.linear_of_toggle, R.id.linear_of_button, R.id.linear_of_accordion -> if (view is LinearLayout) {
-                    (view.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
-                        params.width = 0
-                        params.weight = 0.45f
-                        view.layoutParams = params
-                    }
                 }
                 R.id.textview_name_option -> if (view is TextView) {
                     view.textSize = 12f
                     view.includeFontPadding = false
+                    view.maxLines = 2
+                    view.ellipsize = TextUtils.TruncateAt.END
                     view.layoutParams = view.layoutParams.apply { width = ViewGroup.LayoutParams.MATCH_PARENT }
                 }
                 R.id.textview_is_desc -> if (view is TextView) {
                     view.textSize = 11f
                     view.includeFontPadding = false
+                    view.maxLines = 3
+                    view.ellipsize = TextUtils.TruncateAt.END
                     view.layoutParams = view.layoutParams.apply { width = ViewGroup.LayoutParams.MATCH_PARENT }
                 }
                 R.id.spinnercustom -> if (view is Spinner) {
                     (view.layoutParams as? ViewGroup.LayoutParams)?.let {
                         it.width = ViewGroup.LayoutParams.MATCH_PARENT
-                        it.height = dp(38f)
+                        it.height = dp(42f)
                         view.layoutParams = it
                     }
                 }
                 R.id.linear_edittext13 -> if (view is LinearLayout) {
                     (view.layoutParams as? LinearLayout.LayoutParams)?.let {
                         it.width = ViewGroup.LayoutParams.MATCH_PARENT
-                        it.height = dp(38f)
+                        it.height = dp(42f)
                         view.layoutParams = it
                     }
                 }
-                R.id.edittext -> if (view is TextView) view.textSize = 12f
+                R.id.edittext -> if (view is TextView) {
+                    view.textSize = 12f
+                    view.maxLines = 1
+                    view.ellipsize = TextUtils.TruncateAt.END
+                }
                 R.id.linear_container_expander -> if (view is LinearLayout) {
                     view.setBackgroundColor(FluentTheme.SURFACE_2.toColorInt())
                     view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, dp(6f))
@@ -127,6 +210,43 @@ object ComponentAppearance {
         }
 
         visit(root)
+
+        // Keep responding to later width changes (split screen, freeform,
+        // foldables, rotation). Only re-layout when the breakpoint actually
+        // changes, so the resulting layout pass cannot start a loop.
+        if (root is LinearLayout && root.id == R.id.linear_hey) {
+            var lastStack = shouldStack(
+                root.resources.configuration.screenWidthDp - 44f,
+                root.resources.configuration.fontScale
+            )
+            root.addOnLayoutChangeListener(object : OnLayoutChangeListener {
+                override fun onLayoutChange(
+                    v: View?,
+                    left: Int,
+                    top: Int,
+                    right: Int,
+                    bottom: Int,
+                    oldLeft: Int,
+                    oldTop: Int,
+                    oldRight: Int,
+                    oldBottom: Int
+                ) {
+                    if (root.width <= 0) return
+                    val stack = shouldStack(
+                        root.width / density,
+                        root.resources.configuration.fontScale,
+                        lastStack
+                    )
+                    if (stack == lastStack) return
+                    lastStack = stack
+                    val header = root.findViewById<LinearLayout>(R.id.linear_hes)
+                    val target = header ?: root
+                    // Re-layout after the current layout pass finishes, so a
+                    // resize never triggers requestLayout() during layout.
+                    root.post { applyRowLayout(target, stack) }
+                }
+            })
+        }
     }
 
     @JvmStatic
