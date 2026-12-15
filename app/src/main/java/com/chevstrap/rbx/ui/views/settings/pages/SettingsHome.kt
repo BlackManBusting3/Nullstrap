@@ -93,9 +93,6 @@ object SettingsHome {
             MethodPair(behaviour, BehaviourViewModel::checkNullstrapUpdates),
             onToggle = { (fragment.activity as? SettingsActivity)?.refreshUpdateIndicator() })
 
-        fragment.addButton("Integrations", "AFK auto-rejoin, Dynamic Island and activity settings", parent,
-            MethodAction { (fragment.activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_INTEGRATIONS) })
-
         fragment.addSection(parent, NullUiRows.string(context, R.string.menu_settings_section_privileged, "Privileged access"))
 
         fragment.addStatus(
