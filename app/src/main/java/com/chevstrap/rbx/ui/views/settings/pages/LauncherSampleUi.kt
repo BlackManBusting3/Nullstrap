@@ -57,15 +57,19 @@ object LauncherSampleUi {
 
     fun rounded(context: Context, color: String, radiusDp: Float, stroke: String? = null, strokeDp: Float = 1f): GradientDrawable {
         val resolved = resolveSurfaceColor(color).toColorInt()
-        return (if (FluentTheme.liquidGlassEnabled) {
+        val isSurface = color.equals(FluentTheme.SURFACE, true) ||
+                color.equals(FluentTheme.SURFACE_2, true) ||
+                color.equals(FluentTheme.SURFACE_3, true) ||
+                color.equals(FluentTheme.LAYER, true)
+        return (if (FluentTheme.liquidGlassEnabled && isSurface) {
             GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 0x22), resolved), resolved)
+                intArrayOf(ColorUtils.compositeColors(ColorUtils.setAlphaComponent(Color.WHITE, 0x12), resolved), resolved)
             )
         } else {
             GradientDrawable()
         }).apply {
-            if (!FluentTheme.liquidGlassEnabled) setColor(resolved)
+            if (!FluentTheme.liquidGlassEnabled || !isSurface) setColor(resolved)
             cornerRadius = px(context, radiusDp).toFloat()
             if (stroke != null) setStroke(px(context, strokeDp).coerceAtLeast(1), stroke.toColorInt())
         }

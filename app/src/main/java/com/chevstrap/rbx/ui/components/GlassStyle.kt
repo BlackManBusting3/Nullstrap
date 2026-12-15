@@ -51,7 +51,7 @@ object GlassStyle {
         val highlight = if (FluentTheme.liquidGlassEnabled) {
             GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf("#24FFFFFF".toColorInt(), Color.TRANSPARENT)
+                intArrayOf("#18FFFFFF".toColorInt(), "#04FFFFFF".toColorInt(), Color.TRANSPARENT)
             ).apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = radius
