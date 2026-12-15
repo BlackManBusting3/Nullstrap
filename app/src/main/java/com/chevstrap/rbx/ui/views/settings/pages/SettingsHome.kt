@@ -24,15 +24,6 @@ object SettingsHome {
         val behaviour = NullUiRows.behaviourViewModel
         val chevstrap = NullUiRows.chevstrapViewModel
 
-        fragment.addSection(
-            parent,
-            NullUiRows.string(
-                context,
-                R.string.menu_settings_accordion_title_appearence,
-                "Appearance"
-            )
-        )
-
         fragment.addToggle(
             "compact_gui_enabled",
             context.getString(R.string.settings_compact_gui),
@@ -40,7 +31,17 @@ object SettingsHome {
             parent,
             MethodPair(chevstrap, ChevstrapViewModel::compactGuiEnabled),
             icon = R.drawable.lucide_sparkles,
-            onToggle = { (fragment.activity as? SettingsActivity)?.refreshCompactGui() }
+            onToggle = { (fragment.activity as? SettingsActivity)?.refreshCompactGui() },
+            directToParent = true
+        )
+
+        fragment.addSection(
+            parent,
+            NullUiRows.string(
+                context,
+                R.string.menu_settings_accordion_title_appearence,
+                "Appearance"
+            )
         )
 
         fragment.addThemeCards(
