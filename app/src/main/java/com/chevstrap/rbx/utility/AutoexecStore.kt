@@ -7,6 +7,8 @@ object AutoexecStore {
 
     const val DEFAULT_DIR = "/storage/emulated/0/Delta/Autoexecute"
 
+    private const val LEGACY_FFLAGS_FILE = "NullstrapFFlags.lua"
+
     val dir: String
         get() = App.config.data.autoexecuteDir.ifBlank { DEFAULT_DIR }
 
@@ -59,6 +61,15 @@ object AutoexecStore {
         if (!rootAvailable()) return
 
         RootShell.execAsRoot("rm -f ${RootShell.esc(file.absolutePath)}")
+    }
+
+    fun cleanupLegacyFFlags() {
+        linkedSetOf(dir, DEFAULT_DIR).forEach { directory ->
+            try {
+                File(directory, LEGACY_FFLAGS_FILE).delete()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun read(fileName: String): String? {

@@ -30,6 +30,31 @@
 			android:tint="#FFFFFF" />
 
 		<LinearLayout
+			android:id="@+id/update_available"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:minHeight="48dp"
+			android:gravity="center_vertical"
+			android:orientation="horizontal"
+			android:clickable="true"
+			android:focusable="true"
+			android:visibility="gone">
+			<View
+				android:layout_width="8dp"
+				android:layout_height="8dp"
+				android:background="@drawable/update_dot" />
+			<TextView
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_marginStart="5dp"
+				android:maxWidth="130dp"
+				android:maxLines="2"
+				android:text="@string/update_available"
+				android:textColor="#E5484D"
+				android:textSize="11sp" />
+		</LinearLayout>
+
+		<LinearLayout
 			android:id="@+id/top_bar_titles"
 			android:layout_width="0dp"
 			android:layout_height="wrap_content"

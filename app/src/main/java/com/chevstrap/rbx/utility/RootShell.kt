@@ -185,6 +185,16 @@ object RootShell {
         return if (privileged.stdout.isNotEmpty() || privileged.stderr.isNotEmpty()) privileged else suResult
     }
 
+    @JvmStatic
+    fun execAsNativeRoot(command: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): CommandResult {
+        val raw = execViaSu(command, timeoutMs)
+        return CommandResult(
+            raw.exitCode,
+            String(raw.stdout, Charsets.UTF_8),
+            String(raw.stderr, Charsets.UTF_8)
+        )
+    }
+
     private fun execViaSu(command: String, timeoutMs: Long): RawResult {
         var process: Process? = null
         try {

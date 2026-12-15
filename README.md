@@ -1,23 +1,9 @@
 > [!CAUTION]
 > The only official places to download "Nullstrap" is this GitHub repository. Any other websites offering downloads or claiming to be us are not controlled by us.
+> YOU NEED SHIZUKU/ROOT OR A VIRTUAL SPACE SUCH AS DUALSPACE TO RUN IT! EVERY DATA IS SAVED LOCALLY
 
-<div align="center">
 
-<p align="center">
-    <img src="https://github.com/FrosSky/Chevstrap/blob/main/images/Chevstrap-for-Light-Theme.png#gh-light-mode-only" width="380">
-    <img src="https://github.com/FrosSky/Chevstrap/blob/main/images/Chevstrap-for-Dark-Theme.png#gh-dark-mode-only" width="380">
-</p>
 
-[![License][badge-repo-license]][repo-license]
-[![Downloads (Total)][badge-repo-downloads-total]][repo-releases]
-[![Downloads (Latest)][badge-repo-downloads]][repo-releases]
-[![Version][badge-repo-latest]][repo-latest]
-[![Stars][badge-repo-stars]][repo-stargazer]
-[![Discord][badge-discord]][discord-invite]
-
-Nullstrap is a third-party Android launcher for Roblox, specifically designed for Android and based on [Bloxstrap](https://github.com/bloxstraplabs/bloxstrap).
-
-Would you like to join our community server?
 [Discord Server](https://discord.gg/FTfSJfHErX)
 
 ----
@@ -34,7 +20,7 @@ Would you like to join our community server?
 
 ## Installation
 
-1. Download the [latest release of Nullstrap](https://github.com/BlackManBusting3/Chevstrap-Expanded/releases).
+1. Download the [latest release of Nullstrap](https://github.com/BlackManBusting3/Nullstrap/releases).
 2. Install the APK on your Android device.
 3. Once installed, open Nullstrap and begin using it.
 

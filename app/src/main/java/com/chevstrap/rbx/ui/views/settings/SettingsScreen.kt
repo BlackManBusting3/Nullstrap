@@ -153,13 +153,21 @@ class SettingsScreen(
         val content = activity.findViewById<LinearLayout?>(R.id.linear1) ?: return
         val radius = GlassStyle.pxFromDp(content, FluentTheme.OVERLAY_RADIUS).toFloat()
         val stroke = GlassStyle.pxFromDp(content, 1f).coerceAtLeast(1)
+        val hasBackground = hasCustomBackground()
         content.background = GradientDrawable().apply {
-            setColor(FluentTheme.LAYER.toColorInt())
-            setStroke(stroke, FluentTheme.LAYER_STROKE.toColorInt())
+            if (hasBackground) {
+                setColor(Color.TRANSPARENT)
+            } else {
+                setColor(FluentTheme.LAYER.toColorInt())
+                setStroke(stroke, FluentTheme.LAYER_STROKE.toColorInt())
+            }
             cornerRadii = if (isLandscapeNav) floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, 0f, 0f) else floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
         }
         content.clipToOutline = true
     }
+
+    private fun hasCustomBackground(): Boolean =
+        App.config.data.backgroundImageUri.isNotEmpty()
 
     fun updateAllButtons() {
         val currentPage = navPageFor(viewModel.currentPage)
@@ -279,14 +287,15 @@ class SettingsScreen(
         val bg = FluentTheme.BG.toColorInt()
         val divider = FluentTheme.LAYER_STROKE.toColorInt()
         val title = FluentTheme.TEXT.toColorInt()
+        val chrome = if (hasCustomBackground()) ColorUtils.setAlphaComponent(bg, 0xCC) else bg
 
         linearBackground?.setBackgroundColor(bg)
         lineardark?.setBackgroundColor(Color.TRANSPARENT)
-        activity.findViewById<View?>(R.id.top_bar)?.setBackgroundColor(bg)
-        bottomNav?.setBackgroundColor(bg)
-        activity.findViewById<View?>(R.id.linear24)?.setBackgroundColor(bg)
+        activity.findViewById<View?>(R.id.top_bar)?.setBackgroundColor(chrome)
+        bottomNav?.setBackgroundColor(chrome)
+        activity.findViewById<View?>(R.id.linear24)?.setBackgroundColor(chrome)
         activity.findViewById<View?>(R.id.top_bar_divider)?.visibility = View.GONE
-        linear024?.setBackgroundColor(divider)
+        linear024?.setBackgroundColor(if (hasCustomBackground()) ColorUtils.setAlphaComponent(divider, 0x88) else divider)
         textview5?.setTextColor(title)
         textview1?.setTextColor(FluentTheme.SUBTLE.toColorInt())
         activity.findViewById<ImageView?>(R.id.imageview_search)?.let { search ->
@@ -337,7 +346,9 @@ class SettingsScreen(
 
     fun displayCustomBackgroundImage(path: String) {
         val bitmap = BitmapFactory.decodeFile(path) ?: return
-        linearBackground?.background = bitmap.toDrawable(activity.resources)
+        linearBackground?.background = bitmap.toDrawable(activity.resources).apply {
+            gravity = Gravity.CENTER
+        }
     }
 
     fun refreshAvatar() {

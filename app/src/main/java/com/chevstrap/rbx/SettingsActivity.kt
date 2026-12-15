@@ -14,7 +14,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -37,13 +36,17 @@ import com.chevstrap.rbx.ui.views.settings.pages.LogsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LoginWebFragment
 import com.chevstrap.rbx.ui.views.settings.pages.GamesHistoryFragment
 import com.chevstrap.rbx.ui.views.settings.pages.ModsFragment
+import com.chevstrap.rbx.ui.views.settings.pages.PlaytimeStatsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.SettingsHomeFragment
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.ui.views.settings.SettingsScreen
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
-import com.chevstrap.rbx.ui.viewModels.settings.pages.FFlagsViewModel
 import com.chevstrap.rbx.utility.AppPermissions
 import com.chevstrap.rbx.utility.DiscordAccount
+import com.chevstrap.rbx.utility.NullstrapUpdateChecker
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -56,6 +59,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var autoexecFolderLauncher: ActivityResultLauncher<Uri?>
 
     private var overlayPermissionRequested = false
+    private var updateCheckGeneration = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,6 +92,33 @@ class SettingsActivity : AppCompatActivity() {
 
         registerImagePicker()
         setupBackButton()
+        refreshUpdateIndicator()
+    }
+
+    fun refreshUpdateIndicator() {
+        val indicator = findViewById<android.view.View>(R.id.update_available) ?: return
+        val generation = ++updateCheckGeneration
+        indicator.visibility = android.view.View.GONE
+        if (!App.config.data.checkNullstrapUpdates) return
+        indicator.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NullstrapUpdateChecker.RELEASE_URL)))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(this, "No browser available", Toast.LENGTH_SHORT).show()
+            }
+        }
+        lifecycleScope.launch {
+            val available = withContext(Dispatchers.IO) {
+                try { NullstrapUpdateChecker.isUpdateAvailable() }
+                catch (e: Exception) {
+                    App.logger.writeException("SettingsActivity::checkUpdates", e)
+                    false
+                }
+            }
+            if (generation == updateCheckGeneration && App.config.data.checkNullstrapUpdates && !isFinishing && !isDestroyed) {
+                indicator.visibility = if (available) android.view.View.VISIBLE else android.view.View.GONE
+            }
+        }
     }
 
     private fun initialize() {
@@ -109,10 +140,25 @@ class SettingsActivity : AppCompatActivity() {
                 SettingsScreenViewModel.PAGE_SETTINGS,
                 SettingsScreenViewModel.PAGE_ABOUT
             )
-            AlertDialog.Builder(this)
-                .setTitle("Search pages")
-                .setItems(arrayOf(getString(R.string.menu_nav_launcher), getString(R.string.menu_fflags_title), getString(R.string.menu_mods_title), getString(R.string.menu_settings_title), getString(R.string.about_title))) { _, which -> movePage(pages[which]) }
-                .show()
+            val labels = arrayOf(
+                getString(R.string.menu_nav_launcher),
+                getString(R.string.menu_fflags_title),
+                getString(R.string.menu_mods_title),
+                getString(R.string.menu_settings_title),
+                getString(R.string.about_title)
+            )
+            FluentDialog.showList(
+                activity = this,
+                title = "Search pages",
+                items = labels.mapIndexed { index, label ->
+                    FluentDialog.Item(
+                        title = label,
+                        onClick = { movePage(pages[index]) }
+                    )
+                },
+                closeText = getString(R.string.common_close),
+                icon = R.drawable.lucide_search
+            )
         }
 
         findViewById<android.widget.LinearLayout>(
@@ -453,6 +499,9 @@ class SettingsActivity : AppCompatActivity() {
             SettingsScreenViewModel.PAGE_GAMES_HISTORY ->
                 GamesHistoryFragment()
 
+            SettingsScreenViewModel.PAGE_PLAYTIME ->
+                PlaytimeStatsFragment()
+
             SettingsScreenViewModel.PAGE_LOGS -> LogsFragment()
 
             SettingsScreenViewModel.PAGE_LOG_VIEWER ->
@@ -662,6 +711,7 @@ class SettingsActivity : AppCompatActivity() {
                         SettingsScreenViewModel.PAGE_LOGS -> movePage(SettingsScreenViewModel.PAGE_SETTINGS)
 
                         SettingsScreenViewModel.PAGE_LOGIN_WEB, SettingsScreenViewModel.PAGE_GAMES_HISTORY -> movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
+                        SettingsScreenViewModel.PAGE_PLAYTIME -> movePage(SettingsScreenViewModel.PAGE_GAMES_HISTORY)
 
                         SettingsScreenViewModel.PAGE_LOGGED -> movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
 
@@ -710,7 +760,6 @@ class SettingsActivity : AppCompatActivity() {
     fun setAutoexecuteDir(path: String) {
         App.config.data.autoexecuteDir = path
         App.config.save()
-        FFlagsViewModel().sync()
         refreshCurrentPage()
     }
 

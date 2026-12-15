@@ -274,5 +274,6 @@ object Integrations {
             ),
             "discord_allow_custom_presence"
         )
+
     }
 }

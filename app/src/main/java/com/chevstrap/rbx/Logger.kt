@@ -76,6 +76,26 @@ class Logger private constructor() {
         }
     }
 
+    fun clearHistory() {
+        synchronized(history) {
+            history.clear()
+        }
+    }
+
+    fun closePersistent() {
+        synchronized(lock) {
+            try {
+                filestream?.close()
+            } catch (_: IOException) {
+            }
+
+            filestream = null
+        }
+
+        initialized = false
+        fileLocation = null
+    }
+
     fun writeLine(identifier: String?, message: String?) {
         writeLineInternal("[$identifier] ${message ?: ""}")
     }

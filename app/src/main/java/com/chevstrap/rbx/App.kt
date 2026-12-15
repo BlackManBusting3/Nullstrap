@@ -8,7 +8,12 @@ import android.os.Build
 import androidx.fragment.app.FragmentActivity
 import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.models.persistable.ConfigData
+import com.chevstrap.rbx.utility.AutoexecStore
+import com.chevstrap.rbx.utility.AfkRejoinManager
 import com.chevstrap.rbx.utility.HTTPFetcher
+import com.chevstrap.rbx.utility.SessionActionsNotifier
+import com.chevstrap.rbx.utility.playtime.PlaytimeRecorder
+import com.chevstrap.rbx.utility.profiles.ProfileStore
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import org.json.JSONObject
@@ -23,6 +28,11 @@ class App : Application() {
         confManager = ConfigManager.instance
 
         onStartup()
+
+        PlaytimeRecorder.install()
+        AfkRejoinManager.install()
+        SessionActionsNotifier.install()
+        ProfileStore.ensureDefault()
     }
 
     interface ReleaseCallback {
@@ -147,6 +157,7 @@ class App : Application() {
                 )
 
                 config.load(false)
+                AutoexecStore.cleanupLegacyFFlags()
                 isAlreadyStartup = true
 
             } catch (e: Exception) {

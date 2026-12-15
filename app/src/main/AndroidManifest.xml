@@ -72,14 +72,43 @@
 			android:exported="false">
 			<intent-filter>
 				<action android:name="com.chevstrap.rbx.action.TOGGLE_DISCORD_RPC_VISIBILITY" />
+				<action android:name="com.chevstrap.rbx.action.REJOIN_LAST" />
+				<action android:name="com.chevstrap.rbx.action.REGION_HOP" />
+				<action android:name="com.chevstrap.rbx.action.STOP_AFK_REJOIN" />
 			</intent-filter>
 		</receiver>
+
+		<!-- Pinned game shortcut entry point -->
+		<activity
+			android:name=".GameShortcutActivity"
+			android:exported="true"
+			android:excludeFromRecents="true"
+			android:noHistory="true"
+			android:theme="@android:style/Theme.NoDisplay" />
 
 		<!-- Activity Watcher Service -->
 		<service
 			android:name=".WatcherService"
 			android:exported="false"
 			android:foregroundServiceType="dataSync" />
+
+		<!-- AFK auto-rejoin Service -->
+		<service
+			android:name=".utility.AfkRejoinService"
+			android:exported="false"
+			android:foregroundServiceType="dataSync" />
+
+		<!-- Rejoin / region hop Quick Settings tile -->
+		<service
+			android:name=".RegionTileService"
+			android:exported="true"
+			android:icon="@drawable/ic_stat_chevstrap"
+			android:label="Rejoin"
+			android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+			<intent-filter>
+				<action android:name="android.service.quicksettings.action.QS_TILE" />
+			</intent-filter>
+		</service>
 
 		<!-- Dynamic Island Notification Listener -->
 		<service

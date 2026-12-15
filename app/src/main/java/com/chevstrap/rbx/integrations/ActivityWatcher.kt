@@ -10,6 +10,7 @@ import com.chevstrap.rbx.appDirectories.RobloxClientData
 import com.chevstrap.rbx.enums.ServerType
 import com.chevstrap.rbx.models.entities.ActivityData
 import com.chevstrap.rbx.ui.NotifyIconWrapper
+import com.chevstrap.rbx.integrations.ExperienceSessionBus
 import com.chevstrap.rbx.utility.GamesHistoryStore
 import com.chevstrap.rbx.utility.PrivilegedShell
 import com.chevstrap.rbx.utility.RootShell
@@ -548,7 +549,9 @@ class ActivityWatcher {
     }
     
     @Synchronized
-    private fun finishActiveActivity() {
+    private fun finishActiveActivity(
+        reason: ExperienceSessionBus.EndReason = ExperienceSessionBus.EndReason.UNKNOWN
+    ) {
         val activityData = data ?: return
 
         if (!isInExperience || activityData.placeId == 0L) {
@@ -558,6 +561,7 @@ class ActivityWatcher {
         activityData.timeLeft = Date()
         updateServerType(activityData)
         addToHistory(activityData)
+        ExperienceSessionBus.sessionEnded(activityData, reason)
 
         isInExperience = false
         data = ActivityData("")
@@ -687,7 +691,7 @@ class ActivityWatcher {
                 activityData.placeId != 0L &&
                 line.contains(leaveServer)
             ) {
-                finishActiveActivity()
+                finishActiveActivity(ExperienceSessionBus.EndReason.DISCONNECT)
                 return
             }
 
@@ -696,7 +700,7 @@ class ActivityWatcher {
 
                 if (isInExperience || activityData.placeId != 0L) {
                     App.logger.writeLine(tag, "Joining a new game while still in placeId=${activityData.placeId}, finishing previous session")
-                    finishActiveActivity()
+                    finishActiveActivity(ExperienceSessionBus.EndReason.JOINED_ANOTHER)
                     isInExperience = false
                     data = ActivityData("")
                     activityData = data ?: return
@@ -728,6 +732,7 @@ class ActivityWatcher {
 
                             updateServerType(activityData)
                             GamesHistoryStore.upsert(activityData)
+                            ExperienceSessionBus.sessionStarted(activityData)
                             discordRPC?.resumeRPC()
 
                             if (serverIP.isNotBlank()) {
@@ -946,7 +951,7 @@ class ActivityWatcher {
     private fun endRobloxSession(reason: String) {
         App.logger.writeLine("ActivityWatcher::endRobloxSession", "$reason. Waiting for Roblox to start again.")
 
-        finishActiveActivity()
+        finishActiveActivity(ExperienceSessionBus.EndReason.ROBLOX_CLOSED)
         isInExperience = false
         data = ActivityData("")
 
@@ -968,7 +973,7 @@ class ActivityWatcher {
             return
         }
 
-        finishActiveActivity()
+        finishActiveActivity(ExperienceSessionBus.EndReason.DISPOSED)
         isStopMonitoring = true
 
         App.logger.writeLine(
