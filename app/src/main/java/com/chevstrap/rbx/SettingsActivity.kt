@@ -465,6 +465,12 @@ class SettingsActivity : AppCompatActivity() {
             .commit()
     }
 
+    fun refreshCompactGui() {
+        settingsScreen.updateTheme(App.config.data.appThemeInApp) {
+            refreshCurrentPage()
+        }
+    }
+
     private fun createFragment(
         page: String,
         text: String? = null

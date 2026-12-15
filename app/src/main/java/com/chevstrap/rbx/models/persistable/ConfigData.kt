@@ -16,6 +16,7 @@ data class ConfigData(
     var activeProfileId: String = "default",
     var activityTrackerEnabled: Boolean = false,
     var appThemeInApp: String = "midnight",
+    var compactGuiEnabled: Boolean = true,
     var backgroundImageUri: String = "",
     var showGameActivity: Boolean = false,
     var allowActivityJoining: Boolean = false,

@@ -5,15 +5,102 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.View.OnLayoutChangeListener
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Spinner
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.R
 
 object ComponentAppearance {
+    @JvmStatic
+    fun applyCompactDensity(root: View) {
+        if (!FluentTheme.compactGuiEnabled) return
+
+        val density = root.resources.displayMetrics.density
+        fun dp(value: Float) = (value * density + 0.5f).toInt()
+
+        fun visit(view: View) {
+            when (view.id) {
+                R.id.linear_hey -> {
+                    val params = view.layoutParams as? ViewGroup.MarginLayoutParams
+                    params?.let {
+                        it.topMargin = dp(2f)
+                        it.bottomMargin = dp(2f)
+                        view.layoutParams = it
+                    }
+                    val accordion = view.findViewById<View>(R.id.linear_hes) != null
+                    if (view is LinearLayout && !accordion) {
+                        view.setPadding(dp(12f), dp(4f), dp(12f), dp(4f))
+                    }
+                }
+                R.id.linear_hes -> if (view is LinearLayout) {
+                    view.setPadding(dp(12f), dp(5f), dp(12f), dp(5f))
+                }
+                R.id.linear_info -> if (view is LinearLayout) {
+                    view.setPadding(dp(1f), dp(1f), dp(1f), dp(1f))
+                    (view.layoutParams as? LinearLayout.LayoutParams)?.let {
+                        it.marginEnd = dp(6f)
+                        view.layoutParams = it
+                    }
+                }
+                R.id.textview_name_option -> if (view is TextView) {
+                    view.textSize = 11f
+                    view.includeFontPadding = false
+                    view.layoutParams = view.layoutParams.apply { width = dp(130f) }
+                }
+                R.id.textview_is_desc -> if (view is TextView) {
+                    view.textSize = 10f
+                    view.includeFontPadding = false
+                    view.layoutParams = view.layoutParams.apply { width = dp(130f) }
+                }
+                R.id.spinnercustom -> if (view is Spinner) {
+                    (view.layoutParams as? ViewGroup.LayoutParams)?.let {
+                        it.height = dp(32f)
+                        view.layoutParams = it
+                    }
+                }
+                R.id.linear_edittext13 -> if (view is LinearLayout) {
+                    (view.layoutParams as? LinearLayout.LayoutParams)?.let {
+                        it.height = dp(32f)
+                        view.layoutParams = it
+                    }
+                }
+                R.id.edittext -> if (view is TextView) view.textSize = 11f
+                R.id.imageview_button -> if (view is ImageView) {
+                    (view.layoutParams as? ViewGroup.LayoutParams)?.let {
+                        it.width = dp(28f)
+                        it.height = dp(28f)
+                        view.layoutParams = it
+                    }
+                }
+                R.id.linear_container_expander -> if (view is LinearLayout) {
+                    view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, dp(6f))
+                }
+                R.id.linear_expander -> if (view is LinearLayout) {
+                    (view.layoutParams as? LinearLayout.LayoutParams)?.let {
+                        it.marginStart = dp(12f)
+                        it.marginEnd = dp(12f)
+                        view.layoutParams = it
+                    }
+                }
+                R.id.button -> if (view is LinearLayout) {
+                    view.setPadding(view.paddingLeft, dp(5f), view.paddingRight, dp(5f))
+                }
+                R.id.textview -> if (view is TextView) view.textSize = 11f
+            }
+
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) visit(view.getChildAt(index))
+            }
+        }
+
+        visit(root)
+    }
+
     @JvmStatic
     fun styleButton(button: LinearLayout) {
         GlassStyle.apply(

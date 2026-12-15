@@ -75,6 +75,7 @@ class SettingsScreen(
 
         createMenu()
         applyNavOrientation(activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+        applyCompactChrome()
         styleBottomButtons()
         refreshAvatar()
 
@@ -109,6 +110,7 @@ class SettingsScreen(
         val divider = linear024 ?: return
         val nav = bottomNav ?: return
         val dp = { value: Float -> GlassStyle.pxFromDp(body, value) }
+        val compact = FluentTheme.compactGuiEnabled
 
         isLandscapeNav = isLandscape
         body.removeAllViews()
@@ -117,22 +119,22 @@ class SettingsScreen(
             body.orientation = LinearLayout.HORIZONTAL
             nav.orientation = LinearLayout.VERTICAL
             nav.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            nav.setPadding(dp(4f), dp(4f), dp(4f), dp(8f))
+            nav.setPadding(dp(if (compact) 3f else 4f), dp(3f), dp(if (compact) 3f else 4f), dp(if (compact) 5f else 8f))
 
-            body.addView(nav, LinearLayout.LayoutParams(dp(80f), LinearLayout.LayoutParams.MATCH_PARENT))
+            body.addView(nav, LinearLayout.LayoutParams(dp(if (compact) 72f else 80f), LinearLayout.LayoutParams.MATCH_PARENT))
             body.addView(divider, LinearLayout.LayoutParams(0, 0))
             body.addView(content, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
 
             navItems.values.forEach { item ->
                 item.container.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    setMargins(0, dp(2f), 0, dp(2f))
+                    setMargins(0, dp(if (compact) 1f else 2f), 0, dp(if (compact) 1f else 2f))
                 }
             }
         } else {
             body.orientation = LinearLayout.VERTICAL
             nav.orientation = LinearLayout.HORIZONTAL
             nav.gravity = Gravity.CENTER_VERTICAL
-            nav.setPadding(dp(6f), dp(4f), dp(6f), dp(6f))
+            nav.setPadding(dp(if (compact) 4f else 6f), dp(if (compact) 3f else 4f), dp(if (compact) 4f else 6f), dp(if (compact) 4f else 6f))
 
             body.addView(content, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             body.addView(divider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1f)))
@@ -140,7 +142,7 @@ class SettingsScreen(
 
             navItems.values.forEach { item ->
                 item.container.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(dp(2f), 0, dp(2f), 0)
+                    setMargins(dp(if (compact) 1f else 2f), 0, dp(if (compact) 1f else 2f), 0)
                 }
             }
         }
@@ -220,12 +222,39 @@ class SettingsScreen(
             cornerRadius = dp(FluentTheme.CONTROL_RADIUS).toFloat()
             setColor(Color.WHITE)
         })
-        view.minimumHeight = dp(if (isLandscapeNav) 60f else 54f)
+        view.minimumHeight = dp(if (FluentTheme.compactGuiEnabled) 48f else if (isLandscapeNav) 60f else 54f)
         item.iconView.setColorFilter((if (selected) FluentTheme.ACCENT else FluentTheme.SUBTLE).toColorInt())
         item.iconView.alpha = 1f
         item.labelView.setTextColor((if (selected) FluentTheme.ACCENT else FluentTheme.SUBTLE).toColorInt())
         item.labelView.typeface = Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
-        item.labelView.textSize = 11f
+        item.iconView.layoutParams = item.iconView.layoutParams.apply {
+            val iconSize = dp(if (FluentTheme.compactGuiEnabled) 20f else 22f)
+            width = iconSize
+            height = iconSize
+        }
+        item.labelView.textSize = if (FluentTheme.compactGuiEnabled) 10f else 11f
+    }
+
+    private fun applyCompactChrome() {
+        val compact = FluentTheme.compactGuiEnabled
+        val density = activity.resources.displayMetrics.density
+        fun dp(value: Float) = (value * density + 0.5f).toInt()
+
+        activity.findViewById<LinearLayout?>(R.id.top_bar)?.let { bar ->
+            bar.minimumHeight = dp(if (compact) 46f else 52f)
+            bar.setPadding(bar.paddingLeft, dp(if (compact) 4f else 6f), bar.paddingRight, dp(if (compact) 4f else 6f))
+        }
+        activity.findViewById<LinearLayout?>(R.id.account_pill)?.let { pill ->
+            pill.layoutParams = pill.layoutParams.apply { height = dp(if (compact) 32f else 36f) }
+        }
+        activity.findViewById<ImageView?>(R.id.imageview_avatar)?.let { avatar ->
+            avatar.layoutParams = avatar.layoutParams.apply {
+                width = dp(if (compact) 25f else 28f)
+                height = dp(if (compact) 25f else 28f)
+            }
+        }
+        activity.findViewById<TextView?>(R.id.textview_account_name)?.textSize = if (compact) 12f else 13f
+        activity.findViewById<TextView?>(R.id.textview5)?.textSize = if (compact) 14f else 15f
     }
 
     fun setPageTitle(title: String) {
@@ -339,6 +368,8 @@ class SettingsScreen(
         }
 
         styleBottomButtons()
+        applyCompactChrome()
+        applyNavOrientation(activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
         updateAllButtons()
         refreshAvatar()
         refreshLinear27(refreshPage)

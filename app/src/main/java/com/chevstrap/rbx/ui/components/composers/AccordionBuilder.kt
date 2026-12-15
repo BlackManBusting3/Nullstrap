@@ -218,6 +218,7 @@ object AccordionBuilder {
             }
         }
 
+        ComponentAppearance.applyCompactDensity(buttonView)
         return AccordionMenuResult(
             buttonView,
             container,

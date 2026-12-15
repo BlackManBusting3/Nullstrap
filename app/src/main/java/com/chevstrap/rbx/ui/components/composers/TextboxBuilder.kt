@@ -204,6 +204,7 @@ object TextboxBuilder {
             }
         })
 
+        ComponentAppearance.applyCompactDensity(textboxView)
         return TextboxResult(
             textboxView,
             input,

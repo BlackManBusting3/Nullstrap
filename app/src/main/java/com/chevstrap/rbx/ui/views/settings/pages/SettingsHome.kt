@@ -55,6 +55,17 @@ object SettingsHome {
             MethodAction { chevstrap.importCustomAppBackground() }
         )
 
+        fragment.addSection(parent, context.getString(R.string.settings_beta_features))
+        fragment.addToggle(
+            "compact_gui_enabled",
+            context.getString(R.string.settings_compact_gui),
+            context.getString(R.string.settings_compact_gui_description),
+            parent,
+            MethodPair(chevstrap, ChevstrapViewModel::compactGuiEnabled),
+            icon = R.drawable.lucide_sparkles,
+            onToggle = { (fragment.activity as? SettingsActivity)?.refreshCompactGui() }
+        )
+
         fragment.addSection(parent, "Profiles")
         fragment.addDropdown(
             "Active profile",
