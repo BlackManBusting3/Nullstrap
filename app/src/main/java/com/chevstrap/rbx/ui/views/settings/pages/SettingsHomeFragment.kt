@@ -115,6 +115,23 @@ class SettingsHomeFragment : Fragment() {
         )
     }
 
+    fun addCompactGuiToggle() {
+        val ctx = context ?: return
+        val title = getString(R.string.settings_compact_gui)
+        val subtitle = getString(R.string.settings_compact_gui_description)
+        val holder = LauncherSampleUi.switch(ctx, App.config.data.compactGuiEnabled) { checked ->
+            App.config.data.compactGuiEnabled = checked
+            App.saveConfigIfChanged()
+            (activity as? SettingsActivity)?.refreshCompactGui()
+        }
+        rows.row(
+            title = title,
+            subtitle = subtitle,
+            icon = R.drawable.lucide_sparkles,
+            control = holder.view
+        )
+    }
+
     fun refreshStatuses() {
         statusRefreshers.forEach { it() }
     }
