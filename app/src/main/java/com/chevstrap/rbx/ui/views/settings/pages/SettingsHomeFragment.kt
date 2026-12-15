@@ -69,10 +69,6 @@ class SettingsHomeFragment : Fragment() {
         rows.section(parent, text.orEmpty())
     }
 
-    fun addExpandedSection(parent: LinearLayout, text: String?) {
-        rows.expandedSection(parent, text.orEmpty())
-    }
-
     fun addButton(
         name: String?,
         description: String?,

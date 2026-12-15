@@ -24,26 +24,6 @@ object SettingsHome {
         val behaviour = NullUiRows.behaviourViewModel
         val chevstrap = NullUiRows.chevstrapViewModel
 
-        fragment.addExpandedSection(parent, context.getString(R.string.settings_beta_features))
-        fragment.addToggle(
-            "compact_gui_enabled",
-            context.getString(R.string.settings_compact_gui),
-            context.getString(R.string.settings_compact_gui_description),
-            parent,
-            MethodPair(chevstrap, ChevstrapViewModel::compactGuiEnabled),
-            icon = R.drawable.lucide_sparkles,
-            onToggle = { (fragment.activity as? SettingsActivity)?.refreshCompactGui() }
-        )
-        fragment.addToggle(
-            "liquid_glass_enabled",
-            context.getString(R.string.settings_liquid_glass),
-            context.getString(R.string.settings_liquid_glass_description),
-            parent,
-            MethodPair(chevstrap, ChevstrapViewModel::liquidGlassEnabled),
-            icon = R.drawable.lucide_sparkles,
-            onToggle = { (fragment.activity as? SettingsActivity)?.refreshAppearance() }
-        )
-
         fragment.addSection(
             parent,
             NullUiRows.string(
@@ -73,6 +53,26 @@ object SettingsHome {
             ),
             parent,
             MethodAction { chevstrap.importCustomAppBackground() }
+        )
+
+        fragment.addSection(parent, context.getString(R.string.settings_beta_features))
+        fragment.addToggle(
+            "compact_gui_enabled",
+            context.getString(R.string.settings_compact_gui),
+            context.getString(R.string.settings_compact_gui_description),
+            parent,
+            MethodPair(chevstrap, ChevstrapViewModel::compactGuiEnabled),
+            icon = R.drawable.lucide_sparkles,
+            onToggle = { (fragment.activity as? SettingsActivity)?.refreshCompactGui() }
+        )
+        fragment.addToggle(
+            "liquid_glass_enabled",
+            context.getString(R.string.settings_liquid_glass),
+            context.getString(R.string.settings_liquid_glass_description),
+            parent,
+            MethodPair(chevstrap, ChevstrapViewModel::liquidGlassEnabled),
+            icon = R.drawable.lucide_sparkles,
+            onToggle = { (fragment.activity as? SettingsActivity)?.refreshAppearance() }
         )
 
         fragment.addSection(parent, "Profiles")
