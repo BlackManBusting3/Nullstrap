@@ -46,6 +46,7 @@ class FFlagsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        LauncherSampleUi.styleCompactPage(view)
 
         view.findViewById<TextView>(R.id.textview_desc)?.apply {
             text = str(R.string.menu_fflags_description)

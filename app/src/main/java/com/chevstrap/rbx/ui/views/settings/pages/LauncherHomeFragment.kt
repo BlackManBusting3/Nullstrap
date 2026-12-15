@@ -69,6 +69,7 @@ class LauncherHomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        LauncherSampleUi.styleCompactPage(view)
         try {
             currentParent = view.findViewById(R.id.linear2)
             toggles.addListener("activity_tracking", activityListener)
@@ -279,9 +280,8 @@ class LauncherHomeFragment : Fragment() {
     private fun renderDiscordRow() {
         val row = discordRow ?: return
         val identity = NullUiRows.discordIdentity(row.context)
-        val copy = (0 until row.childCount).map { row.getChildAt(it) }.firstOrNull { it is LinearLayout } as? LinearLayout ?: return
-        (copy.getChildAt(0) as? TextView)?.text = identity.first
-        copy.findViewWithTag<TextView>(LauncherSampleUi.SUBTITLE_TAG)?.text = identity.second
+        row.findViewWithTag<TextView>(LauncherSampleUi.TITLE_TAG)?.text = identity.first
+        row.findViewWithTag<TextView>(LauncherSampleUi.SUBTITLE_TAG)?.text = identity.second
     }
 
     fun addButton(name: String?, description: String?, parent: LinearLayout, method: MethodAction, icon: Int? = null) {

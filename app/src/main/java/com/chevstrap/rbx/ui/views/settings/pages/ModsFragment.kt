@@ -52,6 +52,7 @@ class ModsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        LauncherSampleUi.styleCompactPage(view)
 
         view.findViewById<TextView>(R.id.textview_desc)?.apply {
             text = ResourceManagerEx.getStringOrEmpty(requireContext(), R.string.menu_mods_description)

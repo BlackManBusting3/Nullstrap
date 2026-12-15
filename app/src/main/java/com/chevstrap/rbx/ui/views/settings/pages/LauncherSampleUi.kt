@@ -50,10 +50,25 @@ object LauncherSampleUi {
     const val PANEL_TAG = "fluent_panel"
     const val DIVIDER_TAG = "fluent_row_divider"
     const val SUBTITLE_TAG = "fluent_row_subtitle"
+    const val TITLE_TAG = "fluent_row_title"
     private const val SECTION_PREFS = "fluent_sections"
     val SEMIBOLD: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
     fun px(context: Context, value: Float): Int = (value * context.resources.displayMetrics.density).toInt()
+
+    fun styleCompactPage(view: View) {
+        if (!FluentTheme.compactGuiEnabled) return
+        val context = view.context
+        view.findViewById<LinearLayout>(R.id.linear2)?.let { content ->
+            val inset = px(context, 10f)
+            content.setPadding(inset, px(context, 8f), inset, px(context, 16f))
+        }
+        view.findViewById<LinearLayout>(R.id.linear_desc)?.let { description ->
+            val inset = px(context, 10f)
+            description.setPadding(inset, px(context, 8f), inset, px(context, 8f))
+            description.background = rounded(context, FluentTheme.SURFACE_2, FluentTheme.CARD_RADIUS, FluentTheme.BORDER)
+        }
+    }
 
     fun rounded(context: Context, color: String, radiusDp: Float, stroke: String? = null, strokeDp: Float = 1f): GradientDrawable {
         val resolved = resolveSurfaceColor(color).toColorInt()
@@ -248,6 +263,50 @@ object LauncherSampleUi {
         horizontalPaddingDp: Float = 16f,
         iconColor: String? = null
     ): LinearLayout {
+        if (FluentTheme.compactGuiEnabled) {
+            val compactRow = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                minimumHeight = px(context, 48f)
+                setPadding(px(context, 12f), px(context, 7f), px(context, 12f), px(context, 7f))
+                isClickable = onClick != null
+                isFocusable = onClick != null
+                if (onClick != null) setOnClickListener { onClick() }
+            }
+            val header = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = px(context, 32f)
+            }
+            if (icon != null) {
+                header.addView(ImageView(context).apply {
+                    setImageResource(icon)
+                    imageTintList = ColorStateList.valueOf((iconColor ?: TEXT).toColorInt())
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setPadding(px(context, 6f), px(context, 6f), px(context, 6f), px(context, 6f))
+                    background = rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER)
+                }, LinearLayout.LayoutParams(px(context, 30f), px(context, 30f)).apply { marginEnd = px(context, 10f) })
+            }
+            header.addView(label(context, title, 13f, TEXT, true).apply { tag = TITLE_TAG },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            val endControl = control ?: if (onClick != null) chevron(context) else null
+            if (endControl != null) {
+                header.addView(endControl, (endControl.layoutParams as? LinearLayout.LayoutParams
+                    ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)).apply {
+                    marginStart = px(context, 8f)
+                })
+            }
+            compactRow.addView(header)
+            if (!subtitle.isNullOrEmpty()) {
+                compactRow.addView(label(context, subtitle, 11f, MUTED).apply {
+                    maxLines = Int.MAX_VALUE
+                    tag = SUBTITLE_TAG
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    marginStart = if (icon != null) px(context, 40f) else 0
+                    topMargin = px(context, 2f)
+                })
+            }
+            return compactRow
+        }
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -277,7 +336,7 @@ object LauncherSampleUi {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        copy.addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true))
+        copy.addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true).apply { tag = TITLE_TAG })
         if (!subtitle.isNullOrEmpty()) {
             copy.addView(label(context, subtitle, FluentTheme.density(11f, 12f), MUTED).apply {
                 maxLines = if (FluentTheme.compactGuiEnabled) Int.MAX_VALUE else 2

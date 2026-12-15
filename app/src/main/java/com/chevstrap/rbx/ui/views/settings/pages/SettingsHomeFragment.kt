@@ -41,6 +41,7 @@ class SettingsHomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        LauncherSampleUi.styleCompactPage(view)
 
         try {
             textviewDesc?.text = NullUiRows.label(

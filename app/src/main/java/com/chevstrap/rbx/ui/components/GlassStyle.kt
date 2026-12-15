@@ -61,7 +61,6 @@ object GlassStyle {
             }
         }
 
-        // Panels stay quiet: translucency and a soft edge from the palette only.
         val glossColors = glassGloss(variant, FluentTheme.isDark)
             ?: return base
 
@@ -82,7 +81,11 @@ object GlassStyle {
 
     private fun glassGloss(variant: GlassStyleVariant, isDark: Boolean): IntArray? {
         return when (variant) {
-            GlassStyleVariant.PANEL -> null
+            GlassStyleVariant.PANEL -> if (isDark) {
+                intArrayOf("#24FFFFFF".toColorInt(), "#08FFFFFF".toColorInt(), Color.TRANSPARENT)
+            } else {
+                intArrayOf("#5AFFFFFF".toColorInt(), "#16FFFFFF".toColorInt(), Color.TRANSPARENT)
+            }
             GlassStyleVariant.ACCENT, GlassStyleVariant.MENU_ACTIVE -> intArrayOf(
                 "#33FFFFFF".toColorInt(),
                 "#12FFFFFF".toColorInt(),
