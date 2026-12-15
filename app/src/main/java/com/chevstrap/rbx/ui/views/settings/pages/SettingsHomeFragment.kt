@@ -116,7 +116,8 @@ class SettingsHomeFragment : Fragment() {
         )
     }
 
-    fun addCompactGuiToggle() {
+
+    fun addCompactGuiBetaToggle() {
         val ctx = context ?: return
         val title = getString(R.string.settings_compact_gui)
         val subtitle = getString(R.string.settings_compact_gui_description)

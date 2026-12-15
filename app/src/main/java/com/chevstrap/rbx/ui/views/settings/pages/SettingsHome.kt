@@ -56,7 +56,7 @@ object SettingsHome {
         )
 
         fragment.addSection(parent, context.getString(R.string.settings_beta_features))
-        fragment.addCompactGuiToggle()
+        fragment.addCompactGuiBetaToggle()
         fragment.addToggle(
             "liquid_glass_enabled",
             context.getString(R.string.settings_liquid_glass),
