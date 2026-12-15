@@ -42,10 +42,11 @@ android {
     }
 
     val sourceRevision = try {
-        val process = ProcessBuilder("git", "rev-parse", "HEAD")
-            .directory(rootProject.projectDir).redirectErrorStream(true).start()
-        val result = process.inputStream.bufferedReader().use { it.readText().trim() }
-        if (process.waitFor() == 0 && result.matches(Regex("[0-9a-fA-F]{40}"))) result else ""
+        val result = providers.exec {
+            commandLine("git", "rev-parse", "HEAD")
+            workingDir(rootProject.projectDir)
+        }.standardOutput.asText.get().trim()
+        if (result.matches(Regex("[0-9a-fA-F]{40}"))) result else ""
     } catch (_: Exception) { "" }
     defaultConfig {
         buildConfigField("String", "SOURCE_REVISION", "\"$sourceRevision\"")
