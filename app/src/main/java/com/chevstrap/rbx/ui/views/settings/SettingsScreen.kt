@@ -315,7 +315,7 @@ class SettingsScreen(
                 brand.setColorFilter(title)
             }
         }
-        styleSaveBar(compact, dp)
+        styleSaveBar(compact, ::dp)
     }
 
     private fun styleSaveBar(compact: Boolean, dp: (Float) -> Int) {
