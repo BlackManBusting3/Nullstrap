@@ -7,6 +7,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
@@ -342,5 +346,109 @@ class LauncherHomeFragment : Fragment() {
         currentPanel = previousPanel
         currentPanelId = previousPanelId
         return null
+    }
+
+    fun addExpandableRow(
+        id: String,
+        name: String,
+        description: String?,
+        method: MethodPair<*, Boolean>,
+        icon: Int,
+        settingsBuilder: (LinearLayout) -> Unit
+    ) {
+        val ctx = requireContext()
+        val panel = LauncherSampleUi.expanderPanel(ctx)
+        lateinit var expand: ImageView
+        lateinit var holder: LauncherSampleUi.SwitchHolder
+        holder = LauncherSampleUi.switch(ctx, try { method.get() } catch (_: Exception) { false }) { checked ->
+            try { method.set(checked) } catch (_: Exception) {}
+            val actual = try { method.get() } catch (_: Exception) { false }
+            holder.setChecked(actual, notify = false)
+            toggles.notify(id, actual)
+            panel.alpha = if (actual) 1f else 0.55f
+            setChildrenEnabled(panel, actual)
+            if (!actual) setExpanded(panel, expand, false)
+        }
+        toggles.addSwitch(id, holder)
+
+        expand = LauncherSampleUi.iconButton(ctx, R.drawable.lucide_chevron_down, FluentTheme.MUTED) {
+            setExpanded(panel, expand, panel.visibility != View.VISIBLE)
+        }
+        val controls = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(holder.view)
+            addView(expand)
+        }
+
+        LauncherSampleUi.addCardRow(
+            ensureCard(),
+            LauncherSampleUi.row(ctx, name, description, icon, controls)
+        )
+        ensureCard().addView(panel)
+
+        val previousPanel = currentPanel
+        val previousPanelId = currentPanelId
+        currentPanel = panel
+        currentPanelId = id
+        try {
+            settingsBuilder(panel)
+        } finally {
+            currentPanel = previousPanel
+            currentPanelId = previousPanelId
+        }
+        panel.alpha = if (holder.isChecked) 1f else 0.55f
+        setChildrenEnabled(panel, holder.isChecked)
+    }
+
+    private fun setExpanded(panel: LinearLayout, button: ImageView, expanded: Boolean) {
+        panel.visibility = if (expanded) View.VISIBLE else View.GONE
+        button.animate().rotation(if (expanded) 180f else 0f).setDuration(150L).start()
+    }
+
+    private fun setChildrenEnabled(view: View, enabled: Boolean) {
+        view.isEnabled = enabled
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) setChildrenEnabled(view.getChildAt(index), enabled)
+        }
+    }
+
+    fun addTextSetting(name: String, description: String?, method: MethodPair<*, String>) {
+        val ctx = requireContext()
+        val field = EditText(ctx).apply {
+            setText(method.get())
+            inputType = InputType.TYPE_CLASS_NUMBER
+            isSingleLine = true
+            textSize = 14f
+            setTextColor(FluentTheme.TEXT.toColorInt())
+            setHintTextColor(FluentTheme.SUBTLE.toColorInt())
+            setPadding(LauncherSampleUi.px(ctx, 10f), 0, LauncherSampleUi.px(ctx, 10f), 0)
+            background = LauncherSampleUi.rounded(ctx, FluentTheme.SURFACE_2, FluentTheme.CONTROL_RADIUS, FluentTheme.BORDER_STRONG)
+            minWidth = LauncherSampleUi.px(ctx, 84f)
+            layoutParams = LinearLayout.LayoutParams(LauncherSampleUi.px(ctx, 84f), LauncherSampleUi.px(ctx, 38f))
+        }
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                try { method.set(s?.toString().orEmpty()) } catch (_: Exception) {}
+            }
+        }
+        field.addTextChangedListener(watcher)
+        val listener: (String) -> Unit = { value ->
+            if (!field.hasFocus() && field.text.toString() != value) field.setText(value)
+        }
+        method.addListener(listener)
+        field.setOnFocusChangeListener { _, focused ->
+            if (!focused && field.text.toString() != method.get()) field.setText(method.get())
+        }
+        field.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                method.removeListener(listener)
+                field.removeTextChangedListener(watcher)
+            }
+        })
+        attach(LauncherSampleUi.row(ctx, name, description, iconFor(name), field))
     }
 }

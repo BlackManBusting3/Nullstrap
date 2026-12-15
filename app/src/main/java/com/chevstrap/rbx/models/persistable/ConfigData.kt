@@ -4,6 +4,16 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ConfigData(
+    var validateFastFlagAllowlist: Boolean = true,
+    var preferredRegion: String = "auto",
+    var afkAutoRejoinEnabled: Boolean = false,
+    var afkAutoRejoinCooldownSeconds: Int = 60,
+    var afkAutoRejoinMaxRetries: Int = 3,
+    var playtimeTrackingEnabled: Boolean = true,
+    var modFeedUrl: String = "",
+    var virtualSpacePackage: String = "",
+    var profiles: List<Profile> = emptyList(),
+    var activeProfileId: String = "default",
     var activityTrackerEnabled: Boolean = false,
     var appThemeInApp: String = "midnight",
     var backgroundImageUri: String = "",
@@ -12,6 +22,7 @@ data class ConfigData(
     var showRobloxAccount: Boolean = false,
     var locale: String? = null,
     var manualUpdateBootstrapper: Boolean = true,
+    var checkNullstrapUpdates: Boolean = true,
     var preferredRobloxApp: String = "global",
     var useRootAccess: Boolean = true,
     var serverLocationIndicatorEnabled: Boolean = false,

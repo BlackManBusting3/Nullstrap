@@ -93,7 +93,8 @@ class NullSampleRows(private val context: () -> Context?) {
         method: MethodPair<*, String>,
         icon: Int = R.drawable.lucide_settings,
         parentId: String? = null,
-        parent: LinearLayout? = null
+        parent: LinearLayout? = null,
+        inputType: Int = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
     ) {
         val ctx = context() ?: return
         val initial = try { method.get() } catch (_: Exception) { "" }
@@ -107,7 +108,7 @@ class NullSampleRows(private val context: () -> Context?) {
                 icon = icon,
                 hint = "",
                 initial = button?.text?.toString().orEmpty(),
-                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                inputType = inputType,
                 positiveText = activity.getString(android.R.string.ok),
                 secondaryText = activity.getString(android.R.string.cancel),
                 onSubmit = { value ->

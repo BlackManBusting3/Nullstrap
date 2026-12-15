@@ -16,11 +16,14 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.Frontend
+import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.FFlagsViewModel
 import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.utility.FlagTweaks
+import com.chevstrap.rbx.utility.fflags.FastFlagAllowlist
+import com.chevstrap.rbx.utility.fflags.FastFlagValidator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,6 +36,9 @@ class FFlagsFragment : Fragment() {
     private var privilegeButton: TextView? = null
     private var privilegeMode: FlagTweaks.Mode? = null
     private var privilegeProbe = 0
+    private var allowlist: Set<String> = FastFlagAllowlist.FALLBACK
+    private var allowlistStatus: TextView? = null
+    private var allowlistRefreshRequested = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         App.savedFragmentActivity = requireActivity()
@@ -44,8 +50,15 @@ class FFlagsFragment : Fragment() {
 
         view.findViewById<TextView>(R.id.textview_desc)?.text = str(R.string.menu_fflags_description)
 
+        allowlist = FastFlagAllowlist.cached(requireContext())
+
         val parent = view.findViewById<LinearLayout>(R.id.linear2) ?: return
         render(parent)
+
+        if (!allowlistRefreshRequested) {
+            allowlistRefreshRequested = true
+            refreshAllowlist(showToast = false)
+        }
     }
 
     override fun onResume() {
@@ -90,6 +103,42 @@ class FFlagsFragment : Fragment() {
         rows.action(str(R.string.menu_fflags_tweaks_view_title), str(R.string.menu_fflags_tweaks_view_description), R.drawable.lucide_activity, MethodAction { requirePrivilege { viewTweaks() } }, true)
         rows.action(str(R.string.menu_fflags_tweaks_remove_title), str(R.string.menu_fflags_tweaks_remove_description), R.drawable.lucide_trash_2, MethodAction { requirePrivilege { confirmTweaksRemove() } }, true, LauncherSampleUi.DANGER)
 
+        rows.section(parent, "FastFlag allowlist")
+        rows.toggle(
+            "validate_fflag_allowlist",
+            "Validate FastFlag allowlist",
+            "Warn and clean flags that are not in Roblox's official allowlist. Turn off to allow any flags.",
+            MethodPair(viewModel, FFlagsViewModel::validateFastFlagAllowlist),
+            R.drawable.lucide_shield_check,
+            onToggle = { refresh() }
+        )
+        allowlistStatus = LauncherSampleUi.label(
+            ctx,
+            allowlistSummary(),
+            12f,
+            if (viewModel.validateFastFlagAllowlist) FluentTheme.MUTED else FluentTheme.SUCCESS
+        )
+        rows.row(
+            title = "Allowlist status",
+            subtitle = FastFlagAllowlist.source(requireContext()),
+            icon = R.drawable.lucide_check,
+            control = allowlistStatus
+        )
+        rows.action(
+            "Refresh allowlist",
+            "Fetch the latest list and keep an offline copy.",
+            R.drawable.lucide_activity,
+            MethodAction { refreshAllowlist(showToast = true) }
+        )
+        rows.action(
+            "Clean List",
+            "Remove every FastFlag that is not on the allowlist.",
+            R.drawable.lucide_trash_2,
+            MethodAction { cleanAllowlist() },
+            true,
+            LauncherSampleUi.WARNING
+        )
+
         val fastBody = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         LauncherSampleUi.collapsibleSection(ctx, parent, str(R.string.menu_fflags_section_fast_flags), viewModel.tweakFlags.size.toString(), body = fastBody)
         val fastCard = LauncherSampleUi.card(ctx)
@@ -125,7 +174,65 @@ class FFlagsFragment : Fragment() {
                 deleteTweakFlag(name)
             })
 
-            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, name, value.ifEmpty { "\"\"" }, null, controls, onClick = { showEditor(name, value) }))
+            val validationOn = viewModel.validateFastFlagAllowlist
+            val invalid = validationOn && !FastFlagValidator.isAllowed(name, allowlist, true)
+            val subtitle = when {
+                invalid -> "Not on the allowlist"
+                value.isEmpty() -> "\"\""
+                else -> value
+            }
+            val iconColor = if (invalid) LauncherSampleUi.WARNING else null
+            LauncherSampleUi.addCardRow(
+                card,
+                LauncherSampleUi.row(
+                    ctx,
+                    name,
+                    subtitle,
+                    if (invalid) R.drawable.lucide_triangle_alert else null,
+                    controls,
+                    onClick = { showEditor(name, value) },
+                    iconColor = iconColor
+                )
+            )
+        }
+    }
+
+    private fun allowlistSummary(): String =
+        FastFlagValidator.summary(
+            viewModel.tweakFlags,
+            allowlist,
+            viewModel.validateFastFlagAllowlist
+        )
+
+    private fun refreshAllowlist(showToast: Boolean) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val previous = allowlist
+            val updated = FastFlagAllowlist.refresh(requireContext())
+            allowlist = updated
+            if (!isAdded) return@launch
+            allowlistStatus?.text = allowlistSummary()
+            if (updated != previous) {
+                refresh()
+                if (showToast) {
+                    showDarkToast("Allowlist updated (${updated.size} flags)", Toast.LENGTH_SHORT)
+                }
+            } else if (showToast) {
+                showDarkToast("Allowlist is up to date (${updated.size} flags)", Toast.LENGTH_SHORT)
+            }
+        }
+    }
+
+    private fun cleanAllowlist() {
+        if (!viewModel.validateFastFlagAllowlist) {
+            showDarkToast("Enable allowlist validation first", Toast.LENGTH_SHORT)
+            return
+        }
+        val removed = viewModel.cleanDisallowedFlags(allowlist)
+        refresh()
+        if (removed > 0) {
+            showDarkToast("Removed $removed disallowed flag(s)", Toast.LENGTH_SHORT)
+        } else {
+            showDarkToast("No disallowed flags to remove", Toast.LENGTH_SHORT)
         }
     }
 
@@ -157,6 +264,20 @@ class FFlagsFragment : Fragment() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = LauncherSampleUi.px(ctx, 10f) }
             )
+            if (name != null && viewModel.validateFastFlagAllowlist && !FastFlagValidator.isAllowed(name, allowlist, true)) {
+                addView(
+                    LauncherSampleUi.label(
+                        ctx,
+                        "This flag is not on the allowlist. It can still be saved, but Clean List will remove it.",
+                        12f,
+                        LauncherSampleUi.WARNING
+                    ),
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = LauncherSampleUi.px(ctx, 8f) }
+                )
+            }
         }
 
         FluentDialog.showContent(

@@ -10,6 +10,7 @@ import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.BehaviourViewModel
 import com.chevstrap.rbx.ui.viewModels.settings.pages.IntegrationsViewModel
+import com.chevstrap.rbx.ui.viewModels.settings.pages.ModsViewModel
 import com.chevstrap.rbx.utility.GamesHistoryStore
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -217,6 +218,77 @@ object LauncherHome {
             )
         )
 
+        fragment.addExpandableRow(
+            id = "afk_auto_rejoin",
+            name = "AFK auto-rejoin",
+            description = "Reconnect to your last experience after an idle disconnect.",
+            method = MethodPair(behaviour, BehaviourViewModel::afkAutoRejoinEnabled),
+            icon = R.drawable.lucide_clock
+        ) { panel ->
+            fragment.addDropdown(
+                "Rejoin cooldown",
+                "Delay before each attempt.",
+                panel,
+                NullUiRows.options(listOf("15 seconds" to "15", "30 seconds" to "30", "60 seconds" to "60", "120 seconds" to "120", "5 minutes" to "300")),
+                MethodPair(behaviour, BehaviourViewModel::afkAutoRejoinCooldownSeconds),
+                parentId = "afk_auto_rejoin"
+            )
+            fragment.addDropdown(
+                "Maximum retries",
+                "Stop after this many failed attempts.",
+                panel,
+                NullUiRows.options(listOf("1 attempt" to "1", "2 attempts" to "2", "3 attempts" to "3", "5 attempts" to "5", "10 attempts" to "10")),
+                MethodPair(behaviour, BehaviourViewModel::afkAutoRejoinMaxRetries),
+                parentId = "afk_auto_rejoin"
+            )
+        }
+
+        val mods = ModsViewModel()
+        fragment.addExpandableRow(
+            id = "dynamic_island",
+            name = NullUiRows.string(context, R.string.menu_mods_dynamic_island_title),
+            description = NullUiRows.string(context, R.string.menu_mods_dynamic_island_description),
+            method = MethodPair(mods, ModsViewModel::dynamicIslandEnabled),
+            icon = R.drawable.lucide_activity
+        ) { panel ->
+            fragment.addDropdown(
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_position_title),
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_position_description),
+                panel,
+                NullUiRows.options(listOf(
+                    NullUiRows.string(context, R.string.enum_dynamic_island_position_top_center) to "top_center",
+                    NullUiRows.string(context, R.string.enums_presets_integrations_overlay_position_top_left) to "top_left",
+                    NullUiRows.string(context, R.string.enum_dynamic_island_position_bottom_center) to "bottom_center",
+                    NullUiRows.string(context, R.string.enums_presets_integrations_overlay_position_bottom_right) to "bottom_right"
+                )),
+                MethodPair(mods, ModsViewModel::dynamicIslandPosition),
+                parentId = "dynamic_island"
+            )
+            fragment.addDropdown(
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_size_title),
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_size_description),
+                panel,
+                NullUiRows.options(listOf("75%" to "75", "100%" to "100", "125%" to "125", "150%" to "150")),
+                MethodPair(mods, ModsViewModel::dynamicIslandScale),
+                parentId = "dynamic_island"
+            )
+            fragment.addTextSetting(
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_opacity_title),
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_opacity_description),
+                MethodPair(mods, ModsViewModel::dynamicIslandOpacity)
+            )
+            fragment.addTextSetting(
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_radius_title),
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_radius_description),
+                MethodPair(mods, ModsViewModel::dynamicIslandCornerRadius)
+            )
+            fragment.addTextSetting(
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_offset_title),
+                NullUiRows.string(context, R.string.menu_mods_dynamic_island_offset_description),
+                MethodPair(mods, ModsViewModel::dynamicIslandOffsetDp)
+            )
+        }
+
         fragment.addToggle(
             "query_server_location",
             NullUiRows.string(
@@ -370,6 +442,31 @@ object LauncherHome {
                 )
             }
         }
+
+        fragment.addSection(
+            parent,
+            NullUiRows.label(context, "nullstrap_playtime_title", "Playtime")
+        )
+
+        fragment.addToggle(
+            "playtime_tracking",
+            "Track local playtime",
+            "Record session start/end times on this device only.",
+            parent,
+            MethodPair(behaviour, BehaviourViewModel::playtimeTrackingEnabled)
+        )
+
+        fragment.addButton(
+            "Playtime stats",
+            "Total playtime, hours per experience, recent sessions and daily streaks.",
+            parent,
+            MethodAction {
+                (fragment.activity as? com.chevstrap.rbx.SettingsActivity)?.movePage(
+                    com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel.PAGE_PLAYTIME
+                )
+            },
+            R.drawable.lucide_activity
+        )
     }
 
     private fun lastPlayedLabel(playedAtMillis: Long): String {

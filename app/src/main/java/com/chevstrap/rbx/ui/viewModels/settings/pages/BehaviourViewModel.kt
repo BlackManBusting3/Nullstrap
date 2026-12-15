@@ -7,6 +7,13 @@ import com.chevstrap.rbx.utility.PrivilegedShell
 
 class BehaviourViewModel {
 
+    var checkNullstrapUpdates: Boolean
+        get() = App.config.data.checkNullstrapUpdates
+        set(value) {
+            App.config.data.checkNullstrapUpdates = value
+            App.saveConfigIfChanged()
+        }
+
     var bringToLatestUpdate: Boolean
         get() = App.config.data.manualUpdateBootstrapper
         set(value) {
@@ -47,5 +54,34 @@ class BehaviourViewModel {
             } catch (_: IllegalArgumentException) {
                 App.config.data.preferredRobloxApp = "global"
             }
+        }
+
+    var afkAutoRejoinEnabled: Boolean
+        get() = App.config.data.afkAutoRejoinEnabled
+        set(value) {
+            App.config.data.afkAutoRejoinEnabled = value
+            App.saveConfigIfChanged()
+            if (!value) com.chevstrap.rbx.utility.AfkRejoinService.stop(App.appContext)
+        }
+
+    var afkAutoRejoinCooldownSeconds: String
+        get() = App.config.data.afkAutoRejoinCooldownSeconds.toString()
+        set(value) {
+            App.config.data.afkAutoRejoinCooldownSeconds = value.toIntOrNull()?.coerceIn(5, 600) ?: 60
+            App.saveConfigIfChanged()
+        }
+
+    var afkAutoRejoinMaxRetries: String
+        get() = App.config.data.afkAutoRejoinMaxRetries.toString()
+        set(value) {
+            App.config.data.afkAutoRejoinMaxRetries = value.toIntOrNull()?.coerceIn(1, 10) ?: 3
+            App.saveConfigIfChanged()
+        }
+
+    var playtimeTrackingEnabled: Boolean
+        get() = App.config.data.playtimeTrackingEnabled
+        set(value) {
+            App.config.data.playtimeTrackingEnabled = value
+            App.saveConfigIfChanged()
         }
 }
