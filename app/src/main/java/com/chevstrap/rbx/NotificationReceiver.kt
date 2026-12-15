@@ -13,14 +13,13 @@ class NotificationReceiver : BroadcastReceiver() {
         const val ACTION_TOGGLE_DISCORD_RPC_VISIBILITY =
             "com.chevstrap.rbx.action.TOGGLE_DISCORD_RPC_VISIBILITY"
         const val ACTION_REJOIN_LAST = "com.chevstrap.rbx.action.REJOIN_LAST"
-        const val ACTION_REGION_HOP = "com.chevstrap.rbx.action.REGION_HOP"
         const val ACTION_STOP_AFK_REJOIN = "com.chevstrap.rbx.action.STOP_AFK_REJOIN"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_TOGGLE_DISCORD_RPC_VISIBILITY -> toggleDiscordRpc(context)
-            ACTION_REJOIN_LAST, ACTION_REGION_HOP -> rejoinLast(context)
+            ACTION_REJOIN_LAST -> rejoinLast(context)
             ACTION_STOP_AFK_REJOIN -> AfkRejoinService.stop(context)
         }
     }

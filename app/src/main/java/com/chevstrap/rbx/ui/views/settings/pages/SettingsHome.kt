@@ -58,7 +58,7 @@ object SettingsHome {
         fragment.addSection(parent, "Profiles")
         fragment.addDropdown(
             "Active profile",
-            "Applies the selected FastFlag profile, region and virtual space package.",
+            "Applies the selected FastFlag profile and virtual space package.",
             parent,
             NullUiRows.options(
                 com.chevstrap.rbx.utility.profiles.ProfileStore.profiles()
@@ -68,7 +68,7 @@ object SettingsHome {
         )
         fragment.addButton(
             "Capture current as profile",
-            "Save the current FastFlags, region and virtual space package as a new profile.",
+            "Save the current FastFlags and virtual space package as a new profile.",
             parent,
             MethodAction { chevstrap.captureProfile() }
         )
@@ -88,22 +88,13 @@ object SettingsHome {
             )
         )
 
-        fragment.addToggle(
-            "bring_to_latest_update",
-            NullUiRows.string(
-                context,
-                R.string.menu_behaviour_check_latest_release_title
-            ),
-            NullUiRows.string(
-                context,
-                R.string.menu_behaviour_check_latest_release_description
-            ),
-            parent,
-            MethodPair(
-                behaviour,
-                BehaviourViewModel::bringToLatestUpdate
-            )
-        )
+        fragment.addToggle("check_nullstrap_updates", context.getString(R.string.settings_check_updates),
+            context.getString(R.string.settings_check_updates_description), parent,
+            MethodPair(behaviour, BehaviourViewModel::checkNullstrapUpdates),
+            onToggle = { (fragment.activity as? SettingsActivity)?.refreshUpdateIndicator() })
+
+        fragment.addButton("Integrations", "AFK auto-rejoin, Dynamic Island and activity settings", parent,
+            MethodAction { (fragment.activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_INTEGRATIONS) })
 
         fragment.addSection(parent, NullUiRows.string(context, R.string.menu_settings_section_privileged, "Privileged access"))
 

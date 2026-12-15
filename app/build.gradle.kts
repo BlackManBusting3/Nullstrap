@@ -37,9 +37,19 @@ android {
         }
     }
 
-    //buildFeatures {
-    //    buildConfig = true
-    //}
+    buildFeatures {
+        buildConfig = true
+    }
+
+    val sourceRevision = try {
+        val process = ProcessBuilder("git", "rev-parse", "HEAD")
+            .directory(rootProject.projectDir).redirectErrorStream(true).start()
+        val result = process.inputStream.bufferedReader().use { it.readText().trim() }
+        if (process.waitFor() == 0 && result.matches(Regex("[0-9a-fA-F]{40}"))) result else ""
+    } catch (_: Exception) { "" }
+    defaultConfig {
+        buildConfigField("String", "SOURCE_REVISION", "\"$sourceRevision\"")
+    }
 }
 
 dependencies {

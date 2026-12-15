@@ -22,6 +22,7 @@ data class ConfigData(
     var showRobloxAccount: Boolean = false,
     var locale: String? = null,
     var manualUpdateBootstrapper: Boolean = true,
+    var checkNullstrapUpdates: Boolean = true,
     var preferredRobloxApp: String = "global",
     var useRootAccess: Boolean = true,
     var serverLocationIndicatorEnabled: Boolean = false,

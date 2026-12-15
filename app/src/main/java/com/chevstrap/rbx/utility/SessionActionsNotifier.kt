@@ -45,8 +45,6 @@ object SessionActionsNotifier : ExperienceSessionBus.Listener {
     private fun show(context: Context, data: ActivityData) {
         try {
             ensureChannel(context)
-            val region = App.config.data.preferredRegion
-            val regionText = if (region.isBlank() || region == "auto") "Automatic region" else region
 
             val contentIntent = PendingIntent.getActivity(
                 context,
@@ -57,18 +55,16 @@ object SessionActionsNotifier : ExperienceSessionBus.Listener {
             )
 
             val rejoin = action(context, NotificationReceiver.ACTION_REJOIN_LAST, 1, "Rejoin")
-            val hop = action(context, NotificationReceiver.ACTION_REGION_HOP, 2, "Region hop")
 
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_chevstrap)
                 .setContentTitle(data.universeDetails?.data?.name ?: "In experience")
-                .setContentText("Quick actions • $regionText")
+                .setContentText("Quick actions")
                 .setContentIntent(contentIntent)
                 .setOngoing(true)
                 .setSilent(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .addAction(0, "Rejoin", rejoin)
-                .addAction(0, "Region hop", hop)
                 .build()
 
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager

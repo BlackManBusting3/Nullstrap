@@ -82,7 +82,7 @@ class AfkRejoinService : Service() {
         val cooldownSeconds = App.config.data.afkAutoRejoinCooldownSeconds.coerceIn(5, 600)
         notify(
             "Waiting to auto-rejoin",
-            "Attempt ${attempt + 1} of $maxRetries in ${cooldownSeconds}s. ${regionLabel()}"
+            "Attempt ${attempt + 1} of $maxRetries in ${cooldownSeconds}s."
         )
 
         handler.postDelayed({
@@ -103,7 +103,7 @@ class AfkRejoinService : Service() {
             data.jobId = jobId
             App.logger.writeLine(
                 TAG,
-                "AFK auto-rejoin attempt $attempt for place=$placeId job=$jobId region=${regionLabel()}"
+                "AFK auto-rejoin attempt $attempt for place=$placeId job=$jobId"
             )
             data.rejoinServer(this)
             // If the session never starts, schedule the next bounded attempt.
@@ -112,11 +112,6 @@ class AfkRejoinService : Service() {
             App.logger.writeException(TAG, e)
             scheduleAttempt()
         }
-    }
-
-    private fun regionLabel(): String {
-        val region = App.config.data.preferredRegion
-        return if (region.isBlank() || region == "auto") "Automatic region" else "Preferred region: $region"
     }
 
     private fun startForegroundNotification() {

@@ -10,6 +10,8 @@ import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.ui.viewModels.MethodAction
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.pages.IntegrationsViewModel
+import com.chevstrap.rbx.ui.viewModels.settings.pages.BehaviourViewModel
+import com.chevstrap.rbx.ui.viewModels.settings.pages.ModsViewModel
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -22,6 +24,30 @@ object Integrations {
         parentLayout: LinearLayout,
         fragment: IntegrationsFragment
     ) {
+        val behaviour = BehaviourViewModel()
+        val mods = ModsViewModel()
+        fun options(vararg choices: Pair<String, String>) = JSONArray().apply {
+            choices.forEach { (value, label) -> put(JSONObject().put("value", value).put("label", label)) }
+        }
+        fragment.addSection(parentLayout, "AFK auto-rejoin")
+        fragment.addToggle("afk_auto_rejoin", "AFK auto-rejoin", "Relaunch the last experience after an idle disconnect.", parentLayout, MethodPair(behaviour, BehaviourViewModel::afkAutoRejoinEnabled), null)
+        fragment.addDropdown("afk_cooldown", "Rejoin cooldown", "Delay before each attempt.", parentLayout,
+            options("15" to "15 seconds", "30" to "30 seconds", "60" to "60 seconds", "120" to "120 seconds", "300" to "5 minutes"),
+            MethodPair(behaviour, BehaviourViewModel::afkAutoRejoinCooldownSeconds), "afk_auto_rejoin")
+        fragment.addDropdown("afk_retries", "Maximum retries", "Give up after this many failed attempts.", parentLayout,
+            options("1" to "1 attempt", "2" to "2 attempts", "3" to "3 attempts", "5" to "5 attempts", "10" to "10 attempts"),
+            MethodPair(behaviour, BehaviourViewModel::afkAutoRejoinMaxRetries), "afk_auto_rejoin")
+
+        fragment.addSection(parentLayout, context.getString(R.string.menu_mods_dynamic_island_title))
+        fragment.addToggle("dynamic_island", context.getString(R.string.menu_mods_dynamic_island_title), context.getString(R.string.menu_mods_dynamic_island_description), parentLayout, MethodPair(mods, ModsViewModel::dynamicIslandEnabled), null)
+        fragment.addDropdown("island_position", context.getString(R.string.menu_mods_dynamic_island_position_title), context.getString(R.string.menu_mods_dynamic_island_position_description), parentLayout,
+            options("top_center" to context.getString(R.string.enum_dynamic_island_position_top_center), "top_left" to context.getString(R.string.enums_presets_integrations_overlay_position_top_left), "bottom_center" to context.getString(R.string.enum_dynamic_island_position_bottom_center), "bottom_right" to context.getString(R.string.enums_presets_integrations_overlay_position_bottom_right)),
+            MethodPair(mods, ModsViewModel::dynamicIslandPosition), "dynamic_island")
+        fragment.addDropdown("island_size", context.getString(R.string.menu_mods_dynamic_island_size_title), context.getString(R.string.menu_mods_dynamic_island_size_description), parentLayout,
+            options("75" to "75%", "100" to "100%", "125" to "125%", "150" to "150%"), MethodPair(mods, ModsViewModel::dynamicIslandScale), "dynamic_island")
+        fragment.addTextbox(context.getString(R.string.menu_mods_dynamic_island_opacity_title), context.getString(R.string.menu_mods_dynamic_island_opacity_description), parentLayout, MethodPair(mods, ModsViewModel::dynamicIslandOpacity), "number")
+        fragment.addTextbox(context.getString(R.string.menu_mods_dynamic_island_radius_title), context.getString(R.string.menu_mods_dynamic_island_radius_description), parentLayout, MethodPair(mods, ModsViewModel::dynamicIslandCornerRadius), "number")
+        fragment.addTextbox(context.getString(R.string.menu_mods_dynamic_island_offset_title), context.getString(R.string.menu_mods_dynamic_island_offset_description), parentLayout, MethodPair(mods, ModsViewModel::dynamicIslandOffsetDp), "number")
 
         fragment.addSection(
             parentLayout,

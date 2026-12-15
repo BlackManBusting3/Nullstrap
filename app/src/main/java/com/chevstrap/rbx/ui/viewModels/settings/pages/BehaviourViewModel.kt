@@ -7,6 +7,13 @@ import com.chevstrap.rbx.utility.PrivilegedShell
 
 class BehaviourViewModel {
 
+    var checkNullstrapUpdates: Boolean
+        get() = App.config.data.checkNullstrapUpdates
+        set(value) {
+            App.config.data.checkNullstrapUpdates = value
+            App.saveConfigIfChanged()
+        }
+
     var bringToLatestUpdate: Boolean
         get() = App.config.data.manualUpdateBootstrapper
         set(value) {
@@ -47,13 +54,6 @@ class BehaviourViewModel {
             } catch (_: IllegalArgumentException) {
                 App.config.data.preferredRobloxApp = "global"
             }
-        }
-
-    var preferredRegion: String
-        get() = App.config.data.preferredRegion
-        set(value) {
-            App.config.data.preferredRegion = value
-            App.saveConfigIfChanged()
         }
 
     var afkAutoRejoinEnabled: Boolean

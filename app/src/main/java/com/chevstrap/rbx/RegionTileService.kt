@@ -16,8 +16,7 @@ class RegionTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         val tile = qsTile ?: return
-        val region = App.config.data.preferredRegion
-        tile.label = if (region.isBlank() || region == "auto") "Rejoin" else "Hop: $region"
+        tile.label = "Rejoin"
         tile.state = Tile.STATE_INACTIVE
         tile.updateTile()
     }
