@@ -316,7 +316,7 @@ class SettingsScreen(
         val bg = FluentTheme.BG.toColorInt()
         val divider = FluentTheme.LAYER_STROKE.toColorInt()
         val title = FluentTheme.TEXT.toColorInt()
-        val chrome = if (hasCustomBackground()) ColorUtils.setAlphaComponent(bg, 0xCC) else bg
+        val chrome = if (hasCustomBackground() || FluentTheme.liquidGlassEnabled) ColorUtils.setAlphaComponent(bg, 0xD8) else bg
 
         linearBackground?.setBackgroundColor(bg)
         lineardark?.setBackgroundColor(Color.TRANSPARENT)

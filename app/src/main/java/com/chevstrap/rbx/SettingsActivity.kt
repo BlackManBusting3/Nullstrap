@@ -121,6 +121,12 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    fun refreshAppearance() {
+        settingsScreen.updateTheme(App.config.data.appThemeInApp) {
+            refreshCurrentPage()
+        }
+    }
+
     private fun initialize() {
         Installer().handleUpgrades()
         settingsScreen.initialize()
@@ -261,6 +267,7 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
         }
+
     }
 
     private val smallModeListener:

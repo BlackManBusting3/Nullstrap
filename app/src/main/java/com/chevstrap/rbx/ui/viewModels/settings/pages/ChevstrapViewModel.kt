@@ -19,6 +19,13 @@ class ChevstrapViewModel {
             App.saveConfigIfChanged()
         }
 
+    var liquidGlassEnabled: Boolean
+        get() = App.config.data.liquidGlassEnabled
+        set(value) {
+            App.config.data.liquidGlassEnabled = value
+            App.saveConfigIfChanged()
+        }
+
     var appThemeInApp: String
         get() {
             val value = App.config.data.appThemeInApp
