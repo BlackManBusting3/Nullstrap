@@ -69,6 +69,10 @@ class SettingsHomeFragment : Fragment() {
         rows.section(parent, text.orEmpty())
     }
 
+    fun addExpandedSection(parent: LinearLayout, text: String?) {
+        rows.expandedSection(parent, text.orEmpty())
+    }
+
     fun addButton(
         name: String?,
         description: String?,
@@ -100,8 +104,7 @@ class SettingsHomeFragment : Fragment() {
         parentId: String? = null,
         parentEnabled: Boolean? = null,
         icon: Int? = null,
-        onToggle: ((Boolean) -> Unit)? = null,
-        directToParent: Boolean = false
+        onToggle: ((Boolean) -> Unit)? = null
     ) {
         val title = name.orEmpty()
         rows.toggle(
@@ -112,8 +115,7 @@ class SettingsHomeFragment : Fragment() {
             icon = icon ?: iconFor(title),
             parentId = parentId,
             parentEnabled = parentEnabled,
-            onToggle = onToggle,
-            parent = if (directToParent) parent else null
+            onToggle = onToggle
         )
     }
 
