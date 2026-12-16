@@ -225,7 +225,16 @@ class SettingsScreen(
         val radiusDp = if (compact) 10f else FluentTheme.CONTROL_RADIUS
         val fill = GradientDrawable().apply {
             cornerRadius = dp(radiusDp).toFloat()
-            setColor(if (selected) FluentTheme.ACCENT_FILL.toColorInt() else Color.TRANSPARENT)
+            setColor(
+                when {
+                    selected && compact -> ColorUtils.setAlphaComponent(FluentTheme.ACCENT.toColorInt(), 0x1F)
+                    selected -> FluentTheme.ACCENT_FILL.toColorInt()
+                    else -> Color.TRANSPARENT
+                }
+            )
+            if (selected && compact) {
+                setStroke(dp(1f).coerceAtLeast(1), ColorUtils.setAlphaComponent(FluentTheme.ACCENT.toColorInt(), 0x33))
+            }
         }
         val indicator = GradientDrawable().apply {
             cornerRadius = dp(2f).toFloat()
@@ -245,11 +254,11 @@ class SettingsScreen(
             cornerRadius = dp(radiusDp).toFloat()
             setColor(Color.WHITE)
         })
-        view.setPadding(dp(6f), dp(if (compact) 4f else 6f), dp(6f), dp(if (compact) 4f else 6f))
-        view.minimumHeight = dp(if (compact) 48f else if (isLandscapeNav) 60f else 54f)
+        view.setPadding(dp(6f), dp(if (compact) 5f else 6f), dp(6f), dp(if (compact) 5f else 6f))
+        view.minimumHeight = dp(if (compact) 52f else if (isLandscapeNav) 60f else 54f)
         item.iconView.setColorFilter((if (selected) FluentTheme.ACCENT else FluentTheme.SUBTLE).toColorInt())
         item.iconView.alpha = 1f
-        item.labelView.setTextColor((if (selected) FluentTheme.ACCENT else FluentTheme.SUBTLE).toColorInt())
+        item.labelView.setTextColor((if (selected) FluentTheme.ACCENT else FluentTheme.MUTED).toColorInt())
         item.labelView.typeface = Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
         item.iconView.layoutParams = item.iconView.layoutParams.apply {
             val iconSize = dp(if (compact) 20f else 22f)
@@ -258,7 +267,7 @@ class SettingsScreen(
         }
         item.labelView.setPadding(
             item.labelView.paddingLeft,
-            dp(if (compact) 2f else 5f),
+            dp(if (compact) 3f else 5f),
             item.labelView.paddingRight,
             item.labelView.paddingBottom
         )
@@ -272,25 +281,25 @@ class SettingsScreen(
         val title = FluentTheme.TEXT.toColorInt()
 
         activity.findViewById<LinearLayout?>(R.id.top_bar)?.let { bar ->
-            bar.minimumHeight = dp(if (compact) 54f else 52f)
+            bar.minimumHeight = dp(if (compact) 56f else 52f)
             bar.setPadding(
                 dp(if (compact) 14f else 8f),
-                dp(if (compact) 6f else 6f),
+                dp(if (compact) 8f else 6f),
                 dp(if (compact) 12f else 10f),
-                dp(if (compact) 6f else 6f)
+                dp(if (compact) 8f else 6f)
             )
         }
         activity.findViewById<View?>(R.id.top_bar_divider)?.let { divider ->
-            divider.visibility = if (compact) View.VISIBLE else View.GONE
-            if (compact) divider.setBackgroundColor(FluentTheme.BORDER.toColorInt())
+            divider.visibility = View.VISIBLE
+            divider.setBackgroundColor(FluentTheme.BORDER.toColorInt())
         }
         activity.findViewById<LinearLayout?>(R.id.account_pill)?.let { pill ->
-            pill.layoutParams = pill.layoutParams.apply { height = dp(if (compact) 32f else 36f) }
+            pill.layoutParams = pill.layoutParams.apply { height = dp(if (compact) 34f else 36f) }
         }
         activity.findViewById<ImageView?>(R.id.imageview_avatar)?.let { avatar ->
             avatar.layoutParams = avatar.layoutParams.apply {
-                width = dp(if (compact) 25f else 28f)
-                height = dp(if (compact) 25f else 28f)
+                width = dp(if (compact) 26f else 28f)
+                height = dp(if (compact) 26f else 28f)
             }
         }
         activity.findViewById<TextView?>(R.id.textview_account_name)?.let { name ->
@@ -298,27 +307,28 @@ class SettingsScreen(
             name.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         activity.findViewById<TextView?>(R.id.textview5)?.let { titleView ->
-            titleView.textSize = if (compact) 15f else 15f
+            titleView.textSize = if (compact) 16f else 15f
             titleView.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             (titleView.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
-                lp.marginStart = dp(if (compact) 8f else 12f)
+                lp.marginStart = dp(if (compact) 10f else 12f)
                 titleView.layoutParams = lp
             }
         }
         activity.findViewById<ImageView?>(R.id.imageview_brand)?.let { brand ->
             brand.layoutParams = brand.layoutParams.apply {
-                val size = dp(if (compact) 25f else 18f)
+                val size = dp(if (compact) 28f else 18f)
                 width = size
                 height = size
             }
             if (compact) {
-                brand.setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
+                brand.setPadding(dp(5f), dp(5f), dp(5f), dp(5f))
                 brand.scaleType = ImageView.ScaleType.FIT_CENTER
                 brand.background = GradientDrawable().apply {
-                    cornerRadius = dp(7f).toFloat()
-                    setColor(FluentTheme.ACCENT.toColorInt())
+                    cornerRadius = dp(8f).toFloat()
+                    setColor(FluentTheme.ACCENT_FILL.toColorInt())
+                    setStroke(dp(1f).coerceAtLeast(1), ColorUtils.setAlphaComponent(FluentTheme.ACCENT.toColorInt(), 0x44))
                 }
-                brand.setColorFilter(FluentTheme.ON_ACCENT.toColorInt())
+                brand.setColorFilter(FluentTheme.ACCENT.toColorInt())
             } else {
                 brand.setPadding(0, 0, 0, 0)
                 brand.background = null

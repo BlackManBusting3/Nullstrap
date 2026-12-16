@@ -78,16 +78,27 @@ object LauncherSampleUi {
     }
 
     fun styleCompactPage(view: View) {
-        if (!FluentTheme.compactGuiEnabled) return
         val context = view.context
+        val compact = FluentTheme.compactGuiEnabled
         view.findViewById<LinearLayout>(R.id.linear2)?.let { content ->
-            val inset = px(context, 10f)
-            content.setPadding(inset, px(context, 8f), inset, px(context, 16f))
+            val inset = px(context, if (compact) 12f else 16f)
+            content.setPadding(inset, px(context, if (compact) 10f else 10f), inset, px(context, if (compact) 20f else 24f))
         }
         view.findViewById<LinearLayout>(R.id.linear_desc)?.let { description ->
-            val inset = px(context, 10f)
-            description.setPadding(inset, px(context, 8f), inset, px(context, 8f))
-            description.background = rounded(context, FluentTheme.SURFACE_2, FluentTheme.CARD_RADIUS, FluentTheme.BORDER)
+            val inset = px(context, if (compact) 12f else 0f)
+            description.setPadding(inset, px(context, if (compact) 10f else 0f), inset, px(context, if (compact) 10f else 2f))
+            description.background = if (compact) rounded(context, FluentTheme.SURFACE_2, 12f, FluentTheme.BORDER) else null
+            (description.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                if (compact) {
+                    lp.topMargin = px(context, 2f)
+                    description.layoutParams = lp
+                }
+            }
+        }
+        view.findViewById<TextView>(R.id.textview_desc)?.let { text ->
+            text.textSize = if (compact) 12f else 13f
+            text.setTextColor(MUTED.toColorInt())
+            text.setLineSpacing(px(context, 1f).toFloat(), 1f)
         }
     }
 
@@ -97,6 +108,7 @@ object LauncherSampleUi {
                 color.equals(FluentTheme.SURFACE_2, true) ||
                 color.equals(FluentTheme.SURFACE_3, true) ||
                 color.equals(FluentTheme.LAYER, true)
+        val compact = FluentTheme.compactGuiEnabled
         return (if (FluentTheme.liquidGlassEnabled && isSurface) {
             GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
@@ -105,9 +117,15 @@ object LauncherSampleUi {
         } else {
             GradientDrawable()
         }).apply {
+            shape = GradientDrawable.RECTANGLE
             if (!FluentTheme.liquidGlassEnabled || !isSurface) setColor(resolved)
-            cornerRadius = px(context, radiusDp).toFloat()
-            if (stroke != null) setStroke(px(context, strokeDp).coerceAtLeast(1), stroke.toColorInt())
+            cornerRadius = px(context, if (compact) minOf(radiusDp, 10f) else radiusDp).toFloat()
+            val strokeColor = when {
+                stroke != null -> stroke
+                compact && isSurface -> FluentTheme.BORDER
+                else -> null
+            }
+            if (strokeColor != null) setStroke(px(context, strokeDp).coerceAtLeast(1), resolveSurfaceColor(strokeColor).toColorInt())
         }
     }
 
@@ -155,9 +173,16 @@ object LauncherSampleUi {
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(context, 2f), px(context, FluentTheme.density(12f, 20f)), px(context, 2f), px(context, FluentTheme.density(4f, 6f)))
-            addView(label(context, title, FluentTheme.density(13f, 14f), TEXT, true).apply {
+            val compact = FluentTheme.compactGuiEnabled
+            setPadding(px(context, if (compact) 2f else 2f), px(context, FluentTheme.density(14f, 20f)), px(context, 2f), px(context, FluentTheme.density(6f, 6f)))
+            if (compact) {
+                addView(View(context).apply {
+                    background = rounded(context, FluentTheme.ACCENT, 2f)
+                }, LinearLayout.LayoutParams(px(context, 3f), px(context, 14f)).apply { marginEnd = px(context, 8f) })
+            }
+            addView(label(context, title, FluentTheme.density(12f, 14f), if (compact) MUTED else TEXT, true).apply {
                 maxLines = 2
+                if (compact) letterSpacing = 0.02f
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             if (!trailing.isNullOrEmpty()) addView(label(context, trailing, 12f, SUBTLE).apply {
                 setPadding(px(context, 8f), 0, 0, 0)
