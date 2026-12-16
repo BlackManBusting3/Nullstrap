@@ -74,17 +74,4 @@ jobs:
           api-level: 35
           arch: x86_64
           disable-animations: true
-          script: |
-            chmod +x ./gradlew
-            set +e
-            for attempt in 1 2 3; do
-              ./gradlew :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-ui.log"
-              status=${PIPESTATUS[0]}
-              if [ "$status" -eq 0 ]; then
-                exit 0
-              fi
-              if ! grep -qE '429|Too Many Requests' "$RUNNER_TEMP/gradle-ui.log" || [ "$attempt" -eq 3 ]; then
-                exit "$status"
-              fi
-              sleep $((attempt * 30))
-            done
+          script: chmod +x ./gradlew && bash -c 'for attempt in 1 2 3; do ./gradlew :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-ui.log"; status=${PIPESTATUS[0]}; if [ "$status" -eq 0 ]; then exit 0; fi; if ! grep -qE "429|Too Many Requests" "$RUNNER_TEMP/gradle-ui.log" || [ "$attempt" -eq 3 ]; then exit "$status"; fi; echo "Retrying after Maven 429 ($attempt/3)"; sleep $((attempt * 30)); done'
