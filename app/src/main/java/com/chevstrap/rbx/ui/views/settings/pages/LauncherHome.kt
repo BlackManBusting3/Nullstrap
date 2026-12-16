@@ -419,29 +419,7 @@ object LauncherHome {
             R.drawable.lucide_clock
         )
 
-        val recentGames = GamesHistoryStore.recentGames(3)
-
-        if (recentGames.isEmpty()) {
-            fragment.addInfoRow(
-                NullUiRows.label(
-                    context,
-                    "nullstrap_recent_activity_empty",
-                    "No recent games yet"
-                ),
-                null,
-                R.drawable.lucide_gamepad_2
-            )
-        } else {
-            for (game in recentGames) {
-                fragment.addButton(
-                    game.name.ifBlank { "Place ${game.placeId}" },
-                    lastPlayedLabel(game.timeJoined),
-                    parent,
-                    MethodAction { integrations.serverHistoryDialog() },
-                    R.drawable.lucide_gamepad_2
-                )
-            }
-        }
+        fragment.addRecentGamesGrid()
 
         fragment.addSection(
             parent,
@@ -469,24 +447,4 @@ object LauncherHome {
         )
     }
 
-    private fun lastPlayedLabel(playedAtMillis: Long): String {
-        val minutes = (
-                System.currentTimeMillis() - playedAtMillis
-                ) / 60_000L
-
-        return when {
-            minutes < 1L -> "Last played just now"
-            minutes < 60L -> "Last played $minutes min ago"
-            minutes < 1_440L -> "Last played ${minutes / 60L} h ago"
-            else -> {
-                val formatter =
-                    SimpleDateFormat(
-                        "MMM d, HH:mm",
-                        Locale.getDefault()
-                    )
-
-                "Last played ${formatter.format(Date(playedAtMillis))}"
-            }
-        }
-    }
 }

@@ -48,6 +48,7 @@ class LauncherHomeFragment : Fragment() {
     private var accessBadge: TextView? = null
     private var appInfoPanel: LinearLayout? = null
     private var resumedOnce = false
+    private var recentGamesContainer: LinearLayout? = null
     private val rpcListener: () -> Unit = { renderRpcBadge() }
     private var discordRow: LinearLayout? = null
     private val discordListener: () -> Unit = {
@@ -82,6 +83,7 @@ class LauncherHomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        refreshRecentGames()
         if (resumedOnce && rpcBadge != null) {
             renderDiscordRow()
             renderRpcBadge()
@@ -107,6 +109,7 @@ class LauncherHomeFragment : Fragment() {
         currentPanelId = null
         currentParent = null
         currentSectionTitle = null
+        recentGamesContainer = null
         super.onDestroyView()
     }
 
@@ -265,6 +268,25 @@ class LauncherHomeFragment : Fragment() {
 
     fun addInfoRow(title: String, subtitle: String?, icon: Int) {
         attach(LauncherSampleUi.row(requireContext(), title, subtitle, icon, null))
+    }
+
+    fun addRecentGamesGrid() {
+        val container = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+        recentGamesContainer = container
+        attach(container)
+        refreshRecentGames()
+    }
+
+    private fun refreshRecentGames() {
+        val container = recentGamesContainer ?: return
+        val ctx = context ?: return
+        val entries = com.chevstrap.rbx.utility.GamesHistoryStore.recentGames(6)
+        container.removeAllViews()
+        if (entries.isEmpty()) {
+            container.addView(LauncherSampleUi.row(ctx, NullUiRows.label(ctx, "nullstrap_recent_activity_empty", "No recent games yet"), null, R.drawable.lucide_gamepad_2, null))
+        } else {
+            container.addView(RecentGamesGrid.create(ctx, entries, dense = false))
+        }
     }
 
     fun addDiscordAccountRow(method: MethodAction) {

@@ -69,7 +69,24 @@ object GamesHistoryStore {
 
     fun read(limit: Int = MAX_ENTRIES): List<Entry> = synchronized(lock) { readAll().take(limit) }
 
-    fun recentGames(limit: Int): List<Entry> = read().distinctBy { if (it.universeId != 0L) it.universeId else it.placeId }.take(limit)
+    fun recentGames(limit: Int): List<Entry> = uniqueGames(read(), limit)
+
+    internal fun uniqueGames(entries: List<Entry>, limit: Int): List<Entry> {
+        val knownUniverses = entries.filter { it.universeId != 0L }
+            .associate { it.placeId to it.universeId }
+        val newestFirst = entries.sortedByDescending { it.timeJoined }
+        return newestFirst.groupBy { entry ->
+            val universe = entry.universeId.takeIf { it != 0L } ?: knownUniverses[entry.placeId]
+            if (universe != null) "universe:$universe" else "place:${entry.placeId}"
+        }.values.map { sessions ->
+            val latest = sessions.first()
+            latest.copy(
+                name = latest.name.ifBlank { sessions.firstOrNull { it.name.isNotBlank() }?.name.orEmpty() },
+                creator = latest.creator.ifBlank { sessions.firstOrNull { it.creator.isNotBlank() }?.creator.orEmpty() },
+                thumbnailUrl = latest.thumbnailUrl.ifBlank { sessions.firstOrNull { it.thumbnailUrl.isNotBlank() }?.thumbnailUrl.orEmpty() }
+            )
+        }.take(limit.coerceAtLeast(0))
+    }
 
     private fun readAll(): List<Entry> {
         val file = file() ?: return emptyList()

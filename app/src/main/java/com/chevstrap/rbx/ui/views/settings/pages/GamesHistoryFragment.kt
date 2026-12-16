@@ -45,8 +45,7 @@ class GamesHistoryFragment : Fragment() {
 
     private fun render(root: LinearLayout) {
         val ctx = requireContext()
-        val history = GamesHistoryStore.read()
-        val activeKey = activeSessionKey()
+        val history = GamesHistoryStore.recentGames(100)
 
         root.addView(toolbar(ctx))
 
@@ -55,12 +54,11 @@ class GamesHistoryFragment : Fragment() {
             return
         }
 
-        history.groupBy { dayLabel(it.timeJoined) }.forEach { (day, entries) ->
-            root.addView(LauncherSampleUi.sectionTitle(ctx, day, if (entries.size == 1) "1 game" else "${entries.size} games").apply {
-                if (root.childCount == 1) setPadding(paddingLeft, LauncherSampleUi.px(ctx, 6f), paddingRight, paddingBottom)
-            })
-            entries.forEach { root.addView(card(ctx, it, it.key == activeKey)) }
-        }
+        root.addView(LauncherSampleUi.label(ctx, "Tap a game to rejoin · Hold to pin a shortcut", 12f, FluentTheme.MUTED).apply {
+            maxLines = 2
+            setPadding(0, px(4f), 0, px(6f))
+        })
+        root.addView(RecentGamesGrid.create(ctx, history, dense = true))
     }
 
     private fun toolbar(ctx: Context): View {
