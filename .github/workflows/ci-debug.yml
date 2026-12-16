@@ -49,6 +49,7 @@ jobs:
           retention-days: 14
 
   ui-tests:
+    needs: build
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout selected ref
@@ -73,4 +74,17 @@ jobs:
           api-level: 35
           arch: x86_64
           disable-animations: true
-          script: chmod +x ./gradlew && ./gradlew :app:connectedDebugAndroidTest --stacktrace
+          script: |
+            chmod +x ./gradlew
+            set +e
+            for attempt in 1 2 3; do
+              ./gradlew :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-ui.log"
+              status=${PIPESTATUS[0]}
+              if [ "$status" -eq 0 ]; then
+                exit 0
+              fi
+              if ! grep -qE '429|Too Many Requests' "$RUNNER_TEMP/gradle-ui.log" || [ "$attempt" -eq 3 ]; then
+                exit "$status"
+              fi
+              sleep $((attempt * 30))
+            done
