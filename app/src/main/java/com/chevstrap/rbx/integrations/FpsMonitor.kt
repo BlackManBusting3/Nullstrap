@@ -22,6 +22,8 @@ object FpsMonitor {
 
     private var handlerThread: HandlerThread? = null
     private var handler: Handler? = null
+    private var sampleRunnable: Runnable? = null
+    private var generation = 0L
     private var running = false
     private var lastFps: String? = null
     private var lastFpsAt = 0L
@@ -33,40 +35,43 @@ object FpsMonitor {
     private var measurementStartedAt = 0L
     private var measurementStoppedAt = 0L
 
-    private val sampleRunnable = object : Runnable {
+    private fun sampleRunnableFor(runGeneration: Long): Runnable = object : Runnable {
         override fun run() {
-            if (!isRunning()) {
-                return
-            }
+            if (!isCurrentRun(runGeneration)) return
 
             val startedCpu = android.os.Debug.threadCpuTimeNanos()
             var overlayEnabled = false
             try {
                 overlayEnabled = App.config.data.fpsOverlayEnabled
-                sample()
+                sample(runGeneration)
             } catch (e: Exception) {
                 App.logger.writeException(TAG, e)
             } finally {
                 val cpu = (android.os.Debug.threadCpuTimeNanos() - startedCpu).coerceAtLeast(0L)
                 synchronized(lock) {
-                    sampleCount++
-                    if (!overlayEnabled) disabledSampleCount++
-                    sampleCpuNanos += cpu
+                    if (running && generation == runGeneration) {
+                        sampleCount++
+                        if (!overlayEnabled) disabledSampleCount++
+                        sampleCpuNanos += cpu
+                    }
                 }
             }
 
-            handler?.postDelayed(this, INTERVAL_MS)
+            synchronized(lock) {
+                if (running && generation == runGeneration) handler?.postDelayed(this, INTERVAL_MS)
+            }
         }
     }
 
     @JvmStatic
     fun start() {
         synchronized(lock) {
-            if (running) {
+            if (running || !App.config.data.fpsOverlayEnabled) {
                 return
             }
 
             running = true
+            val runGeneration = ++generation
             sampleCount = 0L
             disabledSampleCount = 0L
             sampleCpuNanos = 0L
@@ -80,7 +85,9 @@ object FpsMonitor {
             handlerThread = thread
             handler = createdHandler
 
-            createdHandler.post(sampleRunnable)
+            val task = sampleRunnableFor(runGeneration)
+            sampleRunnable = task
+            createdHandler.post(task)
         }
     }
 
@@ -88,8 +95,10 @@ object FpsMonitor {
     fun stop() {
         synchronized(lock) {
             running = false
+            generation++
             measurementStoppedAt = System.currentTimeMillis()
-            handler?.removeCallbacks(sampleRunnable)
+            sampleRunnable?.let { handler?.removeCallbacks(it) }
+            sampleRunnable = null
             handler = null
 
             handlerThread?.quitSafely()
@@ -98,13 +107,14 @@ object FpsMonitor {
             lastFpsAt = 0L
             cachedLayer = null
             cachedLayerPackage = null
+            FpsOverlay.dismiss()
         }
-
-        FpsOverlay.dismiss()
     }
 
-    private fun isRunning(): Boolean {
-        return synchronized(lock) { running }
+    private fun isCurrentRun(runGeneration: Long): Boolean = synchronized(lock) { running && generation == runGeneration }
+
+    private fun dismissIfCurrent(runGeneration: Long) = synchronized(lock) {
+        if (running && generation == runGeneration) FpsOverlay.dismiss()
     }
 
     /** Counts wakeups and monitor-thread CPU time; this is not a battery-power estimate. */
@@ -114,51 +124,52 @@ object FpsMonitor {
         "FPS monitor: ${if (running) "running" else "stopped"} · $sampleCount wakeups ($disabledSampleCount with overlay off) · ${sampleCpuNanos / 1_000_000L} ms thread CPU over ${elapsed}s. Battery impact is not measured."
     }
 
-    private fun sample() {
+    private fun sample(runGeneration: Long) {
         val context = App.appContext ?: return
         val config = App.config.data
 
         if (!config.fpsOverlayEnabled) {
-            FpsOverlay.dismiss()
+            dismissIfCurrent(runGeneration)
             return
         }
 
         if (!Settings.canDrawOverlays(context)) {
-            FpsOverlay.dismiss()
+            dismissIfCurrent(runGeneration)
             return
         }
 
         if (!config.useRootAccess || !RootShell.isRootGranted()) {
-            FpsOverlay.dismiss()
+            dismissIfCurrent(runGeneration)
             return
         }
 
         val packageName = activeRobloxPackage()
         if (packageName == null) {
-            FpsOverlay.dismiss()
+            dismissIfCurrent(runGeneration)
             return
         }
 
         val fps = readFps(packageName)
         val now = System.currentTimeMillis()
-
-        if (fps != null) {
-            lastFps = fps
-            lastFpsAt = now
+        val displayFps = synchronized(lock) {
+            if (!running || generation != runGeneration) return
+            if (fps != null) {
+                lastFps = fps
+                lastFpsAt = now
+            }
+            fps ?: lastFps?.takeIf { now - lastFpsAt < LAST_FPS_TTL_MS }
         }
-
-        val displayFps = fps ?: lastFps?.takeIf { now - lastFpsAt < LAST_FPS_TTL_MS }
         val text = if (displayFps == null) {
             "FPS --"
         } else {
             "FPS $displayFps"
         }
 
-        FpsOverlay.show(
-            context,
-            text,
-            config.fpsOverlayPosition
-        )
+        synchronized(lock) {
+            if (running && generation == runGeneration && App.config.data.fpsOverlayEnabled) {
+                FpsOverlay.show(context, text, config.fpsOverlayPosition)
+            }
+        }
     }
 
     private fun activeRobloxPackage(): String? {

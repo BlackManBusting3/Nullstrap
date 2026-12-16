@@ -10,18 +10,46 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.enums.ServerType
+import com.chevstrap.rbx.integrations.FpsMonitor
 import com.chevstrap.rbx.models.persistable.Profile
 import com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi
 import com.chevstrap.rbx.ui.views.settings.pages.RecentGamesGrid
 import com.chevstrap.rbx.utility.GamesHistoryStore
 import com.chevstrap.rbx.utility.profiles.ProfileStore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ResponsiveUiTest {
+    @Test
+    fun fpsMonitorStaysStoppedWhenDisabledAndStartsWhenEnabled() {
+        val original = App.config.data.fpsOverlayEnabled
+        try {
+            FpsMonitor.stop()
+            App.config.data.fpsOverlayEnabled = false
+            FpsMonitor.start()
+            assertTrue(FpsMonitor.diagnostics().startsWith("FPS monitor: stopped"))
+
+            App.config.data.fpsOverlayEnabled = true
+            FpsMonitor.start()
+            Thread.sleep(300)
+            assertTrue(FpsMonitor.diagnostics().startsWith("FPS monitor: running"))
+
+            App.config.data.fpsOverlayEnabled = false
+            FpsMonitor.stop()
+            val stopped = FpsMonitor.diagnostics()
+            Thread.sleep(1200)
+            assertEquals(stopped, FpsMonitor.diagnostics())
+        } finally {
+            FpsMonitor.stop()
+            App.config.data.fpsOverlayEnabled = original
+            if (original) FpsMonitor.start()
+        }
+    }
+
     @Test
     fun deletingActiveProfileAppliesReplacement() {
         val data = App.config.data
@@ -61,8 +89,10 @@ class ResponsiveUiTest {
                     val min = LauncherSampleUi.px(context, 48f)
                     val icon = LauncherSampleUi.iconButton(context, R.drawable.lucide_settings) {}
                     val toggle = LauncherSampleUi.switch(context, false) {}.view
+                    val credit = LauncherSampleUi.row(context, "Contributor", "Code", R.drawable.lucide_user, null)
                     assertTrue(icon.layoutParams.width >= min && icon.layoutParams.height >= min)
                     assertTrue(toggle.layoutParams.width >= min && toggle.layoutParams.height >= min)
+                    assertNotNull(credit.findViewWithTag<View>(LauncherSampleUi.ICON_TAG))
                 }
             } finally { App.config.data.compactGuiEnabled = original }
         }

@@ -69,6 +69,8 @@ class IntegrationsViewModel {
 
             if (value) {
                 WatcherService.start(App.appContext)
+            } else {
+                com.chevstrap.rbx.integrations.FpsMonitor.stop()
             }
         }
 

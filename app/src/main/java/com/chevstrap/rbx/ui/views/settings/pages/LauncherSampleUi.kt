@@ -52,6 +52,7 @@ object LauncherSampleUi {
     const val DIVIDER_TAG = "fluent_row_divider"
     const val SUBTITLE_TAG = "fluent_row_subtitle"
     const val TITLE_TAG = "fluent_row_title"
+    const val ICON_TAG = "fluent_row_icon"
     private const val SECTION_PREFS = "fluent_sections"
     private const val WIDE_CONTROL_TAG = "fluent_wide_control"
     fun markWideControl(view: View) { view.tag = WIDE_CONTROL_TAG }
@@ -318,6 +319,7 @@ object LauncherSampleUi {
             }
             if (icon != null) {
                 header.addView(ImageView(context).apply {
+                    tag = ICON_TAG
                     setImageResource(icon)
                     imageTintList = ColorStateList.valueOf((iconColor ?: TEXT).toColorInt())
                     scaleType = ImageView.ScaleType.FIT_CENTER
@@ -425,6 +427,7 @@ object LauncherSampleUi {
 
         if (icon != null) {
             row.addView(ImageView(context).apply {
+                tag = ICON_TAG
                 setImageResource(icon)
                 imageTintList = ColorStateList.valueOf((iconColor ?: TEXT).toColorInt())
                 scaleType = ImageView.ScaleType.FIT_CENTER
