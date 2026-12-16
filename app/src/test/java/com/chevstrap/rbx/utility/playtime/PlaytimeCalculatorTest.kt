@@ -3,8 +3,20 @@ package com.chevstrap.rbx.utility.playtime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
 
 class PlaytimeCalculatorTest {
+
+    @Test
+    fun streakUsesLocalCalendarDaysAcrossDaylightSaving() {
+        val zone = ZoneId.of("America/New_York")
+        val first = Instant.parse("2024-03-10T04:30:00Z").toEpochMilli()
+        val second = Instant.parse("2024-03-11T03:30:00Z").toEpochMilli()
+        val days = setOf(PlaytimeCalculator.dayKey(first, zone), PlaytimeCalculator.dayKey(second, zone))
+        val streak = PlaytimeCalculator.dailyStreak(days, second, zone)
+        assertEquals(2, streak.current)
+    }
 
     private val hour = 60L * 60L * 1000L
     private val day = 24L * hour

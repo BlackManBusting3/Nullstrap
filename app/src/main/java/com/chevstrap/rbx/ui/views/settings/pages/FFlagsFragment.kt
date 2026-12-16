@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class FFlagsFragment : Fragment() {
+    private var flagQuery = ""
 
     private val viewModel = FFlagsViewModel()
     private val rows = NullSampleRows { context }
@@ -37,6 +38,7 @@ class FFlagsFragment : Fragment() {
     private var privilegeProbe = 0
     private var allowlist: Set<String> = FastFlagAllowlist.FALLBACK
     private var allowlistStatus: TextView? = null
+    private var allowlistSource: TextView? = null
     private var allowlistRefreshRequested = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -71,6 +73,7 @@ class FFlagsFragment : Fragment() {
 
     override fun onDestroyView() {
         fastFlagsCard = null
+        allowlistSource = null
         privilegeButton = null
         privilegeMode = null
         rows.reset()
@@ -82,6 +85,13 @@ class FFlagsFragment : Fragment() {
         rows.reset()
 
         rows.section(parent, str(R.string.menu_fflags_section_actions))
+        val lastApplied = ctx.getSharedPreferences("fflag_apply_status", android.content.Context.MODE_PRIVATE).getString("fingerprint", null)
+        val state = when {
+            lastApplied == null -> "Saved locally; no successful apply recorded"
+            lastApplied == flagsFingerprint() -> "Matches the last successful apply; runtime state is not verified"
+            else -> "Saved changes differ from the last successful apply"
+        }
+        rows.row(title = "Saved / applied", subtitle = "$state. Target: com.roblox.client; relaunch Roblox after applying.", icon = R.drawable.lucide_info)
         rows.action(str(R.string.menu_fflags_add_fast_flag_title), str(R.string.menu_fflags_add_fast_flag_description), R.drawable.lucide_plus, MethodAction { showEditor(null, null) }, true)
 
         rows.section(
@@ -110,7 +120,7 @@ class FFlagsFragment : Fragment() {
         rows.toggle(
             "validate_fflag_allowlist",
             "Validate FastFlag allowlist",
-            "Warn and clean flags that are not in Roblox's official allowlist. Turn off to allow any flags.",
+            "Compare against cached PC client-settings keys; Android override eligibility is not verified.",
             MethodPair(viewModel, FFlagsViewModel::validateFastFlagAllowlist),
             R.drawable.lucide_shield_check,
             onToggle = { refresh() }
@@ -121,12 +131,14 @@ class FFlagsFragment : Fragment() {
             12f,
             if (viewModel.validateFastFlagAllowlist) FluentTheme.MUTED else FluentTheme.SUCCESS
         )
-        rows.row(
+        allowlistSource = rows.row(
             title = "Allowlist status",
             subtitle = FastFlagAllowlist.source(requireContext()),
             icon = R.drawable.lucide_check,
             control = allowlistStatus
-        )
+        )?.findViewWithTag<TextView>(LauncherSampleUi.SUBTITLE_TAG)
+        rows.action("Allowlist source details", "View cache status, update time and Android compatibility.", R.drawable.lucide_info,
+            MethodAction { FluentDialog.showText(requireActivity(), "Allowlist source", FastFlagAllowlist.source(requireContext()), getString(android.R.string.ok)) }, true)
         rows.action(
             "Refresh allowlist",
             "Fetch the latest list and keep an offline copy.",
@@ -142,13 +154,21 @@ class FFlagsFragment : Fragment() {
             LauncherSampleUi.WARNING
         )
 
-        val fastBody = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val fastBody = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; tag = LauncherSampleUi.GROUP_TAG }
         LauncherSampleUi.collapsibleSection(ctx, parent, str(R.string.menu_fflags_section_fast_flags), viewModel.tweakFlags.size.toString(), body = fastBody)
+        fastBody.addView(LauncherSampleUi.searchField(ctx, "Search FastFlags", flagQuery) {
+            flagQuery = it.trim()
+            renderFastFlags()
+        })
         val fastCard = LauncherSampleUi.group(ctx)
         fastBody.addView(fastCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = LauncherSampleUi.px(ctx, 3f) })
         fastFlagsCard = fastCard
 
         renderFastFlags()
+        LauncherSampleUi.addSectionSearch(parent, "Search flags and settings") { query ->
+            flagQuery = query
+            renderFastFlags()
+        }
     }
 
     private fun refresh() {
@@ -167,11 +187,17 @@ class FFlagsFragment : Fragment() {
             return
         }
 
-        viewModel.tweakFlags.forEach { (name, value) ->
+        val matches = viewModel.tweakFlags.filter { (name, value) -> name.contains(flagQuery, true) || value.contains(flagQuery, true) }
+        if (matches.isEmpty()) {
+            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, "No matching flags", null, R.drawable.lucide_flag, null))
+            return
+        }
+        matches.forEach { (name, value) ->
             val controls = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
+            LauncherSampleUi.markWideControl(controls)
             controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_pencil, LauncherSampleUi.MUTED) { showEditor(name, value) })
             controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_trash_2, LauncherSampleUi.DANGER) {
                 deleteTweakFlag(name)
@@ -214,6 +240,7 @@ class FFlagsFragment : Fragment() {
             allowlist = updated
             if (!isAdded) return@launch
             allowlistStatus?.text = allowlistSummary()
+            allowlistSource?.text = FastFlagAllowlist.source(requireContext())
             if (updated != previous) {
                 refresh()
                 if (showToast) {
@@ -230,13 +257,29 @@ class FFlagsFragment : Fragment() {
             showDarkToast("Enable allowlist validation first", Toast.LENGTH_SHORT)
             return
         }
-        val removed = viewModel.cleanDisallowedFlags(allowlist)
-        refresh()
-        if (removed > 0) {
-            showDarkToast("Removed $removed disallowed flag(s)", Toast.LENGTH_SHORT)
-        } else {
+        val disallowed = viewModel.tweakFlags.keys.filter { !FastFlagValidator.isAllowed(it, allowlist, true) }
+        if (disallowed.isEmpty()) {
             showDarkToast("No disallowed flags to remove", Toast.LENGTH_SHORT)
+            return
         }
+        val ctx = requireContext()
+        val preview = LauncherSampleUi.label(ctx, "The source is not a verified Android override allowlist. Valid Android flags may be removed.\n\n" + disallowed.joinToString("\n"), 13f, LauncherSampleUi.TEXT).apply {
+            maxLines = Int.MAX_VALUE
+            setPadding(LauncherSampleUi.px(ctx, 24f), 0, LauncherSampleUi.px(ctx, 24f), LauncherSampleUi.px(ctx, 16f))
+        }
+        FluentDialog.showContent(
+            activity = requireActivity(),
+            title = "Remove ${disallowed.size} flag(s)?",
+            body = preview,
+            primaryText = "Remove",
+            secondaryText = getString(android.R.string.cancel),
+            onPrimary = {
+                val removed = viewModel.cleanDisallowedFlags(allowlist)
+                refresh()
+                showDarkToast("Removed $removed disallowed flag(s)", Toast.LENGTH_SHORT)
+                true
+            }
+        )
     }
 
     private fun showEditor(name: String?, value: String?) {
@@ -410,8 +453,15 @@ class FFlagsFragment : Fragment() {
         }
     }
 
+    private fun flagsFingerprint(): String = FlagTweaks.currentTweaks().toString() + "|" + viewModel.tweakFlags.toSortedMap().toString()
+
     private fun applyTweaks(onSuccess: (() -> Unit)? = null) {
-        runShell(str(R.string.menu_fflags_tweaks_apply_title), onSuccess = onSuccess) {
+        val fingerprint = flagsFingerprint()
+        runShell(str(R.string.menu_fflags_tweaks_apply_title), onSuccess = {
+            context?.getSharedPreferences("fflag_apply_status", android.content.Context.MODE_PRIVATE)?.edit()?.putString("fingerprint", fingerprint)?.apply()
+            onSuccess?.invoke()
+            refresh()
+        }) {
             FlagTweaks.apply(FlagTweaks.currentTweaks(), viewModel.tweakFlags)
         }
     }
@@ -431,6 +481,7 @@ class FFlagsFragment : Fragment() {
                     onSuccess = {
                         FlagTweaks.resetTweaks()
                         viewModel.clearTweakFlags()
+                        context?.getSharedPreferences("fflag_apply_status", android.content.Context.MODE_PRIVATE)?.edit()?.remove("fingerprint")?.apply()
                         refresh()
                     }
                 ) { FlagTweaks.remove() }

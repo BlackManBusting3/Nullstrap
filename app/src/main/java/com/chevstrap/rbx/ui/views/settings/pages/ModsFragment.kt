@@ -254,7 +254,7 @@ class ModsFragment : Fragment() {
         val method = MethodPair(state, ToggleState::value)
         var holder: LauncherSampleUi.SwitchHolder? = null
 
-        holder = LauncherSampleUi.switch(ctx, enabled) { requested ->
+        fun applyRequested(requested: Boolean) {
             holder?.setEnabled(false)
             val previous = !requested
 
@@ -293,7 +293,35 @@ class ModsFragment : Fragment() {
                                 R.string.menu_mods_toggle_failed
                             )
                         )
+                    } else {
+                        method.set(requested)
+                        holder?.setChecked(requested, notify = false)
+                        android.widget.Toast.makeText(requireContext(), if (requested) "Enabled ${mod.name}" else "Disabled ${mod.name}", android.widget.Toast.LENGTH_SHORT).show()
                     }
+                }
+            }
+        }
+
+        holder = LauncherSampleUi.switch(ctx, enabled) { requested ->
+            holder?.setChecked(!requested, notify = false)
+            if (!requested) {
+                applyRequested(false)
+            } else {
+                val target = java.io.File(com.chevstrap.rbx.utility.AutoexecStore.dir, modsViewModel.userAutoFileName(mod.fileName))
+                holder?.setEnabled(false)
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val conflict = withContext(Dispatchers.IO) { com.chevstrap.rbx.utility.AutoexecStore.exists(target.name) }
+                    if (!isAdded) return@launch
+                    holder?.setEnabled(true)
+                    val preview = LauncherSampleUi.label(ctx, "Destination: ${target.parent}\nAffected file: ${target.name}\n" +
+                        if (conflict) "Conflict: an existing file will be replaced." else "No existing file detected.", 13f, FluentTheme.TEXT).apply {
+                        maxLines = Int.MAX_VALUE
+                        setPadding(LauncherSampleUi.px(ctx, 24f), 0, LauncherSampleUi.px(ctx, 24f), LauncherSampleUi.px(ctx, 16f))
+                    }
+                    FluentDialog.showContent(requireActivity(), "Enable ${mod.name}?", preview, "Enable", secondaryText = getString(android.R.string.cancel), onPrimary = {
+                        applyRequested(true)
+                        true
+                    })
                 }
             }
         }
@@ -302,11 +330,36 @@ class ModsFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_pencil, LauncherSampleUi.MUTED) { showEditor(mod) })
-        controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_trash_2, LauncherSampleUi.DANGER) { confirmDelete(mod) })
+        LauncherSampleUi.markWideControl(controls)
+        controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_settings, LauncherSampleUi.MUTED) { showModActions(mod) }.apply {
+            contentDescription = "Actions for ${mod.name}"
+        })
         controls.addView(holder!!.view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = LauncherSampleUi.px(ctx, 10f) })
 
         LauncherSampleUi.addCardRow(parent, LauncherSampleUi.row(ctx, mod.name, mod.description.ifBlank { null }, R.drawable.lucide_file_text, controls))
+    }
+
+    private fun showModActions(mod: UserModSummary) {
+        FluentDialog.showList(requireActivity(), mod.name, listOf(
+            FluentDialog.Item("Edit or rename") { showEditor(mod) },
+            FluentDialog.Item("Duplicate") {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val content = withContext(Dispatchers.IO) { UserModsStore.readLoadstring(mod.fileName) }
+                    if (!isAdded) return@launch
+                    if (content == null) {
+                        Frontend.showMessageBox(requireActivity(), "Could not read ${mod.name}")
+                    } else {
+                        ModEditorFragment().apply {
+                            setOriginalFileName(null)
+                            setListener(createEditorListener())
+                            setValues("${mod.name} copy", mod.description, content)
+                            show(childFragmentManager, "mod_editor")
+                        }
+                    }
+                }
+            },
+            FluentDialog.Item("Delete") { confirmDelete(mod) }
+        ), getString(android.R.string.cancel))
     }
 
     private fun showEditor(mod: UserModSummary?) {
@@ -431,6 +484,8 @@ class ModsFragment : Fragment() {
             true,
             Runnable {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    val previousContent = UserModsStore.readLoadstring(mod.fileName)
+                    val wasEnabled = modsViewModel.isUserModEnabled(mod.fileName)
                     val deleted = UserModsStore.delete(mod.fileName)
 
                     if (deleted) {
@@ -442,6 +497,21 @@ class ModsFragment : Fragment() {
 
                         if (deleted) {
                             loadUserMods()
+                            if (previousContent != null) {
+                                view?.let { root ->
+                                    com.google.android.material.snackbar.Snackbar.make(root, "Deleted ${mod.name}", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                                        .setAction("Undo") {
+                                            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                                                val error = UserModsStore.save(mod.name, mod.description, previousContent)
+                                                val restored = error == null && (!wasEnabled || modsViewModel.setUserModEnabled(mod.fileName, previousContent, true))
+                                                withContext(Dispatchers.Main) {
+                                                    if (!isAdded) return@withContext
+                                                    if (restored) loadUserMods() else Frontend.showMessageBox(requireActivity(), "Could not fully restore ${mod.name}: ${error ?: "Auto Exec unavailable"}")
+                                                }
+                                            }
+                                        }.show()
+                                }
+                            }
                         } else {
                             Frontend.showMessageBox(
                                 requireActivity(),
@@ -499,32 +569,58 @@ class ModsFragment : Fragment() {
     private fun showModFeed() {
         val ctx = context ?: return
         viewLifecycleOwner.lifecycleScope.launch {
-            val result = ModFeed.fetch()
-            val mods = result.getOrNull()
+            val result = ModFeed.fetchWithStatus()
+            val feed = result.getOrNull()
+            val mods = feed?.mods
             withContext(Dispatchers.Main) {
                 if (!isAdded) return@withContext
-                if (mods.isNullOrEmpty()) {
+                if (feed == null) {
                     Frontend.showMessageBox(
                         requireActivity(),
-                        "No community mods are available. Set a valid Mod feed URL first."
+                        "Could not load the community feed: ${result.exceptionOrNull()?.message ?: "unknown error"}"
                     )
+                    return@withContext
+                }
+                if (mods.isNullOrEmpty()) {
+                    FluentDialog.showText(requireActivity(), "Community mods", "No mods were found.\nSource: ${feed.source}\n${if (feed.offline) "Offline cache" else "Fetched"} · ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(feed.updatedAt))}", getString(android.R.string.ok))
                     return@withContext
                 }
                 FluentDialog.showList(
                     activity = requireActivity(),
                     title = "Community mods",
+                    subtitle = "${if (feed?.offline == true) "Offline cache" else "Updated"} · ${feed?.updatedAt?.takeIf { it > 0 }?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) } ?: "time unknown"}\n${feed?.source.orEmpty()}",
                     items = mods.map { mod ->
                         FluentDialog.Item(
                             title = mod.name,
                             subtitle = mod.description.ifBlank { mod.target },
                             icon = R.drawable.lucide_file_text,
-                            onClick = { installFeedMod(mod) }
+                            onClick = { previewFeedMod(mod) }
                         )
                     },
                     closeText = ResourceManagerEx.getStringOrEmpty(requireContext(), R.string.common_close),
                     icon = R.drawable.lucide_file_text
                 )
             }
+        }
+    }
+
+    private fun previewFeedMod(mod: com.chevstrap.rbx.utility.mods.FeedMod) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val fileName = UserModsStore.fileNameFor(mod.name)
+            val conflict = withContext(Dispatchers.IO) {
+                UserModsStore.listSummaries().any { it.fileName.equals(fileName, ignoreCase = true) }
+            }
+            if (!isAdded) return@launch
+            val message = "Source: ${mod.downloadUrl}\nFeed category: ${mod.target}\nDestination: Downloads/ChevstrapMods\nAffected file: ${fileName ?: "invalid name"}\n" +
+                if (conflict) "A mod with this filename already exists; installation may be rejected." else "No existing mod filename conflict was found."
+            val body = LauncherSampleUi.label(requireContext(), message, 13f, FluentTheme.TEXT).apply {
+                maxLines = Int.MAX_VALUE
+                setPadding(LauncherSampleUi.px(context, 24f), 0, LauncherSampleUi.px(context, 24f), LauncherSampleUi.px(context, 16f))
+            }
+            FluentDialog.showContent(requireActivity(), "Install ${mod.name}?", body, "Install", secondaryText = getString(android.R.string.cancel), onPrimary = {
+                installFeedMod(mod)
+                true
+            })
         }
     }
 

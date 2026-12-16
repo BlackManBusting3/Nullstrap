@@ -1,6 +1,7 @@
 package com.chevstrap.rbx.utility
 
 import com.chevstrap.rbx.App
+import chevstrap.extensions.FileTool
 import com.chevstrap.rbx.enums.ServerType
 import com.chevstrap.rbx.models.entities.ActivityData
 import org.json.JSONArray
@@ -32,6 +33,7 @@ object GamesHistoryStore {
     private const val FILE_NAME = "games_history.json"
     private const val MAX_ENTRIES = 100
     private val lock = Any()
+    private var cachedEntries: List<Entry>? = null
 
     fun keyOf(data: ActivityData): String = "${data.jobId.orEmpty()}|${data.timeJoined?.time ?: 0L}"
 
@@ -69,7 +71,7 @@ object GamesHistoryStore {
 
     fun read(limit: Int = MAX_ENTRIES): List<Entry> = synchronized(lock) { readAll().take(limit) }
 
-    fun recentGames(limit: Int): List<Entry> = uniqueGames(read(), limit)
+    fun recentGames(limit: Int): List<Entry> = synchronized(lock) { uniqueGames(readAll(), limit) }
 
     internal fun uniqueGames(entries: List<Entry>, limit: Int): List<Entry> {
         val knownUniverses = entries.filter { it.universeId != 0L }
@@ -81,6 +83,7 @@ object GamesHistoryStore {
         }.values.map { sessions ->
             val latest = sessions.first()
             latest.copy(
+                universeId = latest.universeId.takeIf { it != 0L } ?: knownUniverses[latest.placeId] ?: 0L,
                 name = latest.name.ifBlank { sessions.firstOrNull { it.name.isNotBlank() }?.name.orEmpty() },
                 creator = latest.creator.ifBlank { sessions.firstOrNull { it.creator.isNotBlank() }?.creator.orEmpty() },
                 thumbnailUrl = latest.thumbnailUrl.ifBlank { sessions.firstOrNull { it.thumbnailUrl.isNotBlank() }?.thumbnailUrl.orEmpty() }
@@ -89,10 +92,11 @@ object GamesHistoryStore {
     }
 
     private fun readAll(): List<Entry> {
+        cachedEntries?.let { return it }
         val file = file() ?: return emptyList()
-        if (!file.exists()) return emptyList()
+        if (!file.exists() && !File(file.path + ".bak").exists()) return emptyList<Entry>().also { cachedEntries = it }
         return try {
-            val array = JSONArray(file.readText())
+            val array = JSONArray(FileTool.safeRead(file))
             (0 until array.length()).mapNotNull { index ->
                 val obj = array.optJSONObject(index) ?: return@mapNotNull null
                 Entry(
@@ -107,9 +111,10 @@ object GamesHistoryStore {
                     obj.optLong("timeJoined"),
                     obj.optLong("timeLeft")
                 )
-            }.sortedByDescending { it.timeJoined }
+            }.sortedByDescending { it.timeJoined }.also { cachedEntries = it }
         } catch (e: Exception) {
             App.logger.writeException("GamesHistoryStore::readAll", e)
+            runCatching { if (file.exists()) file.copyTo(File(file.path + ".corrupt-" + System.currentTimeMillis())) }
             emptyList()
         }
     }
@@ -117,7 +122,8 @@ object GamesHistoryStore {
     private fun write(entries: List<Entry>) {
         val file = file() ?: return
         val array = JSONArray()
-        entries.sortedByDescending { it.timeJoined }.take(MAX_ENTRIES).forEach {
+        val sorted = entries.sortedByDescending { it.timeJoined }
+        sorted.forEach {
             array.put(JSONObject()
                 .put("key", it.key)
                 .put("placeId", it.placeId)
@@ -131,7 +137,8 @@ object GamesHistoryStore {
                 .put("timeLeft", it.timeLeft))
         }
         try {
-            file.writeText(array.toString())
+            FileTool.safeWrite(file, array.toString())
+            cachedEntries = sorted
         } catch (e: Exception) {
             App.logger.writeException("GamesHistoryStore::write", e)
         }

@@ -7,11 +7,16 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.utility.playtime.PlaySession
 import com.chevstrap.rbx.utility.playtime.PlaytimeCalculator
 import com.chevstrap.rbx.utility.playtime.PlaytimeStore
+import com.chevstrap.rbx.utility.playtime.PlaytimeSummary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -27,16 +32,22 @@ class PlaytimeStatsFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         val view = inflater.inflate(R.layout.page_fragment, container, false)
-        val root = view.findViewById<LinearLayout>(R.id.linear2)
         view.findViewById<TextView>(R.id.textview_desc)?.text =
             "Local only. Sessions are recorded when Roblox is launched through Nullstrap."
-        render(root)
         return view
     }
 
-    private fun render(root: LinearLayout) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val root = view.findViewById<LinearLayout>(R.id.linear2)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val summary = withContext(Dispatchers.IO) { PlaytimeStore.summary() }
+            render(root, summary)
+        }
+    }
+
+    private fun render(root: LinearLayout, summary: PlaytimeSummary) {
         val ctx = requireContext()
-        val summary = PlaytimeStore.summary()
         root.removeAllViews()
 
         root.addView(LauncherSampleUi.sectionTitle(ctx, "Overview", format(summary.totalMillis)))

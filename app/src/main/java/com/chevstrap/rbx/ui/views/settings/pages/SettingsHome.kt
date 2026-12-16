@@ -59,8 +59,8 @@ object SettingsHome {
         fragment.addCompactGuiBetaToggle()
         fragment.addToggle(
             "liquid_glass_enabled",
-            context.getString(R.string.settings_liquid_glass),
-            context.getString(R.string.settings_liquid_glass_description),
+            context.getString(R.string.settings_liquid_glass) + " (Beta)",
+            context.getString(R.string.settings_liquid_glass_description) + " Changes apply immediately.",
             parent,
             MethodPair(chevstrap, ChevstrapViewModel::liquidGlassEnabled),
             icon = R.drawable.lucide_sparkles,
@@ -70,13 +70,19 @@ object SettingsHome {
         fragment.addSection(parent, "Profiles")
         fragment.addDropdown(
             "Active profile",
-            "Applies the selected FastFlag profile and virtual space package.",
+            "Applies saved FastFlags, region, and virtual space package. Changes apply to Roblox when relaunched.",
             parent,
             NullUiRows.options(
                 com.chevstrap.rbx.utility.profiles.ProfileStore.profiles()
                     .map { it.id to it.name }
             ),
             MethodPair(chevstrap, ChevstrapViewModel::activeProfileId)
+        )
+        fragment.addButton(
+            "Compare profiles",
+            "Preview saved settings against the current configuration before switching.",
+            parent,
+            MethodAction { fragment.showProfileComparison() }
         )
         fragment.addButton(
             "Capture current as profile",

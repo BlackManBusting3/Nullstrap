@@ -36,31 +36,32 @@ object AutoexecStore {
         return rootAvailable() && RootShell.exists(file.absolutePath)
     }
 
-    fun write(fileName: String, content: String) {
+    fun write(fileName: String, content: String): Boolean {
         val file = File(dir, fileName)
 
         try {
             file.writeText(content)
-            return
+            return true
         } catch (_: Exception) {
         }
 
-        if (!rootAvailable()) return
+        if (!rootAvailable()) return false
 
-        RootShell.execAsRoot("printf '%s' ${RootShell.esc(content)} > ${RootShell.esc(file.absolutePath)}")
+        return RootShell.execAsRoot("printf '%s' ${RootShell.esc(content)} > ${RootShell.esc(file.absolutePath)}").exitCode == 0
     }
 
-    fun delete(fileName: String) {
+    fun delete(fileName: String): Boolean {
         val file = File(dir, fileName)
 
         try {
-            if (file.delete()) return
+            if (file.delete()) return true
+            if (File(dir).canRead() && !file.exists()) return true
         } catch (_: Exception) {
         }
 
-        if (!rootAvailable()) return
+        if (!rootAvailable()) return false
 
-        RootShell.execAsRoot("rm -f ${RootShell.esc(file.absolutePath)}")
+        return RootShell.execAsRoot("rm -f ${RootShell.esc(file.absolutePath)}").exitCode == 0
     }
 
     fun cleanupLegacyFFlags() {

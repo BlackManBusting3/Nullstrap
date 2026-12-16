@@ -54,6 +54,7 @@ object LauncherSampleUi {
     const val TITLE_TAG = "fluent_row_title"
     private const val SECTION_PREFS = "fluent_sections"
     private const val WIDE_CONTROL_TAG = "fluent_wide_control"
+    fun markWideControl(view: View) { view.tag = WIDE_CONTROL_TAG }
     private const val SWITCH_TAG = "fluent_switch"
     private const val LARGE_FONT_SCALE = 1.3f
     val SEMIBOLD: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -472,7 +473,7 @@ object LauncherSampleUi {
             gravity = Gravity.CENTER
             val inset = px(context, FluentTheme.density(9f, 12f))
             setPadding(inset, 0, inset, 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, FluentTheme.density(34f, 32f)))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, 48f))
             background = pressable(context, rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER_STRONG))
             setOnClickListener { onClick() }
         }
@@ -518,9 +519,9 @@ object LauncherSampleUi {
     }
 
     fun iconButton(context: Context, icon: Int, color: String = TEXT, onClick: () -> Unit): ImageView {
-        val pad = px(context, FluentTheme.density(6f, 8f))
+        val pad = px(context, 14f)
         return ImageView(context).apply {
-            val size = px(context, FluentTheme.density(34f, 32f))
+            val size = px(context, 48f)
             layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = px(context, 3f) }
             setImageResource(icon)
             imageTintList = ColorStateList.valueOf(color.toColorInt())
@@ -546,7 +547,7 @@ object LauncherSampleUi {
     fun accentButton(context: Context, text: String, icon: Int? = null, onClick: () -> Unit): TextView {
         return label(context, text, FluentTheme.density(13f, 14f), FluentTheme.ON_ACCENT, true).apply {
             gravity = Gravity.CENTER
-            minimumHeight = px(context, FluentTheme.density(42f, 48f))
+            minimumHeight = px(context, 48f)
             val inset = px(context, FluentTheme.density(16f, 20f))
             setPadding(inset, 0, inset, 0)
             val colors = ColorStateList(
@@ -577,7 +578,7 @@ object LauncherSampleUi {
             background = rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER_STRONG)
             setPadding(px(context, FluentTheme.density(10f, 12f)), 0, px(context, 6f), 0)
             val gap = px(context, FluentTheme.density(1f, 3f))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(context, FluentTheme.density(36f, 40f))).apply { setMargins(0, gap, 0, gap) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(context, 48f)).apply { setMargins(0, gap, 0, gap) }
         }
 
         val input = EditText(context).apply {
@@ -608,6 +609,48 @@ object LauncherSampleUi {
         field.addView(input, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         field.addView(iconButton(context, R.drawable.lucide_x, MUTED) { input.text?.clear() })
         return field
+    }
+
+    /** Filter existing section rows without changing their original expanded or dependent state. */
+    fun addSectionSearch(parent: LinearLayout, hint: String, onQuery: ((String) -> Unit)? = null) {
+        val groups = (0 until parent.childCount).mapNotNull { parent.getChildAt(it) as? LinearLayout }
+            .filter { it.tag == GROUP_TAG }
+        val visibility = java.util.IdentityHashMap<View, Int>()
+        fun textOf(view: View): String = when (view) {
+            is TextView -> view.text.toString()
+            is ViewGroup -> (0 until view.childCount).joinToString(" ") { textOf(view.getChildAt(it)) }
+            else -> ""
+        }
+        val search = searchField(parent.context, hint) { value ->
+            val query = value.trim()
+            onQuery?.invoke(query)
+            if (query.isEmpty()) {
+                visibility.forEach { (view, state) -> view.visibility = state }
+                visibility.clear()
+            } else groups.forEach { group ->
+                if (!visibility.containsKey(group)) visibility[group] = group.visibility
+                group.visibility = View.VISIBLE
+                var seen = false
+                var divider: View? = null
+                for (i in 0 until group.childCount) {
+                    val child = group.getChildAt(i)
+                    if (!visibility.containsKey(child)) visibility[child] = child.visibility
+                    when (child.tag) {
+                        DIVIDER_TAG -> { divider = child; child.visibility = View.GONE }
+                        PANEL_TAG -> child.visibility = View.GONE
+                        else -> {
+                            val match = visibility[child] == View.VISIBLE && textOf(child).contains(query, true)
+                            child.visibility = if (match) View.VISIBLE else View.GONE
+                            divider?.visibility = if (match && seen) View.VISIBLE else View.GONE
+                            divider = null
+                            if (match) seen = true
+                        }
+                    }
+                }
+            }
+        }
+        val index = if (parent.childCount > 0 && parent.getChildAt(0).id == R.id.linear_desc) 1 else 0
+        parent.addView(search, index)
     }
 
     fun showDescription(anchor: View, text: CharSequence) {
@@ -820,7 +863,7 @@ object LauncherSampleUi {
             down?.setTint(MUTED.toColorInt())
             setCompoundDrawablesRelative(null, null, down, null)
             setPadding(px(context, FluentTheme.density(8f, 11f)), 0, px(context, FluentTheme.density(8f, 10f)), 0)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, FluentTheme.density(34f, 32f)))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(context, 48f))
             background = pressable(context, rounded(context, SURFACE_2, FluentTheme.CONTROL_RADIUS, BORDER_STRONG))
         }
 

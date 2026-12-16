@@ -17,9 +17,13 @@ import androidx.core.graphics.toColorInt
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.CustomWatcher
 import com.chevstrap.rbx.R
+import com.chevstrap.rbx.enums.ServerType
 import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.utility.GameShortcuts
 import com.chevstrap.rbx.utility.GamesHistoryStore
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -32,7 +36,7 @@ object RecentGamesGrid {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
-    fun create(context: Context, entries: List<GamesHistoryStore.Entry>, dense: Boolean): View {
+    fun create(context: Context, entries: List<GamesHistoryStore.Entry>, dense: Boolean, onFavoritesChanged: (() -> Unit)? = null): View {
         val density = context.resources.displayMetrics.density
         fun px(dp: Float) = (dp * density + 0.5f).toInt()
         val availableDp = context.resources.configuration.screenWidthDp.coerceAtLeast(240) - 48
@@ -48,7 +52,7 @@ object RecentGamesGrid {
             entries.chunked(columns).forEach { line ->
                 val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                 line.forEach { entry ->
-                    row.addView(tile(context, entry, entry.key == activeKey, dense),
+                    row.addView(tile(context, entry, entry.key == activeKey, dense, onFavoritesChanged),
                         LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                             setMargins(px(4f), px(6f), px(4f), px(6f))
                         })
@@ -63,19 +67,20 @@ object RecentGamesGrid {
         }
     }
 
-    private fun tile(context: Context, entry: GamesHistoryStore.Entry, active: Boolean, dense: Boolean): View {
+    fun isFavorite(context: Context, entry: GamesHistoryStore.Entry): Boolean =
+        context.getSharedPreferences("favorite_games", Context.MODE_PRIVATE).getBoolean(favoriteKey(entry), false)
+
+    private fun favoriteKey(entry: GamesHistoryStore.Entry) =
+        if (entry.universeId != 0L) "universe:${entry.universeId}" else "place:${entry.placeId}"
+
+    private fun tile(context: Context, entry: GamesHistoryStore.Entry, active: Boolean, dense: Boolean, onFavoritesChanged: (() -> Unit)?): View {
         fun px(dp: Float) = LauncherSampleUi.px(context, dp)
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             isClickable = true
             isFocusable = true
-            contentDescription = "${entry.name.ifBlank { "Place ${entry.placeId}" }}, ${sessionText(entry, active)}, ${lastPlayed(entry)}. Tap to rejoin; hold to pin."
-            setOnClickListener {
-                try { entry.rejoin(context) } catch (e: Exception) {
-                    App.logger.writeException("RecentGamesGrid::rejoin", e)
-                    Toast.makeText(context, "Could not rejoin game", Toast.LENGTH_SHORT).show()
-                }
-            }
+            contentDescription = "${entry.name.ifBlank { "Place ${entry.placeId}" }}${if (isFavorite(context, entry)) ", favorite" else ""}, ${sessionText(entry, active)}, ${lastPlayed(entry)}. Tap for game actions."
+            setOnClickListener { showActions(context, entry, onFavoritesChanged) }
             setOnLongClickListener {
                 val pinned = GameShortcuts.pin(context, entry)
                 Toast.makeText(context, if (pinned) "Shortcut requested" else "Could not pin shortcut", Toast.LENGTH_SHORT).show()
@@ -90,7 +95,7 @@ object RecentGamesGrid {
             }
             addView(image, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             loadThumbnail(entry.thumbnailUrl, image)
-            addView(LauncherSampleUi.label(context, entry.name.ifBlank { "Place ${entry.placeId}" }, if (dense) 12f else 13f, FluentTheme.TEXT, true).apply {
+            addView(LauncherSampleUi.label(context, (if (isFavorite(context, entry)) "★ " else "") + entry.name.ifBlank { "Place ${entry.placeId}" }, if (dense) 12f else 13f, FluentTheme.TEXT, true).apply {
                 maxLines = 2
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(6f) })
             addView(LauncherSampleUi.label(context, sessionText(entry, active), if (dense) 10f else 11f, FluentTheme.MUTED).apply { maxLines = 2 },
@@ -98,6 +103,33 @@ object RecentGamesGrid {
             addView(LauncherSampleUi.label(context, lastPlayed(entry), if (dense) 10f else 11f, FluentTheme.SUBTLE).apply { maxLines = 2 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(2f) })
         }
+    }
+
+    private fun showActions(context: Context, entry: GamesHistoryStore.Entry, onFavoritesChanged: (() -> Unit)?) {
+        val activity = FluentDialog.activity(context) ?: return
+        fun launch(game: GamesHistoryStore.Entry) {
+            try { game.rejoin(context) } catch (e: Exception) {
+                App.logger.writeException("RecentGamesGrid::launch", e)
+                Toast.makeText(context, "Could not launch game", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val actions = mutableListOf(
+            FluentDialog.Item("Join game", "Join an available public server") {
+                launch(entry.copy(jobId = "", serverType = ServerType.PUBLIC))
+            }
+        )
+        if (entry.jobId.isNotBlank()) {
+            actions.add(FluentDialog.Item("Rejoin server", "Expired or reserved servers may not be joinable") { launch(entry) })
+        }
+        actions.add(FluentDialog.Item(if (isFavorite(context, entry)) "Remove favorite" else "Add favorite") {
+            val preferences = context.getSharedPreferences("favorite_games", Context.MODE_PRIVATE)
+            preferences.edit().putBoolean(favoriteKey(entry), !isFavorite(context, entry)).apply()
+            onFavoritesChanged?.invoke()
+        })
+        actions.add(FluentDialog.Item("Pin shortcut") {
+            Toast.makeText(context, if (GameShortcuts.pin(context, entry)) "Shortcut requested" else "Could not pin shortcut", Toast.LENGTH_SHORT).show()
+        })
+        FluentDialog.showList(activity, entry.name.ifBlank { "Place ${entry.placeId}" }, actions, context.getString(android.R.string.cancel))
     }
 
     private fun sessionText(entry: GamesHistoryStore.Entry, active: Boolean): String {
@@ -110,8 +142,9 @@ object RecentGamesGrid {
     }
 
     private fun lastPlayed(entry: GamesHistoryStore.Entry): String {
-        if (entry.timeJoined <= 0) return "Last played unknown"
-        val ago = DateUtils.getRelativeTimeSpanString(entry.timeJoined, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+        val playedAt = if (entry.timeLeft > entry.timeJoined) entry.timeLeft else entry.timeJoined
+        if (playedAt <= 0) return "Last played unknown"
+        val ago = DateUtils.getRelativeTimeSpanString(playedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
         return "Played $ago"
     }
 
@@ -124,7 +157,24 @@ object RecentGamesGrid {
                 (URL(url).openConnection() as HttpURLConnection).run {
                     connectTimeout = 5000
                     readTimeout = 5000
-                    try { inputStream.use { BitmapFactory.decodeStream(it) } } finally { disconnect() }
+                    try {
+                        val bytes = inputStream.use { input ->
+                            val output = ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                if (output.size() + count > 8 * 1024 * 1024) throw IOException("Thumbnail too large")
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        }
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                        var sample = 1
+                        while (bounds.outWidth / (sample * 2) >= 384 && bounds.outHeight / (sample * 2) >= 384) sample *= 2
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                    } finally { disconnect() }
                 }
             } catch (_: Exception) { null } ?: return@execute
             cache.put(url, bitmap)

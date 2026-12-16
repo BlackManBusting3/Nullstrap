@@ -1,5 +1,8 @@
 package com.chevstrap.rbx.utility.playtime
 
+import java.time.Instant
+import java.time.ZoneId
+
 /**
  * One completed (or still running) play session. Pure data so it can be aggregated in unit tests.
  */
@@ -39,14 +42,14 @@ data class PlaytimeSummary(
 
 object PlaytimeCalculator {
 
-    private const val DAY_MILLIS = 24L * 60L * 60L * 1000L
-
-    fun dayKey(millis: Long): Long = Math.floorDiv(millis, DAY_MILLIS)
+    fun dayKey(millis: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
+        Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().toEpochDay()
 
     fun summarize(
         sessions: List<PlaySession>,
         now: Long,
-        recentLimit: Int = 20
+        recentLimit: Int = 20,
+        zone: ZoneId = ZoneId.systemDefault()
     ): PlaytimeSummary {
         val completed = sessions.filter { it.endedAt > it.startedAt }
         val total = completed.sumOf { it.durationMillis }
@@ -67,8 +70,8 @@ object PlaytimeCalculator {
             }
             .sortedByDescending { it.totalMillis }
 
-        val days = completed.map { dayKey(it.startedAt) }.toSortedSet()
-        val streak = dailyStreak(days, now)
+        val days = completed.map { dayKey(it.startedAt, zone) }.toSortedSet()
+        val streak = dailyStreak(days, now, zone)
 
         return PlaytimeSummary(
             totalMillis = total,
@@ -82,7 +85,7 @@ object PlaytimeCalculator {
 
     data class Streak(val current: Int, val longest: Int)
 
-    fun dailyStreak(days: Set<Long>, now: Long): Streak {
+    fun dailyStreak(days: Set<Long>, now: Long, zone: ZoneId = ZoneId.systemDefault()): Streak {
         if (days.isEmpty()) return Streak(0, 0)
 
         val sorted = days.sorted()
@@ -97,7 +100,7 @@ object PlaytimeCalculator {
             if (run > longest) longest = run
         }
 
-        val today = dayKey(now)
+        val today = dayKey(now, zone)
         val daySet = sorted.toHashSet()
         var cursor = when {
             daySet.contains(today) -> today

@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.utility.PrivilegeStatus
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,7 @@ class SettingsHomeFragment : Fragment() {
             val parent = view.findViewById<LinearLayout>(R.id.linear2)
             rows.reset()
             SettingsHome.addPresets(requireContext(), parent, this)
+            LauncherSampleUi.addSectionSearch(parent, "Search settings")
         } catch (e: Exception) {
             App.logger.writeException("SettingsHomeFragment::onViewCreated", e)
         }
@@ -69,6 +71,24 @@ class SettingsHomeFragment : Fragment() {
 
     fun addSection(parent: LinearLayout, text: String?) {
         rows.section(parent, text.orEmpty())
+    }
+
+    fun showProfileComparison() {
+        val screen = activity ?: return
+        val profiles = com.chevstrap.rbx.utility.profiles.ProfileStore.profiles()
+        FluentDialog.showList(screen, "Compare profile", profiles.map { profile ->
+            FluentDialog.Item(profile.name, "${profile.flags.size} flags · ${profile.region} · ${profile.virtualSpacePackage.ifBlank { "default space" }}") {
+                val current = App.config.data
+                val changed = (current.flagTweakFlags.keys + profile.flags.keys).filter { current.flagTweakFlags[it] != profile.flags[it] }
+                val detail = "This profile contains ${profile.flags.size} FastFlags.\n" +
+                    "Region: ${current.preferredRegion} → ${profile.region}\n" +
+                    "Virtual space: ${current.virtualSpacePackage.ifBlank { "default" }} → ${profile.virtualSpacePackage.ifBlank { "default" }}\n" +
+                    "Flag changes: ${changed.size}\n" + changed.joinToString("\n") { key ->
+                        "$key: ${current.flagTweakFlags[key] ?: "(absent)"} → ${profile.flags[key] ?: "(absent)"}"
+                    } + "\n\nSaved mod filenames: ${profile.modFileNames.size}; mod files are not applied by profile switching."
+                FluentDialog.showText(screen, profile.name, detail, getString(android.R.string.ok))
+            }
+        }, getString(android.R.string.cancel))
     }
 
     fun addButton(
@@ -121,7 +141,7 @@ class SettingsHomeFragment : Fragment() {
     fun addCompactGuiBetaToggle() {
         val ctx = context ?: return
         val title = getString(R.string.settings_compact_gui)
-        val subtitle = getString(R.string.settings_compact_gui_description)
+        val subtitle = getString(R.string.settings_compact_gui_description) + " Changes apply immediately."
         val holder = LauncherSampleUi.switch(ctx, App.config.data.compactGuiEnabled) { checked ->
             App.config.data.compactGuiEnabled = checked
             App.saveConfigIfChanged()

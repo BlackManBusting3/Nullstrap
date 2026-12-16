@@ -1,5 +1,6 @@
 package com.chevstrap.rbx.ui.views.settings.pages
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.Gravity
@@ -49,6 +50,9 @@ class LauncherHomeFragment : Fragment() {
     private var appInfoPanel: LinearLayout? = null
     private var resumedOnce = false
     private var recentGamesContainer: LinearLayout? = null
+    private var recentGamesGeneration = 0
+    private var setupPromptPending = false
+    private var readinessPanel: LinearLayout? = null
     private val rpcListener: () -> Unit = { renderRpcBadge() }
     private var discordRow: LinearLayout? = null
     private val discordListener: () -> Unit = {
@@ -110,6 +114,7 @@ class LauncherHomeFragment : Fragment() {
         currentParent = null
         currentSectionTitle = null
         recentGamesContainer = null
+        readinessPanel = null
         super.onDestroyView()
     }
 
@@ -142,6 +147,9 @@ class LauncherHomeFragment : Fragment() {
         appBadge = app
         accessBadge = access
         parent.addView(LauncherSampleUi.hero(ctx, title, listOf(rpc, app, access)) { method.invoke() })
+        val readiness = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        readinessPanel = readiness
+        parent.addView(readiness)
         currentCard = null
         currentPanel = null
         currentPanelId = null
@@ -169,9 +177,13 @@ class LauncherHomeFragment : Fragment() {
         RpcStatus.probe()
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val selected = RobloxAppInfo.selectedMode()
-            val entry = RobloxAppInfo.all(appCtx).firstOrNull { it.mode == selected }
+            val apps = RobloxAppInfo.all(appCtx)
+            val entry = apps.firstOrNull { it.mode == selected }
+            val installed = apps.filter { it.installed }
             val root = App.config.data.useRootAccess && RootShell.isRootGranted()
             val shizuku = PrivilegedShell.isGranted()
+            val notifications = androidx.core.app.NotificationManagerCompat.from(appCtx).areNotificationsEnabled()
+            val overlay = android.provider.Settings.canDrawOverlays(appCtx)
             withContext(Dispatchers.Main) {
                 val ctx = context ?: return@withContext
                 appBadge?.let { LauncherSampleUi.setStatusBadge(ctx, it, if (entry?.installed == true) "${selected.displayName} ${entry.versionName}" else "${selected.displayName} missing", if (entry?.installed == true) FluentTheme.SUCCESS else FluentTheme.DANGER) }
@@ -182,6 +194,79 @@ class LauncherHomeFragment : Fragment() {
                         else -> "No root" to FluentTheme.SUBTLE
                     }
                     LauncherSampleUi.setStatusBadge(ctx, it, text, color)
+                }
+                readinessPanel?.let { panel ->
+                    panel.removeAllViews()
+                    val trackingEnabled = com.chevstrap.rbx.CustomWatcher.isWatchingEnabled()
+                    val watcher = runCatching { com.chevstrap.rbx.CustomWatcher.getInstance().activityWatcher }.getOrNull()
+                    val watcherAvailable = watcher?.isLoopRunning == true && !watcher.isStopMonitoring
+                    val title = when {
+                        entry?.installed != true -> "Needs setup"
+                        !shizuku && !root -> "Access needs attention"
+                        !trackingEnabled -> "Tracking disabled"
+                        !watcherAvailable -> "Tracking unavailable"
+                        else -> "Ready"
+                    }
+                    val detail = when {
+                        entry?.installed != true -> "The selected Roblox app was not detected."
+                        !shizuku && !root -> "Root or Shizuku is unavailable. A supported virtual space may still work."
+                        !trackingEnabled -> "Activity tracking is disabled. Enable it under Integrations on this page."
+                        !watcherAvailable -> "Activity tracking is not running. Check access and restart the app."
+                        watcher?.isInExperience == true -> "Activity detected. RPC: ${RpcStatus.current().name.lowercase()}."
+                        else -> "Tracking is running; no active game detected. RPC: ${RpcStatus.current().name.lowercase()}."
+                    }
+                    val fix = LauncherSampleUi.smallButton(ctx, if (title == "Ready") "Details" else "Fix") {
+                        when {
+                            entry?.installed != true -> com.chevstrap.rbx.ui.Frontend.showMessageBox(activity, "Choose an installed Roblox app under Launch options on this page.")
+                            !shizuku && !root -> (activity as? com.chevstrap.rbx.SettingsActivity)?.movePage(com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel.PAGE_SETTINGS)
+                            !trackingEnabled -> {
+                                NullUiRows.integrationsViewModel.activityTrackerEnabled = true
+                                App.saveConfigIfChanged()
+                                com.chevstrap.rbx.WatcherService.start(ctx)
+                                (activity as? com.chevstrap.rbx.SettingsActivity)?.refreshAppearance()
+                            }
+                            !watcherAvailable -> {
+                                com.chevstrap.rbx.WatcherService.start(ctx)
+                                refreshHeroBadges()
+                            }
+                            else -> com.chevstrap.rbx.ui.Frontend.showMessageBox(activity, detail)
+                        }
+                    }
+                    panel.addView(LauncherSampleUi.row(ctx, title, detail, R.drawable.lucide_activity, fix))
+                    panel.addView(LauncherSampleUi.smallButton(ctx, "Monitor diagnostics") {
+                        (activity as? androidx.fragment.app.FragmentActivity)?.let { screen ->
+                            com.chevstrap.rbx.ui.views.customDialogs.FluentDialog.showText(screen, "Monitor diagnostics", com.chevstrap.rbx.integrations.FpsMonitor.diagnostics(), getString(android.R.string.ok))
+                        }
+                    })
+                }
+                val prefs = ctx.getSharedPreferences("first_run_setup", Context.MODE_PRIVATE)
+                if (!prefs.getBoolean("shown", false) && !setupPromptPending) {
+                    val screen = activity as? androidx.fragment.app.FragmentActivity
+                    if (screen != null) {
+                        setupPromptPending = true
+                        val apps = installed.joinToString { it.mode.displayName }.ifBlank { "None detected" }
+                        val summary = "Roblox apps: $apps\nRoot: ${if (root) "available" else "unavailable"}\nShizuku: ${if (shizuku) "available" else "unavailable"}\nNotifications: ${if (notifications) "enabled" else "disabled"}\nOverlay: ${if (overlay) "allowed" else "not allowed"}"
+                        val actions = mutableListOf(
+                            com.chevstrap.rbx.ui.views.customDialogs.FluentDialog.Item("Review settings", "Configure access and permissions") {
+                                (activity as? com.chevstrap.rbx.SettingsActivity)?.movePage(com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel.PAGE_SETTINGS)
+                            }
+                        )
+                        if (!shizuku) actions.add(com.chevstrap.rbx.ui.views.customDialogs.FluentDialog.Item("Request Shizuku access", "Requires Shizuku to be installed and running") {
+                            NullUiRows.behaviourViewModel.requestShizukuPermission()
+                        })
+                        if (!notifications) actions.add(com.chevstrap.rbx.ui.views.customDialogs.FluentDialog.Item("Notification settings", "Allow activity tracking notifications") {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                            runCatching { startActivity(intent) }
+                        })
+                        if (!overlay) actions.add(com.chevstrap.rbx.ui.views.customDialogs.FluentDialog.Item("Overlay settings", "Optional: allow the FPS overlay") {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:${ctx.packageName}"))
+                            runCatching { startActivity(intent) }
+                        })
+                        com.chevstrap.rbx.ui.views.customDialogs.FluentDialog.showList(screen, "Set up Nullstrap", actions, getString(android.R.string.ok), subtitle = summary)
+                        prefs.edit().putBoolean("shown", true).apply()
+                    }
                 }
                 renderAppInfo()
             }
@@ -279,13 +364,17 @@ class LauncherHomeFragment : Fragment() {
 
     private fun refreshRecentGames() {
         val container = recentGamesContainer ?: return
-        val ctx = context ?: return
-        val entries = com.chevstrap.rbx.utility.GamesHistoryStore.recentGames(6)
-        container.removeAllViews()
-        if (entries.isEmpty()) {
-            container.addView(LauncherSampleUi.row(ctx, NullUiRows.label(ctx, "nullstrap_recent_activity_empty", "No recent games yet"), null, R.drawable.lucide_gamepad_2, null))
-        } else {
-            container.addView(RecentGamesGrid.create(ctx, entries, dense = false))
+        val generation = ++recentGamesGeneration
+        viewLifecycleOwner.lifecycleScope.launch {
+            val entries = withContext(Dispatchers.IO) { com.chevstrap.rbx.utility.GamesHistoryStore.recentGames(6) }
+            val ctx = context ?: return@launch
+            if (generation != recentGamesGeneration || recentGamesContainer !== container) return@launch
+            container.removeAllViews()
+            if (entries.isEmpty()) {
+                container.addView(LauncherSampleUi.row(ctx, NullUiRows.label(ctx, "nullstrap_recent_activity_empty", "No recent games yet"), null, R.drawable.lucide_gamepad_2, null))
+            } else {
+                container.addView(RecentGamesGrid.create(ctx, entries, dense = false) { refreshRecentGames() })
+            }
         }
     }
 
@@ -447,7 +536,7 @@ class LauncherHomeFragment : Fragment() {
             setPadding(LauncherSampleUi.px(ctx, 10f), 0, LauncherSampleUi.px(ctx, 10f), 0)
             background = LauncherSampleUi.rounded(ctx, FluentTheme.SURFACE_2, FluentTheme.CONTROL_RADIUS, FluentTheme.BORDER_STRONG)
             minWidth = LauncherSampleUi.px(ctx, 84f)
-            layoutParams = LinearLayout.LayoutParams(LauncherSampleUi.px(ctx, 84f), LauncherSampleUi.px(ctx, 38f))
+            layoutParams = LinearLayout.LayoutParams(LauncherSampleUi.px(ctx, 84f), LauncherSampleUi.px(ctx, 48f))
         }
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit

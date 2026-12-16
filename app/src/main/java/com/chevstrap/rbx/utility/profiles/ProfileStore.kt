@@ -45,7 +45,12 @@ object ProfileStore {
         val updated = profiles().filterNot { it.id == id }
         App.config.data.profiles = updated
         if (App.config.data.activeProfileId == id) {
-            App.config.data.activeProfileId = updated.firstOrNull()?.id ?: DEFAULT_ID
+            val replacement = updated.firstOrNull()
+            if (replacement != null) {
+                apply(replacement)
+                return
+            }
+            App.config.data.activeProfileId = DEFAULT_ID
         }
         App.saveConfigIfChanged()
     }

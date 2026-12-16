@@ -1,0 +1,108 @@
+package com.chevstrap.rbx.ui
+
+import android.content.Context
+import android.content.res.Configuration
+import android.view.View
+import android.widget.LinearLayout
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.chevstrap.rbx.App
+import com.chevstrap.rbx.R
+import com.chevstrap.rbx.enums.ServerType
+import com.chevstrap.rbx.models.persistable.Profile
+import com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi
+import com.chevstrap.rbx.ui.views.settings.pages.RecentGamesGrid
+import com.chevstrap.rbx.utility.GamesHistoryStore
+import com.chevstrap.rbx.utility.profiles.ProfileStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ResponsiveUiTest {
+    @Test
+    fun deletingActiveProfileAppliesReplacement() {
+        val data = App.config.data
+        val originalProfiles = data.profiles
+        val originalActive = data.activeProfileId
+        val originalFlags = data.flagTweakFlags
+        val originalRegion = data.preferredRegion
+        val originalSpace = data.virtualSpacePackage
+        try {
+            val replacement = Profile(id = "default", name = "Default", flags = mapOf("FIntTest" to "1"), region = "auto", virtualSpacePackage = "space.one")
+            val active = Profile(id = "other", name = "Other", flags = mapOf("FIntTest" to "2"), region = "us", virtualSpacePackage = "space.two")
+            data.profiles = listOf(replacement, active)
+            ProfileStore.apply(active)
+            ProfileStore.delete(active.id)
+            assertEquals(replacement.id, data.activeProfileId)
+            assertEquals(replacement.flags, data.flagTweakFlags)
+            assertEquals(replacement.region, data.preferredRegion)
+            assertEquals(replacement.virtualSpacePackage, data.virtualSpacePackage)
+        } finally {
+            data.profiles = originalProfiles
+            data.activeProfileId = originalActive
+            data.flagTweakFlags = originalFlags
+            data.preferredRegion = originalRegion
+            data.virtualSpacePackage = originalSpace
+            App.saveConfigIfChanged()
+        }
+    }
+
+    @Test
+    fun controlsMeetTouchTargetsInBothModes() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val original = App.config.data.compactGuiEnabled
+            try {
+                for (compact in listOf(false, true)) {
+                    App.config.data.compactGuiEnabled = compact
+                    val min = LauncherSampleUi.px(context, 48f)
+                    val icon = LauncherSampleUi.iconButton(context, R.drawable.lucide_settings) {}
+                    val toggle = LauncherSampleUi.switch(context, false) {}.view
+                    assertTrue(icon.layoutParams.width >= min && icon.layoutParams.height >= min)
+                    assertTrue(toggle.layoutParams.width >= min && toggle.layoutParams.height >= min)
+                }
+            } finally { App.config.data.compactGuiEnabled = original }
+        }
+    }
+
+    @Test
+    fun rowsFitNarrowAndTabletWidthsAtLargeText() {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val original = App.config.data.compactGuiEnabled
+            try {
+                App.config.data.compactGuiEnabled = true
+                for (widthDp in listOf(320, 840)) {
+                    val config = Configuration(base.resources.configuration).apply {
+                        screenWidthDp = widthDp
+                        fontScale = 1.5f
+                        orientation = if (widthDp > 600) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
+                    }
+                    val context = base.createConfigurationContext(config)
+                    val row = LauncherSampleUi.row(context, "Setting title", "A long description that must remain readable", R.drawable.lucide_settings, LauncherSampleUi.switch(context, false) {}.view)
+                    val width = LauncherSampleUi.px(context, widthDp.toFloat())
+                    row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                    row.layout(0, 0, row.measuredWidth, row.measuredHeight)
+                    assertTrue(row.measuredWidth == width && row.measuredHeight > 0)
+                    for (i in 0 until row.childCount) assertTrue(row.getChildAt(i).right <= row.width)
+                }
+            } finally { App.config.data.compactGuiEnabled = original }
+        }
+    }
+
+    @Test
+    fun gameActionsAreAvailableWithoutLongPress() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val entry = GamesHistoryStore.Entry("game", 1, 1, "", ServerType.PUBLIC, "Game", "", "", 1, 2)
+            val grid = RecentGamesGrid.create(context, listOf(entry), dense = true) as LinearLayout
+            val row = grid.getChildAt(0) as LinearLayout
+            val tile = row.getChildAt(0)
+            assertTrue(tile.isClickable)
+            assertTrue(tile.contentDescription.toString().contains("Tap for game actions"))
+        }
+    }
+}

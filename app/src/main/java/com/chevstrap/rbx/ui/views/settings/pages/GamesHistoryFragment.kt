@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.CustomWatcher
 import com.chevstrap.rbx.R
@@ -25,6 +26,7 @@ import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.utility.GameShortcuts
 import com.chevstrap.rbx.utility.GamesHistoryStore
+import com.chevstrap.rbx.utility.playtime.PlaytimeStore
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.DateFormat
@@ -32,6 +34,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class GamesHistoryFragment : Fragment() {
     private val main = Handler(Looper.getMainLooper())
@@ -39,13 +44,22 @@ class GamesHistoryFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val view = inflater.inflate(R.layout.page_fragment, container, false)
         view.findViewById<View>(R.id.linear_desc).visibility = View.GONE
-        render(view.findViewById(R.id.linear2))
         return view
     }
 
-    private fun render(root: LinearLayout) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val root = view.findViewById<LinearLayout>(R.id.linear2)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (history, totals) = withContext(Dispatchers.IO) {
+                GamesHistoryStore.recentGames(Int.MAX_VALUE) to PlaytimeStore.summary().experiences.associate { it.key to it.totalMillis }
+            }
+            render(root, history, totals)
+        }
+    }
+
+    private fun render(root: LinearLayout, history: List<GamesHistoryStore.Entry>, totals: Map<String, Long>) {
         val ctx = requireContext()
-        val history = GamesHistoryStore.recentGames(100)
 
         root.addView(toolbar(ctx))
 
@@ -54,11 +68,40 @@ class GamesHistoryFragment : Fragment() {
             return
         }
 
-        root.addView(LauncherSampleUi.label(ctx, "Tap a game to rejoin · Hold to pin a shortcut", 12f, FluentTheme.MUTED).apply {
+        root.addView(LauncherSampleUi.label(ctx, "Tap a game for join, rejoin and shortcut options", 12f, FluentTheme.MUTED).apply {
             maxLines = 2
             setPadding(0, px(4f), 0, px(6f))
         })
-        root.addView(RecentGamesGrid.create(ctx, history, dense = true))
+        var query = ""
+        var sort = 0
+        val results = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        fun refreshResults() {
+            val filtered = history.filter { it.name.contains(query, true) || it.creator.contains(query, true) || it.placeId.toString().contains(query) }
+            val ordered = when (sort) {
+                1 -> filtered.filter { RecentGamesGrid.isFavorite(ctx, it) }
+                2 -> filtered.sortedByDescending { totals[if (it.universeId != 0L) "u:${it.universeId}" else "p:${it.placeId}"] ?: 0L }
+                else -> filtered.sortedByDescending { maxOf(it.timeJoined, it.timeLeft) }
+            }
+            results.removeAllViews()
+            if (ordered.isEmpty()) results.addView(LauncherSampleUi.label(ctx, "No matching games", 13f, FluentTheme.MUTED))
+            else {
+                if (ordered.size > 100) results.addView(LauncherSampleUi.label(ctx, "Showing 100 of ${ordered.size} games; search to narrow results", 12f, FluentTheme.MUTED).apply { maxLines = 2 })
+                results.addView(RecentGamesGrid.create(ctx, ordered.take(100), dense = true) { refreshResults() })
+            }
+        }
+        root.addView(LauncherSampleUi.searchField(ctx, "Search games") { query = it.trim(); refreshResults() })
+        val sortButton = LauncherSampleUi.smallButton(ctx, "Sort: recent") {
+            sort = (sort + 1) % 3
+            refreshResults()
+        }
+        sortButton.setOnClickListener {
+            sort = (sort + 1) % 3
+            sortButton.text = when (sort) { 1 -> "Favorites"; 2 -> "Sort: playtime"; else -> "Sort: recent" }
+            refreshResults()
+        }
+        root.addView(sortButton)
+        root.addView(results)
+        refreshResults()
     }
 
     private fun toolbar(ctx: Context): View {
@@ -73,11 +116,11 @@ class GamesHistoryFragment : Fragment() {
                     com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel.PAGE_PLAYTIME
                 )
             },
-            LinearLayout.LayoutParams(0, px(38f), 1f).apply { marginEnd = px(6f) }
+            LinearLayout.LayoutParams(0, px(48f), 1f).apply { marginEnd = px(6f) }
         )
         bar.addView(
             LauncherSampleUi.smallButton(ctx, "Pin by Place ID") { pinPlaceDialog(ctx) },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(38f))
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(48f))
         )
         return bar
     }

@@ -252,9 +252,9 @@ class ModsViewModel {
 
         if (enabled) {
             if (!isAutoexecuteAvailable()) return false
-            writeMod(autoFileName, loadstring)
+            if (!writeMod(autoFileName, loadstring)) return false
         } else {
-            deleteMod(autoFileName)
+            if (!deleteMod(autoFileName)) return false
         }
 
         return isModPresent(autoFileName) == enabled
@@ -267,9 +267,21 @@ class ModsViewModel {
                 return
             }
 
-            writeMod(fileName, content)
+            if (!writeMod(fileName, content)) showAutoexecFailure(fileName) else showAutoexecSuccess(fileName, true)
         } else {
-            deleteMod(fileName)
+            if (!deleteMod(fileName)) showAutoexecFailure(fileName) else showAutoexecSuccess(fileName, false)
+        }
+    }
+
+    private fun showAutoexecSuccess(fileName: String, enabled: Boolean) {
+        App.savedFragmentActivity?.runOnUiThread {
+            App.appContext?.let { android.widget.Toast.makeText(it, "${if (enabled) "Enabled" else "Disabled"} $fileName", android.widget.Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    private fun showAutoexecFailure(fileName: String) {
+        App.savedFragmentActivity?.runOnUiThread {
+            Frontend.showMessageBox(App.savedFragmentActivity, "Could not update $fileName in ${AutoexecStore.dir}. Check directory access or root/Shizuku permissions.")
         }
     }
 

@@ -55,6 +55,10 @@ object FastFlagAllowlist {
     private val lock = Any()
     @Volatile
     private var cached: Set<String>? = null
+    @Volatile
+    private var lastRefreshSucceeded = false
+    @Volatile
+    private var usingFallback = false
 
     fun cached(context: Context?): Set<String> {
         cached?.let { return it }
@@ -64,8 +68,8 @@ object FastFlagAllowlist {
     }
 
     fun loadFromDisk(context: Context?): Set<String> {
-        val file = cacheFile(context) ?: return FALLBACK
-        if (!file.exists()) return FALLBACK
+        val file = cacheFile(context) ?: return FALLBACK.also { usingFallback = true }
+        if (!file.exists()) return FALLBACK.also { usingFallback = true }
         return try {
             val array = JSONArray(file.readText())
             val names = LinkedHashSet<String>(array.length())
@@ -73,10 +77,11 @@ object FastFlagAllowlist {
                 val name = array.optString(index).trim()
                 if (name.isNotEmpty()) names.add(name)
             }
-            names.ifEmpty { FALLBACK }
+            if (names.isEmpty()) FALLBACK.also { usingFallback = true }
+            else names.also { usingFallback = false }
         } catch (e: Exception) {
             App.logger.writeException("FastFlagAllowlist::loadFromDisk", e)
-            FALLBACK
+            FALLBACK.also { usingFallback = true }
         }
     }
 
@@ -100,17 +105,27 @@ object FastFlagAllowlist {
             synchronized(lock) {
                 cached = names
                 writeToDisk(context, names)
+                usingFallback = false
+                lastRefreshSucceeded = true
             }
             names
         } catch (e: Exception) {
             App.logger.writeException("FastFlagAllowlist::refresh", e)
+            lastRefreshSucceeded = false
             cached(context)
         }
     }
 
     fun source(context: Context?): String {
         val file = cacheFile(context)
-        return if (file != null && file.exists()) "Cached allowlist" else "Built-in fallback allowlist"
+        val timestamp = file?.lastModified()?.takeIf { it > 0L }
+            ?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) }
+        val status = when {
+            lastRefreshSucceeded -> "Freshly fetched"
+            usingFallback || file == null || !file.exists() -> "Built-in fallback"
+            else -> "Cached (last refresh unavailable or failed)"
+        }
+        return "$status${timestamp?.takeUnless { usingFallback }?.let { " · updated $it" }.orEmpty()} · PCDesktopClient settings source. An AndroidApp endpoint exists, but neither endpoint confirms Android override eligibility."
     }
 
     private fun writeToDisk(context: Context?, names: Set<String>) {

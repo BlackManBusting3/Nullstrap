@@ -1,11 +1,13 @@
 package com.chevstrap.rbx.utility.mods
 
 import com.chevstrap.rbx.App
+import chevstrap.extensions.FileTool
 import com.chevstrap.rbx.utility.HTTPFetcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 data class FeedMod(
     val name: String,
@@ -15,6 +17,8 @@ data class FeedMod(
     val author: String = ""
 )
 
+data class FeedResult(val mods: List<FeedMod>, val source: String, val updatedAt: Long, val offline: Boolean)
+
 /**
  * Optional community mod feed. The feed is a JSON document of the shape:
  * { "mods": [ { "name": "...", "description": "...", "url": "...", "target": "font" } ] }
@@ -23,11 +27,27 @@ object ModFeed {
 
     fun url(): String = App.config.data.modFeedUrl.trim()
 
-    suspend fun fetch(url: String = url()): Result<List<FeedMod>> = withContext(Dispatchers.IO) {
+    suspend fun fetch(url: String = url()): Result<List<FeedMod>> = fetchWithStatus(url).map { it.mods }
+
+    suspend fun fetchWithStatus(url: String = url()): Result<FeedResult> = withContext(Dispatchers.IO) {
         runCatching {
             if (url.isBlank()) error("No mod feed URL configured")
-            val response = HTTPFetcher.getJson(url)
-            parse(response.toString())
+            val context = App.appContext ?: error("App context unavailable")
+            val prefs = context.getSharedPreferences("mod_feed_cache", android.content.Context.MODE_PRIVATE)
+            val cacheFile = File(context.filesDir, "community_mod_feed.json")
+            try {
+                val raw = HTTPFetcher.getJson(url).toString()
+                val mods = parse(raw)
+                val now = System.currentTimeMillis()
+                runCatching {
+                    FileTool.safeWrite(cacheFile, raw)
+                    prefs.edit().putString("source", url).putLong("updated", now).apply()
+                }.onFailure { App.logger.writeException("ModFeed::cache", it as? Exception ?: Exception(it)) }
+                FeedResult(mods, url, now, false)
+            } catch (e: Exception) {
+                if (prefs.getString("source", null) != url || !cacheFile.exists()) throw e
+                FeedResult(parse(FileTool.safeRead(cacheFile)), url, prefs.getLong("updated", 0L), true)
+            }
         }
     }
 

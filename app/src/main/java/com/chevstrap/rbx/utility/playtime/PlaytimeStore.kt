@@ -1,6 +1,7 @@
 package com.chevstrap.rbx.utility.playtime
 
 import com.chevstrap.rbx.App
+import chevstrap.extensions.FileTool
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -12,9 +13,9 @@ import java.io.File
 object PlaytimeStore {
 
     private const val FILE_NAME = "playtime_sessions.json"
-    private const val MAX_SESSIONS = 2_000
 
     private val lock = Any()
+    private var cachedSessions: List<PlaySession>? = null
 
     fun record(session: PlaySession) {
         if (session.startedAt <= 0L || session.endedAt <= session.startedAt) return
@@ -34,14 +35,17 @@ object PlaytimeStore {
         synchronized(lock) {
             val file = file() ?: return
             runCatching { file.delete() }
+            runCatching { File(file.path + ".bak").delete() }
+            cachedSessions = null
         }
     }
 
     private fun readAll(): List<PlaySession> {
+        cachedSessions?.let { return it }
         val file = file() ?: return emptyList()
-        if (!file.exists()) return emptyList()
+        if (!file.exists() && !File(file.path + ".bak").exists()) return emptyList<PlaySession>().also { cachedSessions = it }
         return try {
-            val array = JSONArray(file.readText())
+            val array = JSONArray(FileTool.safeRead(file))
             (0 until array.length()).mapNotNull { index ->
                 val obj = array.optJSONObject(index) ?: return@mapNotNull null
                 PlaySession(
@@ -53,10 +57,10 @@ object PlaytimeStore {
                     endedAt = obj.optLong("endedAt")
                 )
             }.filter { it.startedAt > 0L }
-                .sortedBy { it.startedAt }
-                .takeLast(MAX_SESSIONS)
+                .sortedBy { it.startedAt }.also { cachedSessions = it }
         } catch (e: Exception) {
             App.logger.writeException("PlaytimeStore::readAll", e)
+            runCatching { if (file.exists()) file.copyTo(File(file.path + ".corrupt-" + System.currentTimeMillis())) }
             emptyList()
         }
     }
@@ -64,7 +68,8 @@ object PlaytimeStore {
     private fun write(sessions: List<PlaySession>) {
         val file = file() ?: return
         val array = JSONArray()
-        sessions.sortedBy { it.startedAt }.takeLast(MAX_SESSIONS).forEach { session ->
+        val sorted = sessions.sortedBy { it.startedAt }
+        sorted.forEach { session ->
             array.put(
                 JSONObject()
                     .put("placeId", session.placeId)
@@ -76,7 +81,8 @@ object PlaytimeStore {
             )
         }
         try {
-            file.writeText(array.toString())
+            FileTool.safeWrite(file, array.toString())
+            cachedSessions = sorted
         } catch (e: Exception) {
             App.logger.writeException("PlaytimeStore::write", e)
         }

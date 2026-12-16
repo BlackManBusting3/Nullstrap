@@ -27,6 +27,11 @@ object FpsMonitor {
     private var lastFpsAt = 0L
     private var cachedLayer: String? = null
     private var cachedLayerPackage: String? = null
+    private var sampleCount = 0L
+    private var disabledSampleCount = 0L
+    private var sampleCpuNanos = 0L
+    private var measurementStartedAt = 0L
+    private var measurementStoppedAt = 0L
 
     private val sampleRunnable = object : Runnable {
         override fun run() {
@@ -34,10 +39,20 @@ object FpsMonitor {
                 return
             }
 
+            val startedCpu = android.os.Debug.threadCpuTimeNanos()
+            var overlayEnabled = false
             try {
+                overlayEnabled = App.config.data.fpsOverlayEnabled
                 sample()
             } catch (e: Exception) {
                 App.logger.writeException(TAG, e)
+            } finally {
+                val cpu = (android.os.Debug.threadCpuTimeNanos() - startedCpu).coerceAtLeast(0L)
+                synchronized(lock) {
+                    sampleCount++
+                    if (!overlayEnabled) disabledSampleCount++
+                    sampleCpuNanos += cpu
+                }
             }
 
             handler?.postDelayed(this, INTERVAL_MS)
@@ -52,6 +67,11 @@ object FpsMonitor {
             }
 
             running = true
+            sampleCount = 0L
+            disabledSampleCount = 0L
+            sampleCpuNanos = 0L
+            measurementStartedAt = System.currentTimeMillis()
+            measurementStoppedAt = 0L
 
             val thread = HandlerThread("chevstrap-fps-monitor")
             thread.start()
@@ -68,6 +88,7 @@ object FpsMonitor {
     fun stop() {
         synchronized(lock) {
             running = false
+            measurementStoppedAt = System.currentTimeMillis()
             handler?.removeCallbacks(sampleRunnable)
             handler = null
 
@@ -84,6 +105,13 @@ object FpsMonitor {
 
     private fun isRunning(): Boolean {
         return synchronized(lock) { running }
+    }
+
+    /** Counts wakeups and monitor-thread CPU time; this is not a battery-power estimate. */
+    fun diagnostics(): String = synchronized(lock) {
+        val end = if (running || measurementStoppedAt == 0L) System.currentTimeMillis() else measurementStoppedAt
+        val elapsed = if (measurementStartedAt == 0L) 0L else (end - measurementStartedAt).coerceAtLeast(0L) / 1000L
+        "FPS monitor: ${if (running) "running" else "stopped"} · $sampleCount wakeups ($disabledSampleCount with overlay off) · ${sampleCpuNanos / 1_000_000L} ms thread CPU over ${elapsed}s. Battery impact is not measured."
     }
 
     private fun sample() {
