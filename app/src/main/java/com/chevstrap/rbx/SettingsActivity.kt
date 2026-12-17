@@ -59,6 +59,16 @@ class SettingsActivity : AppCompatActivity() {
     private var overlayPermissionRequested = false
     private var updateCheckGeneration = 0
     private var updateWarningPending = false
+    private var unfinishedReleaseAwaitingLogin: String? = null
+    private var unfinishedCheckGeneration = 0
+    private val unfinishedAccountListener: () -> Unit = {
+        unfinishedReleaseAwaitingLogin?.let { release ->
+            if (DiscordAccount.isSignedIn) {
+                unfinishedReleaseAwaitingLogin = null
+                checkUnfinishedBuild(release)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +102,7 @@ class SettingsActivity : AppCompatActivity() {
         registerImagePicker()
         setupBackButton()
         updateWarningPending = savedInstanceState == null
+        DiscordAccount.addListener(unfinishedAccountListener)
         refreshUpdateIndicator()
     }
 
@@ -99,26 +110,108 @@ class SettingsActivity : AppCompatActivity() {
         val indicator = findViewById<android.view.View>(R.id.update_available) ?: return
         val generation = ++updateCheckGeneration
         indicator.visibility = android.view.View.GONE
-        if (!App.config.data.checkNullstrapUpdates) return
         indicator.setOnClickListener {
             openLatestRelease()
         }
         lifecycleScope.launch {
             val release = withContext(Dispatchers.IO) {
-                try { NullstrapUpdateChecker.latestNewerRelease() }
+                try { NullstrapUpdateChecker.latestRelease() }
                 catch (e: Exception) {
                     App.logger.writeException("SettingsActivity::checkUpdates", e)
                     null
                 }
             }
-            if (generation == updateCheckGeneration && App.config.data.checkNullstrapUpdates && !isFinishing && !isDestroyed) {
-                indicator.visibility = if (release != null) android.view.View.VISIBLE else android.view.View.GONE
+            if (generation == updateCheckGeneration && !isFinishing && !isDestroyed) {
+                val newer = release != null && NullstrapUpdateChecker.isNewer(release, BuildConfig.VERSION_NAME)
+                indicator.visibility = if (newer && App.config.data.checkNullstrapUpdates) android.view.View.VISIBLE else android.view.View.GONE
                 if (updateWarningPending) {
                     updateWarningPending = false
-                    if (release != null) showUpdateWarning(release)
+                    if (release != null) {
+                        if (NullstrapUpdateChecker.isNewer(BuildConfig.VERSION_NAME, release)) checkUnfinishedBuild(release)
+                        else if (newer && App.config.data.checkNullstrapUpdates) showUpdateWarning(release)
+                    }
                 }
             }
         }
+    }
+
+    private fun checkUnfinishedBuild(release: String) {
+        val generation = ++unfinishedCheckGeneration
+        val token = chevstrap.preference.PrefsManager.getToken()
+        if (token.isBlank()) {
+            showUnfinishedReleaseWarning(release, allowLogin = true)
+            return
+        }
+        lifecycleScope.launch {
+            val id = withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = java.net.URL("https://discord.com/api/v10/users/@me").openConnection() as java.net.HttpURLConnection
+                    try {
+                        connection.connectTimeout = 10000
+                        connection.readTimeout = 10000
+                        connection.instanceFollowRedirects = false
+                        connection.setRequestProperty("Authorization", token)
+                        connection.setRequestProperty("User-Agent", "Nullstrap/${BuildConfig.VERSION_NAME}")
+                        if (connection.responseCode != 200) null
+                        else org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() }).optString("id").takeIf { it.isNotBlank() && it.all(Char::isDigit) }
+                    } finally { connection.disconnect() }
+                }.getOrNull()
+            }
+            if (isFinishing || isDestroyed || generation != unfinishedCheckGeneration || token != chevstrap.preference.PrefsManager.getToken()) return@launch
+            when {
+                id == null -> showUnfinishedVerificationError(release)
+                NullstrapUpdateChecker.isPreviewTester(id) -> showUnfinishedTesterWarning(id)
+                else -> showUnfinishedReleaseWarning(release, allowLogin = false)
+            }
+        }
+    }
+
+    private fun warningBody(text: String) = android.widget.TextView(this).apply {
+        this.text = text
+        textSize = 14f
+        setTextColor(android.graphics.Color.parseColor(com.chevstrap.rbx.ui.components.FluentTheme.TEXT))
+        setPadding(24.dp(), 0, 24.dp(), 20.dp())
+    }
+
+    private fun showUnfinishedReleaseWarning(release: String, allowLogin: Boolean) {
+        FluentDialog.showContent(
+            activity = this,
+            title = "Unfinished build",
+            body = warningBody("This version (${BuildConfig.VERSION_NAME}) is newer than the latest release ($release). Get the latest release${if (allowLogin) " or sign in to verify your Discord account" else ""}."),
+            primaryText = "Get latest release",
+            secondaryText = if (allowLogin) "Log in with Discord" else null,
+            onPrimary = { openLatestRelease() },
+            onSecondary = {
+                unfinishedReleaseAwaitingLogin = release
+                movePage(SettingsScreenViewModel.PAGE_LOGIN_WEB)
+            }
+        ).apply { setCancelable(false); setCanceledOnTouchOutside(false) }
+    }
+
+    private fun showUnfinishedVerificationError(release: String) {
+        FluentDialog.showContent(
+            activity = this,
+            title = "Could not verify Discord",
+            body = warningBody("Discord account verification failed. Check your connection and try again, or get the latest release."),
+            primaryText = "Try again",
+            secondaryText = "Get latest release",
+            onPrimary = { checkUnfinishedBuild(release); true },
+            onSecondary = { openLatestRelease() }
+        ).apply { setCancelable(false); setCanceledOnTouchOutside(false) }
+    }
+
+    private fun showUnfinishedTesterWarning(id: String) {
+        val preferences = getSharedPreferences("unfinished_build_warning", MODE_PRIVATE)
+        if (preferences.getBoolean(id, false)) return
+        FluentDialog.showContent(
+            activity = this,
+            title = "Unfinished build",
+            body = warningBody("You are using an unfinished build of Nullstrap. Features may be incomplete or unstable."),
+            primaryText = "OK",
+            secondaryText = "Never show this again",
+            onPrimary = { true },
+            onSecondary = { preferences.edit().putBoolean(id, true).apply() }
+        )
     }
 
     private fun openLatestRelease(): Boolean = try {
@@ -953,6 +1046,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        DiscordAccount.removeListener(unfinishedAccountListener)
 
         if (App.savedSettingsActivity === this) {
             App.savedSettingsActivity = null

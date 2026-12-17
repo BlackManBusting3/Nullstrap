@@ -28,11 +28,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class FFlagsFragment : Fragment() {
-    private var flagQuery = ""
 
     private val viewModel = FFlagsViewModel()
     private val rows = NullSampleRows { context }
-    private var fastFlagsCard: LinearLayout? = null
     private var privilegeButton: TextView? = null
     private var privilegeMode: FlagTweaks.Mode? = null
     private var privilegeProbe = 0
@@ -74,7 +72,6 @@ class FFlagsFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        fastFlagsCard = null
         allowlistSource = null
         privilegeButton = null
         privilegeMode = null
@@ -189,76 +186,13 @@ class FFlagsFragment : Fragment() {
             activeFlagsText = null
         }
 
-        val fastBody = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; tag = LauncherSampleUi.GROUP_TAG }
-        LauncherSampleUi.collapsibleSection(ctx, parent, str(R.string.menu_fflags_section_fast_flags), viewModel.tweakFlags.size.toString(), body = fastBody)
-        fastBody.addView(LauncherSampleUi.searchField(ctx, "Search FastFlags", flagQuery) {
-            flagQuery = it.trim()
-            renderFastFlags()
-        })
-        val fastCard = LauncherSampleUi.group(ctx)
-        fastBody.addView(fastCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = LauncherSampleUi.px(ctx, 3f) })
-        fastFlagsCard = fastCard
-
-        renderFastFlags()
-        LauncherSampleUi.addSectionSearch(parent, "Search flags and settings") { query ->
-            flagQuery = query
-            renderFastFlags()
-        }
+        LauncherSampleUi.addSectionSearch(parent, "Search flags and settings")
     }
 
     private fun refresh() {
         val parent = view?.findViewById<LinearLayout>(R.id.linear2) ?: return
         parent.removeAllViews()
         render(parent)
-    }
-
-    private fun renderFastFlags() {
-        val ctx = context ?: return
-        val card = fastFlagsCard ?: return
-        card.removeAllViews()
-
-        if (viewModel.tweakFlags.isEmpty()) {
-            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, str(R.string.menu_fflags_empty_title), str(R.string.menu_fflags_empty_description), R.drawable.lucide_flag, null))
-            return
-        }
-
-        val matches = viewModel.tweakFlags.filter { (name, value) -> name.contains(flagQuery, true) || value.contains(flagQuery, true) }
-        if (matches.isEmpty()) {
-            LauncherSampleUi.addCardRow(card, LauncherSampleUi.row(ctx, "No matching flags", null, R.drawable.lucide_flag, null))
-            return
-        }
-        matches.forEach { (name, value) ->
-            val controls = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            LauncherSampleUi.markWideControl(controls)
-            controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_pencil, LauncherSampleUi.MUTED) { showEditor(name, value) })
-            controls.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_trash_2, LauncherSampleUi.DANGER) {
-                deleteTweakFlag(name)
-            })
-
-            val validationOn = viewModel.validateFastFlagAllowlist
-            val invalid = validationOn && !FastFlagValidator.isAllowed(name, allowlist, true)
-            val subtitle = when {
-                invalid -> "Not on the allowlist"
-                value.isEmpty() -> "\"\""
-                else -> value
-            }
-            val iconColor = if (invalid) LauncherSampleUi.WARNING else null
-            LauncherSampleUi.addCardRow(
-                card,
-                LauncherSampleUi.row(
-                    ctx,
-                    name,
-                    subtitle,
-                    if (invalid) R.drawable.lucide_triangle_alert else null,
-                    controls,
-                    onClick = { showEditor(name, value) },
-                    iconColor = iconColor
-                )
-            )
-        }
     }
 
     private fun allowlistSummary(): String =

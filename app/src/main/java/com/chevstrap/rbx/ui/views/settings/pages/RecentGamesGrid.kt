@@ -98,10 +98,11 @@ object RecentGamesGrid {
             loadThumbnail(entry.thumbnailUrl, image)
             addView(LauncherSampleUi.label(context, (if (isFavorite(context, entry)) "★ " else "") + entry.name.ifBlank { "Place ${entry.placeId}" }, if (dense) 12f else 13f, FluentTheme.TEXT, true).apply {
                 maxLines = 2
+                if (FluentTheme.compactGuiEnabled) minLines = 2
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(6f) })
-            addView(LauncherSampleUi.label(context, sessionText(entry, active), if (dense) 10f else 11f, FluentTheme.MUTED).apply { maxLines = 2 },
+            addView(LauncherSampleUi.label(context, sessionText(entry, active), if (dense) 10f else 11f, FluentTheme.MUTED).apply { maxLines = 2; if (FluentTheme.compactGuiEnabled) minLines = 2 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(3f) })
-            addView(LauncherSampleUi.label(context, lastPlayed(entry), if (dense) 10f else 11f, FluentTheme.SUBTLE).apply { maxLines = 2 },
+            addView(LauncherSampleUi.label(context, lastPlayed(entry), if (dense) 10f else 11f, FluentTheme.SUBTLE).apply { maxLines = 2; if (FluentTheme.compactGuiEnabled) minLines = 2 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(2f) })
             if (FluentTheme.compactGuiEnabled) {
                 addView(LauncherSampleUi.smallButton(context, context.getString(R.string.compact_game_play)) {

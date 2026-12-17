@@ -7,16 +7,21 @@ object NullstrapUpdateChecker {
     const val RELEASE_URL = "https://github.com/BlackManBusting3/Nullstrap/releases/latest"
     private const val API = "https://api.github.com/repos/BlackManBusting3/Nullstrap"
 
-    fun latestNewerRelease(): String? {
+    fun latestRelease(): String? {
         val release = HTTPFetcher.getJson("$API/releases/latest", mapOf("User-Agent" to "Nullstrap/${BuildConfig.VERSION_NAME}")) as? JSONObject ?: return null
-        val tag = release.optString("tag_name").takeIf { it.isNotBlank() } ?: return null
-        return tag.takeIf { isNewer(it, BuildConfig.VERSION_NAME) }
+        return release.optString("tag_name").takeIf { it.isNotBlank() }
     }
+
+    fun latestNewerRelease(): String? = latestRelease()?.takeIf { isNewer(it, BuildConfig.VERSION_NAME) }
 
     fun isUpdateAvailable(): Boolean = latestNewerRelease() != null
 
     internal fun shouldShowWarning(release: String, ignoredRelease: String?, ignoreCount: Int): Boolean =
         release != ignoredRelease || ignoreCount < 3
+
+    internal fun isPreviewTester(id: String): Boolean = id in setOf(
+        "552862591286771724", "567808001763704853", "1098248637789786165"
+    )
 
     internal fun isNewer(release: String, installed: String): Boolean {
         fun parse(value: String): List<Int>? {

@@ -19,4 +19,12 @@ class NullstrapUpdateCheckerTest {
         assertFalse(NullstrapUpdateChecker.shouldShowWarning("v2.0.4", "v2.0.4", 3))
         assertTrue(NullstrapUpdateChecker.shouldShowWarning("v2.0.5", "v2.0.4", 3))
     }
+
+    @Test fun previewAccessUsesApprovedDiscordIds() {
+        assertTrue(NullstrapUpdateChecker.isPreviewTester("552862591286771724"))
+        assertTrue(NullstrapUpdateChecker.isPreviewTester("567808001763704853"))
+        assertTrue(NullstrapUpdateChecker.isPreviewTester("1098248637789786165"))
+        assertFalse(NullstrapUpdateChecker.isPreviewTester("his_starlight"))
+        assertFalse(NullstrapUpdateChecker.isPreviewTester("0"))
+    }
 }
