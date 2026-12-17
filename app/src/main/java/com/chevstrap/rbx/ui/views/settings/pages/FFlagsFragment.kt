@@ -40,6 +40,8 @@ class FFlagsFragment : Fragment() {
     private var allowlistStatus: TextView? = null
     private var allowlistSource: TextView? = null
     private var allowlistRefreshRequested = false
+    private var activeFlagsText: TextView? = null
+    private var activeFlagsProbe = 0
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         App.savedFragmentActivity = requireActivity()
@@ -76,6 +78,8 @@ class FFlagsFragment : Fragment() {
         allowlistSource = null
         privilegeButton = null
         privilegeMode = null
+        activeFlagsText = null
+        activeFlagsProbe++
         rows.reset()
         super.onDestroyView()
     }
@@ -92,8 +96,16 @@ class FFlagsFragment : Fragment() {
             else -> "Saved changes differ from the last successful apply"
         }
         rows.row(title = "Saved / applied", subtitle = "$state. Target: com.roblox.client; relaunch Roblox after applying.", icon = R.drawable.lucide_info)
+        if (FluentTheme.compactGuiEnabled) {
+            privilegeButton = LauncherSampleUi.smallButton(ctx, privilegeLabel(privilegeMode)) { onPrivilegeClick() }
+            rows.row(title = str(R.string.menu_fflags_privilege_title), subtitle = str(R.string.menu_fflags_privilege_description), icon = R.drawable.lucide_shield_check, control = privilegeButton)
+        }
         rows.action(str(R.string.menu_fflags_add_fast_flag_title), str(R.string.menu_fflags_add_fast_flag_description), R.drawable.lucide_plus, MethodAction { showEditor(null, null) }, true)
 
+        if (FluentTheme.compactGuiEnabled) {
+            rows.action(str(R.string.menu_fflags_tweaks_remove_title), str(R.string.menu_fflags_tweaks_remove_description), R.drawable.lucide_trash_2, MethodAction { requirePrivilege { confirmTweaksRemove() } }, true, LauncherSampleUi.DANGER)
+            rows.action(str(R.string.menu_fflags_tweaks_view_title), str(R.string.menu_fflags_tweaks_view_description), R.drawable.lucide_activity, MethodAction { requirePrivilege { viewTweaks() } }, true)
+        } else {
         rows.section(
             parent,
             str(R.string.menu_fflags_section_tweaks),
@@ -115,6 +127,7 @@ class FFlagsFragment : Fragment() {
         rows.action(str(R.string.menu_fflags_tweaks_apply_title), str(R.string.menu_fflags_tweaks_apply_description), R.drawable.lucide_play, MethodAction { requirePrivilege { applyTweaks() } }, true)
         rows.action(str(R.string.menu_fflags_tweaks_view_title), str(R.string.menu_fflags_tweaks_view_description), R.drawable.lucide_activity, MethodAction { requirePrivilege { viewTweaks() } }, true)
         rows.action(str(R.string.menu_fflags_tweaks_remove_title), str(R.string.menu_fflags_tweaks_remove_description), R.drawable.lucide_trash_2, MethodAction { requirePrivilege { confirmTweaksRemove() } }, true, LauncherSampleUi.DANGER)
+        }
 
         rows.section(parent, "FastFlag allowlist")
         rows.toggle(
@@ -153,6 +166,28 @@ class FFlagsFragment : Fragment() {
             true,
             LauncherSampleUi.WARNING
         )
+
+        if (FluentTheme.compactGuiEnabled) {
+            rows.section(parent, "Applied FastFlags")
+            rows.row(title = "On-device flags file", subtitle = "Read from ClientAppSettings.json. Roblox runtime acceptance is not verified.", icon = R.drawable.lucide_info)
+            val code = TextView(ctx).apply {
+                text = "Checking applied flags…"
+                typeface = android.graphics.Typeface.MONOSPACE
+                textSize = 12f
+                setTextColor(FluentTheme.TEXT.toColorInt())
+                setTextIsSelectable(true)
+                setPadding(LauncherSampleUi.px(ctx, 14f), LauncherSampleUi.px(ctx, 12f), LauncherSampleUi.px(ctx, 14f), LauncherSampleUi.px(ctx, 12f))
+                background = LauncherSampleUi.rounded(ctx, FluentTheme.SURFACE_2, FluentTheme.CARD_RADIUS, FluentTheme.BORDER_STRONG)
+            }
+            activeFlagsText = code
+            rows.panel { panel ->
+                panel.visibility = View.VISIBLE
+                panel.addView(code, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
+            if (privilegeMode != null) refreshActiveFlags()
+        } else {
+            activeFlagsText = null
+        }
 
         val fastBody = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; tag = LauncherSampleUi.GROUP_TAG }
         LauncherSampleUi.collapsibleSection(ctx, parent, str(R.string.menu_fflags_section_fast_flags), viewModel.tweakFlags.size.toString(), body = fastBody)
@@ -276,7 +311,11 @@ class FFlagsFragment : Fragment() {
             onPrimary = {
                 val removed = viewModel.cleanDisallowedFlags(allowlist)
                 refresh()
-                showDarkToast("Removed $removed disallowed flag(s)", Toast.LENGTH_SHORT)
+                if (FluentTheme.compactGuiEnabled) {
+                    requirePrivilege(onNoPrivilege = { showDarkToast("Saved changes; privileged access is needed to apply them", Toast.LENGTH_LONG) }) {
+                        applyTweaks { showDarkToast("Removed $removed disallowed flag(s)", Toast.LENGTH_SHORT) }
+                    }
+                } else showDarkToast("Removed $removed disallowed flag(s)", Toast.LENGTH_SHORT)
                 true
             }
         )
@@ -407,6 +446,7 @@ class FFlagsFragment : Fragment() {
 
             privilegeMode = detected
             updatePrivilegeLabel()
+            refreshActiveFlags()
             onDetected?.invoke(detected)
         }
     }
@@ -455,9 +495,29 @@ class FFlagsFragment : Fragment() {
 
     private fun flagsFingerprint(): String = FlagTweaks.currentTweaks().toString() + "|" + viewModel.tweakFlags.toSortedMap().toString()
 
+    private fun refreshActiveFlags() {
+        val target = activeFlagsText ?: return
+        val request = ++activeFlagsProbe
+        if (privilegeMode == FlagTweaks.Mode.NONE) {
+            target.text = "Unavailable: grant Shizuku or root access to read the applied flags."
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { FlagTweaks.view() }
+            if (!isAdded || request != activeFlagsProbe || target !== activeFlagsText) return@launch
+            val file = result.output.substringAfter("== flags file ==", "").substringBefore("== fps ==").trim()
+            target.text = when {
+                !result.success -> "Could not read applied flags: ${result.output}"
+                file == "(no flags file)" -> "{}\n\nNo flags file found."
+                file.isBlank() -> "Could not read applied flags."
+                else -> runCatching { org.json.JSONObject(file).toString(2) }.getOrDefault(file)
+            }
+        }
+    }
+
     private fun applyTweaks(onSuccess: (() -> Unit)? = null) {
         val fingerprint = flagsFingerprint()
-        runShell(str(R.string.menu_fflags_tweaks_apply_title), onSuccess = {
+        runShell(str(R.string.menu_fflags_tweaks_apply_title), showSuccessOutput = !FluentTheme.compactGuiEnabled, onSuccess = {
             context?.getSharedPreferences("fflag_apply_status", android.content.Context.MODE_PRIVATE)?.edit()?.putString("fingerprint", fingerprint)?.apply()
             onSuccess?.invoke()
             refresh()
@@ -492,6 +552,7 @@ class FFlagsFragment : Fragment() {
 
     private fun runShell(
         title: String,
+        showSuccessOutput: Boolean = true,
         onSuccess: (() -> Unit)? = null,
         command: () -> FlagTweaks.ShellResult
     ) {
@@ -507,7 +568,7 @@ class FFlagsFragment : Fragment() {
 
                 if (result.success) {
                     onSuccess?.invoke()
-                    showOutput(title, result.output)
+                    if (showSuccessOutput) showOutput(title, result.output)
                 } else {
                     Frontend.showMessageBox(
                         requireActivity(),
