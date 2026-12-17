@@ -22,6 +22,7 @@ class WatcherService : Service() {
     private var fgStarted = false
 
     private val handler = Handler(Looper.getMainLooper())
+    private val watcherCheckRunning = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private val watchdog = object : Runnable {
         override fun run() {
@@ -73,11 +74,14 @@ class WatcherService : Service() {
                 return
             }
 
+            if (!watcherCheckRunning.compareAndSet(false, true)) return
             Thread {
                 try {
                     CustomWatcher.getInstance().ensureRunning()
                 } catch (e: Exception) {
                     App.logger.writeException(TAG, e)
+                } finally {
+                    watcherCheckRunning.set(false)
                 }
             }.start()
         } catch (e: Exception) {

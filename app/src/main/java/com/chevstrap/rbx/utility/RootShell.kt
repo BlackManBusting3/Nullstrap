@@ -63,7 +63,6 @@ object RootShell {
             }
             cachedRootGranted = true
             cachedAt = System.currentTimeMillis()
-            App.logger.writeLine("$TAG::isRootGranted", "granted via Shizuku")
             return true
         }
 

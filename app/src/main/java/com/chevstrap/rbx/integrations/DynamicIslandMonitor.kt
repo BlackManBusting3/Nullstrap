@@ -36,6 +36,7 @@ object DynamicIslandMonitor {
 
     private var running = false
     private var currentInfo: DynamicIslandInfo? = null
+    private var cachedAppLabel: Pair<String, String>? = null
 
     private val tickRunnable: Runnable = Runnable {
         if (running) {
@@ -120,6 +121,7 @@ object DynamicIslandMonitor {
 
         sessionsListener = null
         currentInfo = null
+        cachedAppLabel = null
         DynamicIslandOverlay.dismiss()
     }
 
@@ -229,8 +231,9 @@ object DynamicIslandMonitor {
     private fun applicationLabel(
         context: Context,
         packageName: String
-    ): String =
-        try {
+    ): String {
+        cachedAppLabel?.takeIf { it.first == packageName }?.let { return it.second }
+        val label = try {
             val info =
                 context.packageManager.getApplicationInfo(
                     packageName,
@@ -243,6 +246,9 @@ object DynamicIslandMonitor {
         } catch (_: Exception) {
             packageName
         }
+        cachedAppLabel = packageName to label
+        return label
+    }
 
     private fun formatTime(milliseconds: Long): String {
         val totalSeconds =

@@ -24,6 +24,7 @@
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 	<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+	<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
 
 	<uses-permission
 		android:name="android.permission.READ_EXTERNAL_STORAGE"
@@ -90,11 +91,15 @@
 			android:noHistory="true"
 			android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-		<activity
+	<activity
 			android:name=".RecentGameLoadingActivity"
 			android:exported="false"
-			android:screenOrientation="landscape"
-			android:theme="@android:style/Theme.Material.NoActionBar" />
+			android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+	<service
+			android:name=".RecentGameOverlayService"
+			android:exported="false"
+			android:foregroundServiceType="dataSync" />
 
 		<!-- Activity Watcher Service -->
 		<service

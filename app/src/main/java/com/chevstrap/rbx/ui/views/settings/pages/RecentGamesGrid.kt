@@ -32,6 +32,7 @@ import java.util.concurrent.Executors
 object RecentGamesGrid {
     private val loader = Executors.newFixedThreadPool(3)
     private val main = Handler(Looper.getMainLooper())
+    private val pendingThumbnails = mutableMapOf<String, MutableList<java.lang.ref.WeakReference<ImageView>>>()
     private val cache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
@@ -167,6 +168,12 @@ object RecentGamesGrid {
         if (url.isBlank()) return
         target.tag = url
         cache.get(url)?.let { target.setImageBitmap(it); target.imageTintList = null; target.scaleType = ImageView.ScaleType.CENTER_CROP; return }
+        val pending = pendingThumbnails[url]
+        if (pending != null) {
+            pending.add(java.lang.ref.WeakReference(target))
+            return
+        }
+        pendingThumbnails[url] = mutableListOf(java.lang.ref.WeakReference(target))
         loader.execute {
             val bitmap = try {
                 (URL(url).openConnection() as HttpURLConnection).run {
@@ -191,13 +198,17 @@ object RecentGamesGrid {
                         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
                     } finally { disconnect() }
                 }
-            } catch (_: Exception) { null } ?: return@execute
-            cache.put(url, bitmap)
+            } catch (_: Exception) { null }
+            if (bitmap != null) cache.put(url, bitmap)
             main.post {
-                if (target.tag == url) {
-                    target.imageTintList = null
-                    target.scaleType = ImageView.ScaleType.CENTER_CROP
-                    target.setImageBitmap(bitmap)
+                val waiting = pendingThumbnails.remove(url).orEmpty()
+                if (bitmap != null) waiting.forEach { reference ->
+                    val image = reference.get()
+                    if (image != null && image.tag == url) {
+                        image.imageTintList = null
+                        image.scaleType = ImageView.ScaleType.CENTER_CROP
+                        image.setImageBitmap(bitmap)
+                    }
                 }
             }
         }
