@@ -1,55 +1,102 @@
 > [!CAUTION]
-> The only official places to download "Nullstrap" is this GitHub repository. Any other websites offering downloads or claiming to be us are not controlled by us.
-> YOU NEED SHIZUKU/ROOT OR A VIRTUAL SPACE SUCH AS DUALSPACE TO RUN IT! EVERY DATA IS SAVED LOCALLY
+> The only official place to download Nullstrap is this GitHub repository. Any other websites offering downloads or claiming to be us are not controlled by us.
 
+<div align="center">
 
+# Nullstrap
 
-[Discord Server](https://discord.gg/FTfSJfHErX)
+A third-party Android launcher and utility for Roblox, based on [Chevstrap](https://github.com/FrosSky/Chevstrap).
 
-----
+[![License][badge-repo-license]][repo-license]
+[![Downloads (Total)][badge-repo-downloads-total]][repo-releases]
+[![Downloads (Latest)][badge-repo-downloads]][repo-releases]
+[![Version][badge-repo-latest]][repo-latest]
+[![Stars][badge-repo-stars]][repo-stargazer]
+
+[Discord Server](https://discord.gg/FTfSJfHErX) • [Latest Release][repo-latest] • [All Releases][repo-releases]
 
 </div>
 
-#
+---
+
 ## Features
 
-- A practical Discord Rich Presence feature that lets your friends know which Roblox game you're currently playing. However, it uses a Discord Gateway connection, **Use this at your own risk.**
-- See where your server is currently located (via [ipinfo.io](https://ipinfo.io/) API).
-- Game History lets you view games you've previously played and return to the same Roblox server, unless the server has expired, is no longer available, or is a reserved server that cannot be rejoined.
-- Full Third party client support with "Mods" and Auto execute manager
-- Fflags support for normal and modified clients
+- **Discord Rich Presence** — Shows the Roblox game you're currently playing through a Discord Gateway connection. **Use at your own risk.**
+- **Server location** — Shows where your current server is located (via the [ipinfo.io](https://ipinfo.io/) API).
+- **Game history** — View recently played games and rejoin the same server when it is still available (expired, closed, or reserved servers cannot be rejoined).
+- **Recent game launcher** — Quick **Play** from Recent Activity, with a landscape loading screen and optional preferred server region for public joins.
+- **Preferred server region** — Pick a preferred region when joining public games from Nullstrap. Exact server rejoins are unchanged.
+- **Fast Flags (FFlags)** — Configure Fast Flags for supported Roblox clients.
+- **Themes & UI options** — Dark, Light, Midnight, Blossom Light, Blossom Dark, and Blossom Gradient themes, plus Compact GUI and Liquid Glass.
+- **Update checks** — Checks GitHub releases for newer published Nullstrap versions.
+- **Local data** — Settings and app data are stored locally on your device.
+
+## Requirements
+
+- **Android:** 8.0 to 16+
+- **RAM:** 2 GB minimum
+- **Graphics:** OpenGL ES 3.0 or later
+- **Access (feature-dependent):** Shizuku, root (superuser), or a compatible virtual space (such as Dualspace) may be needed for some features/setups.
 
 ## Installation
 
-1. Download the [latest release of Nullstrap](https://github.com/BlackManBusting3/Nullstrap/releases).
+1. Download the latest APK from [**Releases**][repo-latest].
 2. Install the APK on your Android device.
-3. Once installed, open Nullstrap and begin using it.
+3. Open Nullstrap and configure your settings.
 
-## System Requirements
-- OS Version: Android 8.0 through 16+
-- RAM: 2GB minimum
-- Graphics API: OpenGL ES 3.0 or later
+## Setup Notes
 
-## Build
-For building the app locally
-> Prerequisites:
+- **Official downloads only:** Install Nullstrap only from this repository's releases.
+- **Discord RPC:** Rich Presence uses a Discord Gateway connection. Only enable it if you understand and accept the risk.
+- **Permissions/access:** Some features may require Shizuku/root or a compatible virtual space depending on your device and setup.
+- **Virtual spaces:** If you use a virtual space (for example Dualspace), configure it properly for your Roblox client.
+- **Server rejoin:** Game History can only rejoin servers that are still available.
+
+## Building
+
+### Prerequisites
+
 - Android Studio
-- Familiarity with Gradle, Kotlin
+- Android SDK / Gradle toolchain
+- Familiarity with Gradle and Kotlin
 
+### Build locally
+git clone ⁦https://github.com/BlackManBusting3/Nullstrap.git⁩
+cd Nullstrap
+./gradlew assembleDebug
 
-## F.A.Q
+You can also use the repository's **CI (Debug)** GitHub Actions workflow for automated debug testing builds.
 
-#### Q: Is this a malware?
+## FAQ
 
-A: No, it's not malware. The source code is public, so you can check it yourself to make sure it's not doing anything harmful. Just make sure you download it from an official source.
+### Is this malware?
+No. The source code is public, so you can inspect it yourself. Only download Nullstrap from the official GitHub releases page.
 
-#### Q: Can I get banned for using Nullstrap?
+### Can I get banned for using Nullstrap?
+Use Nullstrap responsibly. Avoid modified Roblox clients, exploits, memory manipulation, or unsafe third-party tools. For related context, see: [Why you can't get banned by Chevstrap](https://github.com/FrosSky/Chevstrap/wiki/Why-you-can't-get-banned-by-Chevstrap).
 
-A: No. As long as you have never used modified Roblox clients or process injectors, and only run the native Roblox client available on the [Google Play](https://play.google.com/store/apps/details?id=com.roblox.client), and your Virtual Space doesn’t improperly manipulate the Roblox client’s memory, you should be fine. [learn more here](https://github.com/FrosSky/Chevstrap/wiki/Why-you-can't-get-banned-by-Chevstrap)
+### Does Nullstrap require root?
+Not always. Some features may require root (superuser) or Shizuku. A virtual space such as Dualspace can also work depending on your setup.
 
-#### Q: Does Nullstrap require root access?
+### Why can't I rejoin a server from history?
+The server may be expired, closed, or reserved. Only active, joinable servers can be rejoined.
 
-A: Kinda, It can require root (superuser) / Shizuku access to use RPC or client modification features but a virtual space such as Dualspace can work :D
+## Credits
 
+- Based on [Chevstrap](https://github.com/FrosSky/Chevstrap), which is based on [Bloxstrap](https://github.com/bloxstraplabs/bloxstrap).
+- Thanks to the contributors and community.
 
-[discord-invite]: https://discord.gg/FTfSJfHErX
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
+[badge-repo-license]: https://img.shields.io/github/license/BlackManBusting3/Nullstrap?style=flat-square&color=7C5CFC
+[badge-repo-downloads]: https://img.shields.io/github/downloads/BlackManBusting3/Nullstrap/latest/total?style=flat-square&color=7C5CFC
+[badge-repo-downloads-total]: https://img.shields.io/github/downloads/BlackManBusting3/Nullstrap/total?style=flat-square&color=7C5CFC
+[badge-repo-latest]: https://img.shields.io/github/v/release/BlackManBusting3/Nullstrap?style=flat-square&color=7C5CFC
+[badge-repo-stars]: https://img.shields.io/github/stars/BlackManBusting3/Nullstrap?style=flat-square&color=7C5CFC
+
+[repo-license]: https://github.com/BlackManBusting3/Nullstrap/blob/main/LICENSE
+[repo-releases]: https://github.com/BlackManBusting3/Nullstrap/releases
+[repo-latest]: https://github.com/BlackManBusting3/Nullstrap/releases/latest
+[repo-stargazer]: https://github.com/BlackManBusting3/Nullstrap/stargazers
