@@ -100,11 +100,12 @@ class MainMenuScreen(
     }
 
     private fun setupTheme() {
-        val isDark =
-            App.config.data.appThemeInApp != "light"
+        val isDark = com.chevstrap.rbx.ui.components.FluentTheme.isDark
 
         linearBackground.setBackgroundResource(
-            if (isDark) {
+            if (com.chevstrap.rbx.ui.components.FluentTheme.isBlossom) {
+                com.chevstrap.rbx.ui.components.FluentTheme.blossomBackground
+            } else if (isDark) {
                 R.drawable.background_normal
             } else {
                 R.drawable.background_light

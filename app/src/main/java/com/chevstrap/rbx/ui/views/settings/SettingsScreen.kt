@@ -169,7 +169,7 @@ class SettingsScreen(
         val content = activity.findViewById<LinearLayout?>(R.id.linear1) ?: return
         val radius = GlassStyle.pxFromDp(content, FluentTheme.OVERLAY_RADIUS).toFloat()
         val stroke = GlassStyle.pxFromDp(content, 1f).coerceAtLeast(1)
-        val hasBackground = hasCustomBackground()
+        val hasBackground = hasCustomBackground() || FluentTheme.isBlossom
         val compact = FluentTheme.compactGuiEnabled
         content.background = GradientDrawable().apply {
             if (compact) {
@@ -403,7 +403,13 @@ class SettingsScreen(
             for (index in 0 until button.childCount) {
                 val label = button.getChildAt(index) as? TextView ?: continue
                 label.textSize = 12f
-                label.setTextColor(if (FluentTheme.liquidGlassEnabled) FluentTheme.TEXT.toColorInt() else if (button == buttonClose) Color.WHITE else Color.BLACK)
+                label.setTextColor(when {
+                    FluentTheme.liquidGlassEnabled -> FluentTheme.TEXT.toColorInt()
+                    FluentTheme.isBlossom && button == buttonClose -> FluentTheme.TEXT.toColorInt()
+                    FluentTheme.isBlossom -> FluentTheme.ON_ACCENT.toColorInt()
+                    button == buttonClose -> Color.WHITE
+                    else -> Color.BLACK
+                })
                 label.typeface = if (compact) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT
                 val hMargin = dp(if (compact) 4f else 10f)
                 (label.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
@@ -474,9 +480,10 @@ class SettingsScreen(
         val bg = FluentTheme.BG.toColorInt()
         val divider = FluentTheme.LAYER_STROKE.toColorInt()
         val title = FluentTheme.TEXT.toColorInt()
-        val chrome = if (hasCustomBackground() || FluentTheme.liquidGlassEnabled) ColorUtils.setAlphaComponent(bg, 0xD8) else bg
+        val chrome = if (hasCustomBackground() || FluentTheme.liquidGlassEnabled || FluentTheme.isBlossom) ColorUtils.setAlphaComponent(bg, 0xD8) else bg
 
-        linearBackground?.setBackgroundColor(bg)
+        if (FluentTheme.isBlossom && !hasCustomBackground()) linearBackground?.setBackgroundResource(FluentTheme.blossomBackground)
+        else linearBackground?.setBackgroundColor(bg)
         lineardark?.setBackgroundColor(Color.TRANSPARENT)
         activity.findViewById<View?>(R.id.top_bar)?.setBackgroundColor(chrome)
         bottomNav?.setBackgroundColor(chrome)
@@ -524,7 +531,7 @@ class SettingsScreen(
         activity.window?.decorView?.setBackgroundColor(bg)
         activity.findViewById<View?>(android.R.id.content)?.setBackgroundColor(bg)
         activity.window?.let { window ->
-            val light = App.config.data.appThemeInApp == "light"
+            val light = !FluentTheme.isDark
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 isAppearanceLightStatusBars = light
                 isAppearanceLightNavigationBars = light

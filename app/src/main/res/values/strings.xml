@@ -149,6 +149,9 @@
     <string name="enums_presets_settings_app_theme_in_app_midnight">Midnight</string>
     <string name="enums_presets_settings_app_theme_in_app_dark">Dark</string>
     <string name="enums_presets_settings_app_theme_in_app_light">Light</string>
+    <string name="theme_blossom_light">Blossom Light</string>
+    <string name="theme_blossom_dark">Blossom Dark</string>
+    <string name="theme_blossom_gradient">Blossom Gradient</string>
 
     <!-- Launch menu -->
     <string name="launch_menu_configure_settings">Configure settings</string>

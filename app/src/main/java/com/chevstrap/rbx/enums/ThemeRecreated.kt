@@ -22,6 +22,9 @@ enum class ThemeRecreated(@JvmField val displayName: String) {
             App.appContext!!,
             R.string.enums_presets_settings_app_theme_in_app_light
         )
-    );
+    ),
+    BlossomLight(ResourceManagerEx.getStringOrEmpty(App.appContext!!, R.string.theme_blossom_light)),
+    BlossomDark(ResourceManagerEx.getStringOrEmpty(App.appContext!!, R.string.theme_blossom_dark)),
+    BlossomGradient(ResourceManagerEx.getStringOrEmpty(App.appContext!!, R.string.theme_blossom_gradient));
 
 }

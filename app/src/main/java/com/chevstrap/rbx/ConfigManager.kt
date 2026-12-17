@@ -138,7 +138,10 @@ class ConfigManager private constructor() : JsonManager<ConfigData>() {
         val ThemeRecreates: Map<ThemeRecreated, String> = mapOf(
             ThemeRecreated.Midnight to "midnight",
             ThemeRecreated.Dark to "dark",
-            ThemeRecreated.Light to "light"
+            ThemeRecreated.Light to "light",
+            ThemeRecreated.BlossomLight to "blossom-light",
+            ThemeRecreated.BlossomDark to "blossom-dark",
+            ThemeRecreated.BlossomGradient to "blossom-gradient"
         )
 
         @JvmField
