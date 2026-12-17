@@ -240,7 +240,7 @@ class LauncherHomeFragment : Fragment() {
                     })
                 }
                 val prefs = ctx.getSharedPreferences("first_run_setup", Context.MODE_PRIVATE)
-                if (!prefs.getBoolean("shown", false) && !setupPromptPending) {
+                if (!FluentTheme.compactGuiEnabled && !prefs.getBoolean("shown", false) && !setupPromptPending) {
                     val screen = activity as? androidx.fragment.app.FragmentActivity
                     if (screen != null) {
                         setupPromptPending = true
@@ -321,9 +321,9 @@ class LauncherHomeFragment : Fragment() {
         }
     }
 
-    fun addSection(parent: LinearLayout, text: String?, trailing: String? = null) {
+    fun addSection(parent: LinearLayout, text: String?, trailing: String? = null, compactCollapsed: Boolean = false) {
         val title = text.orEmpty()
-        currentCard = LauncherSampleUi.collapsibleSection(requireContext(), parent, title, trailing)
+        currentCard = LauncherSampleUi.collapsibleSection(requireContext(), parent, title, trailing, defaultCollapsed = FluentTheme.compactGuiEnabled && compactCollapsed)
         currentPanel = null
         currentPanelId = null
         currentSectionTitle = title
@@ -371,7 +371,7 @@ class LauncherHomeFragment : Fragment() {
             if (generation != recentGamesGeneration || recentGamesContainer !== container) return@launch
             container.removeAllViews()
             if (entries.isEmpty()) {
-                container.addView(LauncherSampleUi.row(ctx, NullUiRows.label(ctx, "nullstrap_recent_activity_empty", "No recent games yet"), null, R.drawable.lucide_gamepad_2, null))
+                container.addView(LauncherSampleUi.row(ctx, NullUiRows.label(ctx, "nullstrap_recent_activity_empty", "No recent games yet"), if (FluentTheme.compactGuiEnabled) ctx.getString(R.string.compact_recent_empty_description) else null, R.drawable.lucide_gamepad_2, null))
             } else {
                 container.addView(RecentGamesGrid.create(ctx, entries, dense = false) { refreshRecentGames() })
             }

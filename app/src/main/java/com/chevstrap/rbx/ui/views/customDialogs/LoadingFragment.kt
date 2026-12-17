@@ -11,6 +11,8 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.content.res.ColorStateList
 import android.widget.TextView
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
@@ -34,6 +36,7 @@ class LoadingFragment : DialogFragment() {
     private var textviewLoadingStatus: TextView? = null
     private var progressTrack: FrameLayout? = null
     private var progressFill: View? = null
+    private var progressIndeterminate: ProgressBar? = null
     private var pendingText: String? = null
     private var pendingStatus: String? = null
 
@@ -50,9 +53,13 @@ class LoadingFragment : DialogFragment() {
         pendingStatus = text
         val value = text.orEmpty()
         textviewLoadingStatus?.text = value
-        val ratio = value.filter { it.isDigit() || it == '.' }.toFloatOrNull()?.div(100f)?.coerceIn(0f, 1f)
+        val ratio = Regex("^\\s*(\\d+(?:\\.\\d+)?)%\\s*$").matchEntire(value)
+            ?.groupValues?.get(1)?.toFloatOrNull()?.div(100f)?.coerceIn(0f, 1f)
         val track = progressTrack ?: return
         val fill = progressFill ?: return
+        progressIndeterminate?.visibility = if (ratio == null) View.VISIBLE else View.GONE
+        fill.visibility = if (ratio == null) View.GONE else View.VISIBLE
+        if (ratio == null) textviewLoadingStatus?.text = ""
         track.post {
             val width = track.width
             if (width <= 0) return@post
@@ -119,6 +126,7 @@ class LoadingFragment : DialogFragment() {
         textviewLoadingStatus = view.findViewById(R.id.textview_loadingstatus)
         progressTrack = view.findViewById(R.id.progress_track)
         progressFill = view.findViewById(R.id.progress_fill)
+        progressIndeterminate = view.findViewById(R.id.progress_indeterminate)
 
         val compact = FluentTheme.compactGuiEnabled
         val surface = FluentTheme.SURFACE
@@ -129,6 +137,7 @@ class LoadingFragment : DialogFragment() {
         val subtle = FluentTheme.SUBTLE
         val accent = FluentTheme.ACCENT
         val accentFill = FluentTheme.ACCENT_FILL
+        progressIndeterminate?.indeterminateTintList = ColorStateList.valueOf(accent.toColorInt())
         val radius = dp(if (compact) 14f else 18f).toFloat()
 
         card.background = GradientDrawable().apply {
@@ -189,6 +198,7 @@ class LoadingFragment : DialogFragment() {
         textviewLoadingStatus = null
         progressTrack = null
         progressFill = null
+        progressIndeterminate = null
         super.onDestroyView()
     }
 }

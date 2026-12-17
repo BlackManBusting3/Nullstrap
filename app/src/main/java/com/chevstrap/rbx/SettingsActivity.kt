@@ -139,6 +139,10 @@ class SettingsActivity : AppCompatActivity() {
             .getContentContainer()
 
         findViewById<android.widget.ImageView>(R.id.imageview_search)?.setOnClickListener {
+            if (com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) {
+                showCompactSearch()
+                return@setOnClickListener
+            }
             val pages = arrayOf(
                 SettingsScreenViewModel.PAGE_LAUNCHER,
                 SettingsScreenViewModel.PAGE_FFLAGS,
@@ -176,7 +180,15 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<android.widget.LinearLayout>(
             R.id.button_save
         )?.setOnClickListener {
-            App.config.save()
+            if (com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) {
+                try {
+                    App.config.save()
+                    android.widget.Toast.makeText(this, R.string.compact_settings_saved, android.widget.Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    App.logger.writeException("SettingsActivity::save", e)
+                    android.widget.Toast.makeText(this, R.string.compact_settings_save_failed, android.widget.Toast.LENGTH_LONG).show()
+                }
+            } else App.config.save()
         }
 
         findViewById<android.widget.LinearLayout>(
@@ -185,6 +197,50 @@ class SettingsActivity : AppCompatActivity() {
             launchClient()
         }
     }
+
+    private fun showCompactSearch() {
+        val destinations = listOf(
+            Triple(getString(R.string.menu_nav_launcher), SettingsScreenViewModel.PAGE_LAUNCHER, listOf("menu_integrations_", "menu_behaviour_preferred_")),
+            Triple(getString(R.string.menu_fflags_title), SettingsScreenViewModel.PAGE_FFLAGS, listOf("menu_fflags_")),
+            Triple(getString(R.string.menu_mods_title), SettingsScreenViewModel.PAGE_MODS, listOf("menu_mods_")),
+            Triple(getString(R.string.menu_settings_title), SettingsScreenViewModel.PAGE_SETTINGS, listOf("menu_settings_", "settings_", "menu_behaviour_"))
+        )
+        val items = mutableListOf<Triple<String, String, String>>()
+        destinations.forEach { (label, page, prefixes) ->
+            items.add(Triple(label, label, page))
+            R.string::class.java.fields.forEach { field ->
+                if (field.name.endsWith("_title") && prefixes.any { field.name.startsWith(it) }) {
+                    val title = runCatching { getString(field.getInt(null)) }.getOrNull()
+                    if (!title.isNullOrBlank() && '%' !in title) items.add(Triple(title, label, page))
+                }
+            }
+        }
+        val body = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(24.dp(), 0, 24.dp(), 12.dp())
+        }
+        val results = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        var dialog: android.app.Dialog? = null
+        fun render(query: String) {
+            results.removeAllViews()
+            val matches = items.distinctBy { it.first to it.third }
+                .filter { query.isBlank() || it.first.contains(query, true) || it.second.contains(query, true) }
+                .take(50)
+            if (matches.isEmpty()) results.addView(com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi.label(this, getString(R.string.compact_search_empty), 14f, com.chevstrap.rbx.ui.components.FluentTheme.MUTED))
+            matches.forEach { (title, category, page) ->
+                results.addView(com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi.row(this, title, category, null, null, onClick = {
+                    dialog?.dismiss()
+                    movePage(page)
+                }))
+            }
+        }
+        body.addView(com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi.searchField(this, getString(R.string.compact_search_hint)) { render(it.trim()) })
+        body.addView(results)
+        render("")
+        dialog = FluentDialog.showContent(this, getString(R.string.compact_search_title), body, getString(android.R.string.cancel), subtitle = getString(R.string.compact_search_description))
+    }
+
+    private fun Int.dp(): Int = (this * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun launchClient() {
 

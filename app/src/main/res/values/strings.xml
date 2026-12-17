@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="compact_search_title">Search Nullstrap</string>
+    <string name="compact_search_hint">Search pages and settings</string>
+    <string name="compact_search_description">Select a result to open its page.</string>
+    <string name="compact_search_empty">No matching settings</string>
+    <string name="compact_settings_saved">Settings saved</string>
+    <string name="compact_settings_save_failed">Could not save settings</string>
+    <string name="compact_recent_history_description">See all recently played games</string>
+    <string name="compact_recent_empty_description">Launch an experience to see it here.</string>
+    <string name="compact_game_play">Play</string>
+    <string name="compact_game_play_description">Play %1$s</string>
     <string name="settings_beta_features">Beta Features</string>
     <string name="settings_compact_gui">[Beta] Compact GUI</string>
     <string name="settings_compact_gui_description">Use a tighter layout across the app. Turn this off to return to the previous spacing.</string>

@@ -222,6 +222,17 @@ class SettingsScreen(
         val view = item.container
         val dp = { value: Float -> GlassStyle.pxFromDp(view, value) }
         val compact = FluentTheme.compactGuiEnabled
+        if (compact) {
+            view.isSelected = selected
+            view.contentDescription = item.labelView.text.toString() + if (selected) ", selected" else ""
+            item.iconView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            item.labelView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        } else {
+            view.isSelected = false
+            view.contentDescription = null
+            item.iconView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            item.labelView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
         val radiusDp = if (compact) 10f else FluentTheme.CONTROL_RADIUS
         val fill = GradientDrawable().apply {
             cornerRadius = dp(radiusDp).toFloat()
@@ -272,7 +283,7 @@ class SettingsScreen(
             item.labelView.paddingRight,
             item.labelView.paddingBottom
         )
-        item.labelView.textSize = if (compact) 10f else 11f
+        item.labelView.textSize = 11f
     }
 
     private fun applyCompactChrome() {
@@ -280,6 +291,16 @@ class SettingsScreen(
         val density = activity.resources.displayMetrics.density
         fun dp(value: Float) = (value * density + 0.5f).toInt()
         val title = FluentTheme.TEXT.toColorInt()
+
+        activity.findViewById<ImageView?>(R.id.imageview_search)?.let { search ->
+            search.layoutParams = search.layoutParams.apply {
+                width = dp(if (compact) 48f else 36f)
+                height = dp(if (compact) 48f else 36f)
+            }
+            val padding = dp(if (compact) 15f else 9f)
+            search.setPadding(padding, padding, padding, padding)
+            search.contentDescription = if (compact) activity.getString(R.string.compact_search_hint) else activity.getString(R.string.menu_settings_title)
+        }
 
         activity.findViewById<LinearLayout?>(R.id.top_bar)?.let { bar ->
             bar.minimumHeight = dp(if (compact) 56f else 52f)
@@ -295,7 +316,7 @@ class SettingsScreen(
             if (compact) divider.setBackgroundColor(FluentTheme.BORDER.toColorInt())
         }
         activity.findViewById<LinearLayout?>(R.id.account_pill)?.let { pill ->
-            pill.layoutParams = pill.layoutParams.apply { height = dp(if (compact) 34f else 36f) }
+            pill.layoutParams = pill.layoutParams.apply { height = dp(if (compact) 48f else 36f) }
         }
         activity.findViewById<ImageView?>(R.id.imageview_avatar)?.let { avatar ->
             avatar.layoutParams = avatar.layoutParams.apply {
@@ -362,7 +383,7 @@ class SettingsScreen(
                 if (compact) {
                     width = 0
                     weight = 1f
-                    height = dp(38f)
+                    height = dp(48f)
                     setMargins(dp(3f), 0, dp(3f), 0)
                 } else {
                     width = LinearLayout.LayoutParams.WRAP_CONTENT
@@ -372,7 +393,7 @@ class SettingsScreen(
                 }
             }
             button.gravity = Gravity.CENTER
-            button.minimumHeight = if (compact) dp(38f) else 0
+            button.minimumHeight = if (compact) dp(48f) else 0
             button.setPadding(
                 dp(if (compact) 6f else 8f),
                 dp(if (compact) 0f else 8f),

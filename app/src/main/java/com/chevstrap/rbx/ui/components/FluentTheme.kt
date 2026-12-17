@@ -64,8 +64,12 @@ object FluentTheme {
     }
     private fun theme(compact: String, midnight: String, dark: String, light: String) =
         if (compactGuiEnabled) compact else legacy(midnight, dark, light)
-    private val glassSurface get() = if (isDark) "#80303030" else "#99FFFFFF"
-    private val glassRaised get() = if (isDark) "#99505050" else "#B3FFFFFF"
+    private val glassSurface get() = if (compactGuiEnabled) {
+        if (isDark) "#D91C1C1C" else "#E6FFFFFF"
+    } else if (isDark) "#80303030" else "#99FFFFFF"
+    private val glassRaised get() = if (compactGuiEnabled) {
+        if (isDark) "#E6383838" else "#F2FFFFFF"
+    } else if (isDark) "#99505050" else "#B3FFFFFF"
     private val glassBorder get() = if (isDark) "#55FFFFFF" else "#55FFFFFF"
 
     val BG get() = theme(pick("#09090B", "#09090B", "#FAFAFA"), "#050408", "#09090B", "#F3F3F3")

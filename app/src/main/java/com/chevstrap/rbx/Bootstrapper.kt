@@ -343,13 +343,17 @@ class Bootstrapper(
     ) {
         if (cancelled.get()) return
 
+        if (com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) {
+            handler.post { if (!cancelled.get()) dialog?.setProgress("") }
+        }
+
         val delay = 1000L / (end - start).coerceAtLeast(1)
         for (progress in start..end) {
             if (cancelled.get()) break
 
             handler.post {
                 if (!cancelled.get()) {
-                    dialog?.setProgress("$progress%")
+                    if (!com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) dialog?.setProgress("$progress%")
                 }
             }
 

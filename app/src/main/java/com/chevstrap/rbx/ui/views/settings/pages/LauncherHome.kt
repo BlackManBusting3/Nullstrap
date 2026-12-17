@@ -36,6 +36,13 @@ object LauncherHome {
             MethodAction { NullUiRows.launcherHomeViewModel.launchRoblox() }
         )
 
+        if (com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) {
+            fragment.addSection(parent, NullUiRows.label(context, "nullstrap_recent_activity_title", "Recent activity"))
+            fragment.addRecentGamesGrid()
+            fragment.addButton(context.getString(R.string.menu_integrations_game_history_title), context.getString(R.string.compact_recent_history_description), parent,
+                MethodAction { integrations.serverHistoryDialog() }, R.drawable.lucide_clock)
+        }
+
         fragment.addSection(
             parent,
             NullUiRows.label(
@@ -78,7 +85,7 @@ object LauncherHome {
                     R.string.menu_integrations_section_discord_rich_presence,
                     "Discord Rich Presence"
                 )
-            )
+            ), compactCollapsed = true
         )
 
         fragment.addDiscordAccountRow(MethodAction { integrations.myDiscordAccountPage() })
@@ -198,7 +205,7 @@ object LauncherHome {
                 context,
                 R.string.menu_integrations_title,
                 "Integrations"
-            )
+            ), compactCollapsed = true
         )
 
         fragment.addToggle(
@@ -350,7 +357,7 @@ object LauncherHome {
                 context,
                 R.string.menu_integrations_section_rovalra,
                 "RoValra"
-            )
+            ), compactCollapsed = true
         )
 
         fragment.addButton(
@@ -395,35 +402,30 @@ object LauncherHome {
             R.drawable.lucide_layers
         )
 
-        fragment.addSection(
-            parent,
-            NullUiRows.label(
-                context,
-                "nullstrap_recent_activity_title",
-                "Recent activity"
+        if (!com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) {
+            fragment.addSection(
+                parent,
+                NullUiRows.label(
+                    context,
+                    "nullstrap_recent_activity_title",
+                    "Recent activity"
+                )
             )
-        )
 
-        fragment.addButton(
-            NullUiRows.string(
-                context,
-                R.string.menu_integrations_game_history_title,
-                "Games History"
-            ),
-            NullUiRows.string(
-                context,
-                R.string.menu_integrations_game_history_description
-            ),
-            parent,
-            MethodAction { integrations.serverHistoryDialog() },
-            R.drawable.lucide_clock
-        )
+            fragment.addButton(
+                NullUiRows.string(context, R.string.menu_integrations_game_history_title, "Games History"),
+                NullUiRows.string(context, R.string.menu_integrations_game_history_description),
+                parent,
+                MethodAction { integrations.serverHistoryDialog() },
+                R.drawable.lucide_clock
+            )
 
-        fragment.addRecentGamesGrid()
+            fragment.addRecentGamesGrid()
+        }
 
         fragment.addSection(
             parent,
-            NullUiRows.label(context, "nullstrap_playtime_title", "Playtime")
+            NullUiRows.label(context, "nullstrap_playtime_title", "Playtime"), compactCollapsed = true
         )
 
         fragment.addToggle(

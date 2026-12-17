@@ -102,6 +102,17 @@ object RecentGamesGrid {
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(3f) })
             addView(LauncherSampleUi.label(context, lastPlayed(entry), if (dense) 10f else 11f, FluentTheme.SUBTLE).apply { maxLines = 2 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(2f) })
+            if (FluentTheme.compactGuiEnabled) {
+                addView(LauncherSampleUi.smallButton(context, context.getString(R.string.compact_game_play)) {
+                    try {
+                        entry.copy(jobId = "", serverType = ServerType.PUBLIC).rejoin(context)
+                    } catch (e: Exception) {
+                        App.logger.writeException("RecentGamesGrid::launch", e)
+                        Toast.makeText(context, "Could not launch game", Toast.LENGTH_SHORT).show()
+                    }
+                }.apply { contentDescription = context.getString(R.string.compact_game_play_description, entry.name.ifBlank { "Place ${entry.placeId}" }) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(48f)).apply { topMargin = px(4f) })
+            }
         }
     }
 

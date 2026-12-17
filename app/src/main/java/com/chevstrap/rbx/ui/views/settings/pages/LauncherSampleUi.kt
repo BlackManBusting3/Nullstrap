@@ -190,10 +190,10 @@ object LauncherSampleUi {
         }
     }
 
-    fun collapsibleSection(context: Context, parent: LinearLayout, title: String, trailing: String? = null, action: View? = null, body: LinearLayout = group(context)): LinearLayout {
+    fun collapsibleSection(context: Context, parent: LinearLayout, title: String, trailing: String? = null, action: View? = null, body: LinearLayout = group(context), defaultCollapsed: Boolean = false): LinearLayout {
         val prefs = context.getSharedPreferences(SECTION_PREFS, Context.MODE_PRIVATE)
         val key = title.lowercase()
-        var collapsed = prefs.getBoolean(key, false)
+        var collapsed = prefs.getBoolean(key, defaultCollapsed)
         val pad = px(context, FluentTheme.density(6f, 8f))
 
         val chevron = ImageView(context).apply {
