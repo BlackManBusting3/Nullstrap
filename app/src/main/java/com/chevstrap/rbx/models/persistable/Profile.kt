@@ -13,5 +13,7 @@ data class Profile(
     var flags: Map<String, String> = emptyMap(),
     var modFileNames: List<String> = emptyList(),
     var virtualSpacePackage: String = "",
-    var region: String = "auto"
+    var region: String = "auto",
+    var builtInTweaks: Map<String, Boolean>? = null,
+    var enabledMods: List<String>? = null
 )

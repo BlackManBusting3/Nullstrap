@@ -4,6 +4,8 @@ import com.chevstrap.rbx.App
 import com.chevstrap.rbx.integrations.ExperienceSessionBus
 import com.chevstrap.rbx.models.entities.ActivityData
 import java.util.concurrent.ConcurrentHashMap
+import android.os.Handler
+import android.os.Looper
 
 /**
  * Turns watcher session events into persisted playtime rows. Sessions are keyed by place+job so a
@@ -17,10 +19,19 @@ object PlaytimeRecorder : ExperienceSessionBus.Listener {
         val universeId: Long,
         val name: String,
         val creator: String,
-        val startedAt: Long
+        val startedAt: Long,
+        val data: ActivityData
     )
 
     private val active = ConcurrentHashMap<String, ActiveSession>()
+    private val handler = Handler(Looper.getMainLooper())
+    private val checkpoint = object : Runnable {
+        override fun run() {
+            val now = System.currentTimeMillis()
+            active.values.forEach { persist(it, now) }
+            if (active.isNotEmpty()) handler.postDelayed(this, 60_000L)
+        }
+    }
     @Volatile
     private var installed = false
 
@@ -43,8 +54,11 @@ object PlaytimeRecorder : ExperienceSessionBus.Listener {
             universeId = data.universeId,
             name = details?.name.orEmpty(),
             creator = details?.creator?.name.orEmpty(),
-            startedAt = data.timeJoined?.time ?: System.currentTimeMillis()
+            startedAt = data.timeJoined?.time ?: System.currentTimeMillis(),
+            data = data
         )
+        handler.removeCallbacks(checkpoint)
+        handler.postDelayed(checkpoint, 60_000L)
     }
 
     override fun onSessionEnded(data: ActivityData, reason: ExperienceSessionBus.EndReason) {
@@ -54,11 +68,18 @@ object PlaytimeRecorder : ExperienceSessionBus.Listener {
         val endedAt = maxOf(end, session.startedAt)
         if (endedAt - session.startedAt < MIN_SESSION_MILLIS) return
 
+        persist(session, endedAt)
+        if (active.isEmpty()) handler.removeCallbacks(checkpoint)
+    }
+
+    private fun persist(session: ActiveSession, endedAt: Long) {
+        if (endedAt - session.startedAt < MIN_SESSION_MILLIS) return
+        val data = session.data
         val details = data.universeDetails?.data
         PlaytimeStore.record(
             PlaySession(
                 placeId = session.placeId,
-                universeId = session.universeId,
+                universeId = data.universeId.takeIf { it != 0L } ?: session.universeId,
                 name = details?.name?.takeIf { it.isNotBlank() } ?: session.name,
                 creator = details?.creator?.name?.takeIf { it.isNotBlank() } ?: session.creator,
                 startedAt = session.startedAt,

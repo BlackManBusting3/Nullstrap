@@ -81,11 +81,11 @@ class SettingsHomeFragment : Fragment() {
                 val current = App.config.data
                 val changed = (current.flagTweakFlags.keys + profile.flags.keys).filter { current.flagTweakFlags[it] != profile.flags[it] }
                 val detail = "This profile contains ${profile.flags.size} FastFlags.\n" +
-                    "Region: ${current.preferredRegion} → ${profile.region}\n" +
+                    "Region preference (not applied to matchmaking): ${current.preferredRegion} → ${profile.region}\n" +
                     "Virtual space: ${current.virtualSpacePackage.ifBlank { "default" }} → ${profile.virtualSpacePackage.ifBlank { "default" }}\n" +
                     "Flag changes: ${changed.size}\n" + changed.joinToString("\n") { key ->
                         "$key: ${current.flagTweakFlags[key] ?: "(absent)"} → ${profile.flags[key] ?: "(absent)"}"
-                    } + "\n\nSaved mod filenames: ${profile.modFileNames.size}; mod files are not applied by profile switching."
+                    } + "\n\nSaved mod selections: ${profile.enabledMods?.size ?: 0}. Apply FastFlags on the FastFlags page after switching."
                 FluentDialog.showText(screen, profile.name, detail, getString(android.R.string.ok))
             }
         }, getString(android.R.string.cancel))

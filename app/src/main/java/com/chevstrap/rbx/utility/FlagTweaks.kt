@@ -8,7 +8,7 @@ object FlagTweaks {
     private const val FLAGS_PATH = "/data/local/tmp/ClientAppSettings.json"
     private const val BACKUP_PATH = "/data/local/tmp/flagtweaks_refresh_backup"
     private const val FPS_PROP = "debug.graphics.game_default_frame_rate.disabled"
-    private const val ROBLOX_PACKAGE = "com.roblox.client"
+    private val robloxPackage: String get() = com.chevstrap.rbx.appDirectories.RobloxClientData().executablePackage
     private const val TIMEOUT_MS = 20_000L
 
     data class Tweaks(
@@ -127,7 +127,7 @@ object FlagTweaks {
             script.append("chmod 0644 $FLAGS_PATH\n")
         }
         script.append(if (tweaks.fps) fpsOnScript() else fpsOffScript())
-        script.append("am force-stop $ROBLOX_PACKAGE >/dev/null 2>&1 || true\n")
+        script.append("am force-stop $robloxPackage >/dev/null 2>&1 || true\n")
         script.append("echo 'Flags applied.'\n")
 
         return runShell(script.toString())
@@ -149,7 +149,7 @@ object FlagTweaks {
             "set -e\n" +
                 "rm -f $FLAGS_PATH $FLAGS_PATH.new\n" +
                 fpsOffScript() +
-                "am force-stop $ROBLOX_PACKAGE >/dev/null 2>&1 || true\n" +
+                "am force-stop $robloxPackage >/dev/null 2>&1 || true\n" +
                 "echo 'All applied flags removed.'"
         )
     }

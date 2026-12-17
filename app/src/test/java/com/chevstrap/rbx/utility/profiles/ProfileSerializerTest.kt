@@ -17,7 +17,9 @@ class ProfileSerializerTest {
                 flags = linkedMapOf("DFIntTaskSchedulerTargetFps" to "240"),
                 modFileNames = listOf("font.txt", "sky.txt"),
                 virtualSpacePackage = "com.roblox.client.clone",
-                region = "EU"
+                region = "EU",
+                builtInTweaks = mapOf("fps" to true, "grass" to false),
+                enabledMods = listOf("builtin:ai", "custom:example.lua")
             ),
             Profile(id = "p2", name = "Default")
         )

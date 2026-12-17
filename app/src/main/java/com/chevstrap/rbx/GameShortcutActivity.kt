@@ -2,7 +2,7 @@ package com.chevstrap.rbx
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
+import android.app.Activity
 import com.chevstrap.rbx.models.entities.ActivityData
 import com.chevstrap.rbx.utility.FlagTweaks
 
@@ -10,7 +10,7 @@ import com.chevstrap.rbx.utility.FlagTweaks
  * Entry point for pinned home-screen game shortcuts. Starts the watcher (so RPC/FFlags context is
  * active) and then opens the requested experience through the normal Roblox deeplink.
  */
-class GameShortcutActivity : AppCompatActivity() {
+class GameShortcutActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -19,20 +19,26 @@ class GameShortcutActivity : AppCompatActivity() {
             val jobId = intent?.getStringExtra(EXTRA_JOB_ID).orEmpty()
 
             if (placeId != 0L) {
-                if (CustomWatcher.isWatchingEnabled()) {
-                    WatcherService.start(applicationContext)
-                }
-                reapplyFastFlags()
-                val data = ActivityData("")
-                data.placeId = placeId
-                data.jobId = jobId
-                data.rejoinServer(this)
+                Thread {
+                    reapplyFastFlags()
+                    runOnUiThread {
+                        try {
+                            if (CustomWatcher.isWatchingEnabled()) WatcherService.start(applicationContext)
+                            val data = ActivityData("")
+                            data.placeId = placeId
+                            data.jobId = jobId
+                            data.rejoinServer(this)
+                        } catch (e: Exception) {
+                            App.logger.writeException("GameShortcutActivity::launch", e)
+                        } finally { finish() }
+                    }
+                }.start()
+                return
             }
         } catch (e: Exception) {
             App.logger.writeException("GameShortcutActivity::onCreate", e)
-        } finally {
-            finish()
         }
+        finish()
     }
 
     /**
@@ -45,20 +51,15 @@ class GameShortcutActivity : AppCompatActivity() {
         val customFlags = App.config.data.flagTweakFlags
         if (tweaks.selectedCount == 0 && customFlags.isEmpty()) return
 
-        Thread {
-            try {
-                if (FlagTweaks.refreshMode() == FlagTweaks.Mode.NONE) return@Thread
-                val result = FlagTweaks.apply(tweaks, customFlags)
-                if (!result.success) {
-                    App.logger.writeLine(
-                        "GameShortcutActivity",
-                        "Could not reapply FastFlags: ${result.output}"
-                    )
-                }
-            } catch (e: Exception) {
-                App.logger.writeException("GameShortcutActivity::reapplyFastFlags", e)
+        try {
+            if (FlagTweaks.refreshMode() == FlagTweaks.Mode.NONE) return
+            val result = FlagTweaks.apply(tweaks, customFlags)
+            if (!result.success) {
+                App.logger.writeLine("GameShortcutActivity", "Could not reapply FastFlags: ${result.output}")
             }
-        }.start()
+        } catch (e: Exception) {
+            App.logger.writeException("GameShortcutActivity::reapplyFastFlags", e)
+        }
     }
 
     companion object {

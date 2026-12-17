@@ -129,6 +129,8 @@ class CustomWatcher private constructor() {
         fun isWatchingEnabled(): Boolean {
             val data = App.config.data
             return data.showGameActivity ||
+                    data.afkAutoRejoinEnabled ||
+                    data.playtimeTrackingEnabled ||
                     data.serverLocationIndicatorEnabled ||
                     data.activityTrackerEnabled ||
                     data.fpsOverlayEnabled ||

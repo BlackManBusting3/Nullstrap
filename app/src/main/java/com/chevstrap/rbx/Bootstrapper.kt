@@ -157,6 +157,19 @@ class Bootstrapper(
                 App.config.data.discordSetOnlineStatus
             )
 
+            val context = App.appContext
+            val tweaks = com.chevstrap.rbx.utility.FlagTweaks.currentTweaks()
+            val flags = App.config.data.flagTweakFlags
+            val fingerprint = tweaks.toString() + "|" + flags.toSortedMap().toString()
+            val preferences = context?.getSharedPreferences("fflag_apply_status", Context.MODE_PRIVATE)
+            val previous = preferences?.getString("fingerprint", null)
+            if ((previous != null || tweaks.selectedCount > 0 || flags.isNotEmpty()) && previous != fingerprint &&
+                com.chevstrap.rbx.utility.FlagTweaks.refreshMode() != com.chevstrap.rbx.utility.FlagTweaks.Mode.NONE) {
+                val result = com.chevstrap.rbx.utility.FlagTweaks.apply(tweaks, flags)
+                if (!result.success) throw IllegalStateException(result.output)
+                preferences?.edit()?.putString("fingerprint", fingerprint)?.apply()
+            }
+
             App.logger.writeLine(
                 log,
                 "Applying changes"

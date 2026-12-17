@@ -140,12 +140,9 @@ class GamesHistoryFragment : Fragment() {
             onSubmit = { value ->
                 val placeId = value.trim().toLongOrNull()
                 if (placeId != null) {
-                    val ok = GameShortcuts.pinPlace(ctx, placeId, "Place $placeId")
-                    android.widget.Toast.makeText(
-                        ctx,
-                        if (ok) "Shortcut requested" else "Could not pin shortcut",
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
+                    GameShortcuts.pinPlaceAsync(ctx, placeId, "Place $placeId") { ok ->
+                        android.widget.Toast.makeText(ctx, if (ok) "Shortcut requested" else "Could not pin shortcut", android.widget.Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         )
@@ -227,12 +224,9 @@ class GamesHistoryFragment : Fragment() {
         card.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
         card.addView(LauncherSampleUi.iconButton(ctx, R.drawable.lucide_house, LauncherSampleUi.MUTED) {
-            val ok = GameShortcuts.pin(ctx, entry)
-            android.widget.Toast.makeText(
-                ctx,
-                if (ok) "Shortcut requested" else "Could not pin shortcut",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
+            GameShortcuts.pinAsync(ctx, entry) { ok ->
+                android.widget.Toast.makeText(ctx, if (ok) "Shortcut requested" else "Could not pin shortcut", android.widget.Toast.LENGTH_SHORT).show()
+            }
         }, LinearLayout.LayoutParams(px(34f), px(34f)).apply { marginStart = px(6f) })
 
         card.addView(LauncherSampleUi.accentButton(ctx, ResourceManagerEx.getStringOrEmpty(ctx, R.string.context_menu_game_history_rejoin), R.drawable.lucide_play) {

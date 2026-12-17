@@ -9,6 +9,15 @@ import java.time.ZoneId
 class PlaytimeCalculatorTest {
 
     @Test
+    fun sessionCrossingMidnightCountsBothDays() {
+        val zone = ZoneId.of("UTC")
+        val start = Instant.parse("2024-01-01T23:30:00Z").toEpochMilli()
+        val end = Instant.parse("2024-01-02T00:30:00Z").toEpochMilli()
+        val summary = PlaytimeCalculator.summarize(listOf(PlaySession(1, 1, "", "", start, end)), end, zone = zone)
+        assertEquals(2, summary.dailyStreak)
+    }
+
+    @Test
     fun streakUsesLocalCalendarDaysAcrossDaylightSaving() {
         val zone = ZoneId.of("America/New_York")
         val first = Instant.parse("2024-03-10T04:30:00Z").toEpochMilli()

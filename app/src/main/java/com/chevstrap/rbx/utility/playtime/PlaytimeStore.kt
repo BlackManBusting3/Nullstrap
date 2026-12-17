@@ -21,6 +21,8 @@ object PlaytimeStore {
         if (session.startedAt <= 0L || session.endedAt <= session.startedAt) return
         synchronized(lock) {
             val sessions = readAll().toMutableList()
+            if (sessions.any { it.placeId == session.placeId && it.startedAt == session.startedAt && it.endedAt > session.endedAt }) return
+            sessions.removeAll { it.placeId == session.placeId && it.startedAt == session.startedAt }
             sessions.add(session)
             write(sessions)
         }

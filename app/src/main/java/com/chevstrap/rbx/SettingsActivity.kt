@@ -809,12 +809,16 @@ class SettingsActivity : AppCompatActivity() {
 
         autoexecFolderLauncher = registerForActivityResult(OpenDocumentTree()) { uri ->
             if (uri == null) return@registerForActivityResult
-            val path = treeUriToPath(uri)
-            if (path == null) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            } catch (e: SecurityException) {
                 Frontend.showMessageBox(this, getString(R.string.menu_settings_autoexec_folder_invalid))
                 return@registerForActivityResult
             }
-            setAutoexecuteDir(path)
+            App.config.data.autoexecuteTreeUri = uri.toString()
+            App.config.data.autoexecuteDir = treeUriToPath(uri) ?: uri.toString()
+            App.config.save()
+            refreshCurrentPage()
         }
     }
 
@@ -827,6 +831,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     fun setAutoexecuteDir(path: String) {
+        App.config.data.autoexecuteTreeUri = ""
         App.config.data.autoexecuteDir = path
         App.config.save()
         refreshCurrentPage()

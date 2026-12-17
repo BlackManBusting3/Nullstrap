@@ -82,8 +82,9 @@ object RecentGamesGrid {
             contentDescription = "${entry.name.ifBlank { "Place ${entry.placeId}" }}${if (isFavorite(context, entry)) ", favorite" else ""}, ${sessionText(entry, active)}, ${lastPlayed(entry)}. Tap for game actions."
             setOnClickListener { showActions(context, entry, onFavoritesChanged) }
             setOnLongClickListener {
-                val pinned = GameShortcuts.pin(context, entry)
-                Toast.makeText(context, if (pinned) "Shortcut requested" else "Could not pin shortcut", Toast.LENGTH_SHORT).show()
+                GameShortcuts.pinAsync(context, entry) { pinned ->
+                    Toast.makeText(context, if (pinned) "Shortcut requested" else "Could not pin shortcut", Toast.LENGTH_SHORT).show()
+                }
                 true
             }
             val image = SquareImage(context).apply {
@@ -138,7 +139,9 @@ object RecentGamesGrid {
             onFavoritesChanged?.invoke()
         })
         actions.add(FluentDialog.Item("Pin shortcut") {
-            Toast.makeText(context, if (GameShortcuts.pin(context, entry)) "Shortcut requested" else "Could not pin shortcut", Toast.LENGTH_SHORT).show()
+            GameShortcuts.pinAsync(context, entry) { pinned ->
+                Toast.makeText(context, if (pinned) "Shortcut requested" else "Could not pin shortcut", Toast.LENGTH_SHORT).show()
+            }
         })
         FluentDialog.showList(activity, entry.name.ifBlank { "Place ${entry.placeId}" }, actions, context.getString(android.R.string.cancel))
     }

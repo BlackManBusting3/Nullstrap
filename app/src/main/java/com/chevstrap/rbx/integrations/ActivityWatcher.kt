@@ -53,6 +53,9 @@ class ActivityWatcher {
     var data: ActivityData? = null
 
     private var lastServerOverlayKey: String? = null
+    private var idleDisconnectDetected = false
+    private var pendingDisconnect: ActivityData? = null
+    private var pendingDisconnectAt = 0L
 
     @Volatile
     private var currentLogName: String? = null
@@ -658,6 +661,17 @@ class ActivityWatcher {
 
     private fun handleLogEntry(line: String) {
         val tag = "ActivityWatcher::handleLogEntry"
+        val lowerLine = line.lowercase()
+        if ((lowerLine.contains("idle") || lowerLine.contains("idled")) &&
+            (lowerLine.contains("disconnect") || lowerLine.contains("kick") || lowerLine.contains("timeout") || lowerLine.contains("error"))) {
+            idleDisconnectDetected = true
+            val pending = pendingDisconnect
+            if (pending != null && System.currentTimeMillis() - pendingDisconnectAt < 30_000L) {
+                pendingDisconnect = null
+                idleDisconnectDetected = false
+                ExperienceSessionBus.sessionEnded(pending, ExperienceSessionBus.EndReason.DISCONNECT)
+            }
+        }
         val joinServer = "[FLog::Output] ! Joining game"
         val leaveServer = "[FLog::Network] Time to disconnect replication data"
         val connection = "Info [DFLog::NetworkClient] Connection accepted from"
@@ -682,6 +696,8 @@ class ActivityWatcher {
 
         try {
             if (line.contains(leavingRoblox)) {
+                pendingDisconnect = null
+                idleDisconnectDetected = false
                 endRobloxSession("Roblox closed")
                 return
             }
@@ -691,11 +707,18 @@ class ActivityWatcher {
                 activityData.placeId != 0L &&
                 line.contains(leaveServer)
             ) {
-                finishActiveActivity(ExperienceSessionBus.EndReason.DISCONNECT)
+                if (!idleDisconnectDetected) {
+                    pendingDisconnect = activityData
+                    pendingDisconnectAt = System.currentTimeMillis()
+                }
+                finishActiveActivity(if (idleDisconnectDetected) ExperienceSessionBus.EndReason.DISCONNECT else ExperienceSessionBus.EndReason.UNKNOWN)
+                idleDisconnectDetected = false
                 return
             }
 
             if (line.contains(joinServer)) {
+                idleDisconnectDetected = false
+                pendingDisconnect = null
                 lastServerOverlayKey = null
 
                 if (isInExperience || activityData.placeId != 0L) {

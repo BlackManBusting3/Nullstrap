@@ -89,7 +89,7 @@ abstract class CommonAppData {
 
     fun getAccessMode(): RobloxAccessMode {
         var rootCandidate: String? = null
-        for (pkg in KNOWN_ROBLOX_PACKAGES) {
+        for (pkg in candidatePackages()) {
             val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
             if (isDirectDirReadable(dir)) {
                 App.logger.writeLine("CommonAppData::getAccessMode", "DIRECT via $pkg ($dir)")
@@ -131,14 +131,16 @@ abstract class CommonAppData {
         }
     }
 
-    fun logDirsForAllPackages(): List<String> = KNOWN_ROBLOX_PACKAGES.mapNotNull { pkg -> executablePathForPackage(pkg)?.let { "$it/logs" } }
+    private fun candidatePackages(): List<String> = (listOfNotNull(executablePackage) + KNOWN_ROBLOX_PACKAGES).distinct()
+
+    fun logDirsForAllPackages(): List<String> = candidatePackages().mapNotNull { pkg -> executablePathForPackage(pkg)?.let { "$it/logs" } }
 
     fun findWorkingPackage(): String? {
-        for (pkg in KNOWN_ROBLOX_PACKAGES) {
+        for (pkg in candidatePackages()) {
             val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
             if (isDirectDirReadable(dir)) return pkg
         }
-        for (pkg in KNOWN_ROBLOX_PACKAGES) {
+        for (pkg in candidatePackages()) {
             val dir = getDataDirForPackage(pkg, includeFiles = false) ?: continue
             if (isRootDirReadable(dir)) return pkg
         }

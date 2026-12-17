@@ -70,7 +70,12 @@ object PlaytimeCalculator {
             }
             .sortedByDescending { it.totalMillis }
 
-        val days = completed.map { dayKey(it.startedAt, zone) }.toSortedSet()
+        val days = sortedSetOf<Long>()
+        completed.forEach { session ->
+            val first = dayKey(session.startedAt, zone)
+            val last = dayKey(session.endedAt - 1, zone)
+            for (day in first..last) days.add(day)
+        }
         val streak = dailyStreak(days, now, zone)
 
         return PlaytimeSummary(

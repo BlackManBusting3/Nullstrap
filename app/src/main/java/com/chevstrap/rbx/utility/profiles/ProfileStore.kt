@@ -3,6 +3,9 @@ package com.chevstrap.rbx.utility.profiles
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.models.persistable.Profile
 import java.util.UUID
+import com.chevstrap.rbx.utility.FlagTweaks
+import com.chevstrap.rbx.ui.viewModels.settings.pages.ModsViewModel
+import com.chevstrap.rbx.ui.viewModels.settings.pages.UserModsStore
 
 /**
  * CRUD/apply layer for FastFlag + mod + virtual space profiles.
@@ -19,7 +22,10 @@ object ProfileStore {
             id = DEFAULT_ID,
             name = "Default",
             flags = App.config.data.flagTweakFlags,
-            region = App.config.data.preferredRegion
+            region = App.config.data.preferredRegion,
+            virtualSpacePackage = App.config.data.virtualSpacePackage,
+            builtInTweaks = snapshotTweaks(),
+            enabledMods = snapshotMods()
         )
         App.config.data.profiles = listOf(fallback)
         App.config.data.activeProfileId = DEFAULT_ID
@@ -61,7 +67,10 @@ object ProfileStore {
             id = "p_${UUID.randomUUID().toString().take(8)}",
             name = trimmed,
             flags = App.config.data.flagTweakFlags,
-            region = App.config.data.preferredRegion
+            region = App.config.data.preferredRegion,
+            virtualSpacePackage = App.config.data.virtualSpacePackage,
+            builtInTweaks = snapshotTweaks(),
+            enabledMods = snapshotMods()
         )
         upsert(profile)
         return profile
@@ -74,7 +83,9 @@ object ProfileStore {
             name = name.trim().ifBlank { "Profile" },
             flags = App.config.data.flagTweakFlags,
             region = App.config.data.preferredRegion,
-            virtualSpacePackage = App.config.data.virtualSpacePackage
+            virtualSpacePackage = App.config.data.virtualSpacePackage,
+            builtInTweaks = snapshotTweaks(),
+            enabledMods = snapshotMods()
         )
         upsert(profile)
         return profile
@@ -86,6 +97,33 @@ object ProfileStore {
             App.config.data.preferredRegion = profile.region
         }
         App.config.data.virtualSpacePackage = profile.virtualSpacePackage
+        profile.builtInTweaks?.let { tweaks ->
+            App.config.data.flagTweakFps = tweaks["fps"] == true
+            App.config.data.flagTweakFpsCounter = tweaks["fpsCounter"] == true
+            App.config.data.flagTweakSky = tweaks["sky"] == true
+            App.config.data.flagTweakGrass = tweaks["grass"] == true
+            App.config.data.flagTweakShadows = tweaks["shadows"] == true
+            App.config.data.flagTweakTextures = tweaks["textures"] == true
+        }
+        profile.enabledMods?.takeIf { com.chevstrap.rbx.utility.AutoexecStore.isAvailable() }?.let { saved ->
+            val mods = ModsViewModel()
+            try {
+                if (mods.aiAgentsEnabled != ("builtin:ai" in saved)) mods.aiAgentsEnabled = "builtin:ai" in saved
+                if (mods.mspaintEnabled != ("builtin:mspaint" in saved)) mods.mspaintEnabled = "builtin:mspaint" in saved
+                if (mods.nullGuiEnabled != ("builtin:nullgui" in saved)) mods.nullGuiEnabled = "builtin:nullgui" in saved
+                UserModsStore.listSummaries().forEach { mod ->
+                    val shouldEnable = "custom:${mod.fileName}" in saved
+                    if (mods.isUserModEnabled(mod.fileName) != shouldEnable) {
+                        val content = if (shouldEnable) UserModsStore.readLoadstring(mod.fileName).orEmpty() else ""
+                        if (!mods.setUserModEnabled(mod.fileName, content, shouldEnable)) {
+                            App.logger.writeLine("ProfileStore::apply", "Could not update mod ${mod.fileName}")
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                App.logger.writeException("ProfileStore::apply", e)
+            }
+        }
         App.config.data.activeProfileId = profile.id
         App.saveConfigIfChanged()
     }
@@ -98,6 +136,28 @@ object ProfileStore {
         profiles()
         if (App.config.data.preferredRegion.isBlank()) {
             App.config.data.preferredRegion = DEFAULT_REGION
+        }
+    }
+
+    private fun snapshotTweaks(): Map<String, Boolean> = FlagTweaks.currentTweaks().let {
+        mapOf("fps" to it.fps, "fpsCounter" to it.fpsCounter, "sky" to it.sky,
+            "grass" to it.grass, "shadows" to it.shadows, "textures" to it.textures)
+    }
+
+    private fun snapshotMods(): List<String>? {
+        return try {
+            if (!com.chevstrap.rbx.utility.AutoexecStore.isAvailable()) return null
+            val mods = ModsViewModel()
+            buildList {
+                if (mods.aiAgentsEnabled) add("builtin:ai")
+                if (mods.mspaintEnabled) add("builtin:mspaint")
+                if (mods.nullGuiEnabled) add("builtin:nullgui")
+                UserModsStore.listSummaries().filter { mods.isUserModEnabled(it.fileName) }
+                    .forEach { add("custom:${it.fileName}") }
+            }
+        } catch (e: Exception) {
+            App.logger.writeException("ProfileStore::snapshotMods", e)
+            null
         }
     }
 }

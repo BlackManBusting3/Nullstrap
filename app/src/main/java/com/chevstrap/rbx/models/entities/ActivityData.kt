@@ -325,6 +325,7 @@ class ActivityData(machineAddress: String? = "") {
     fun rejoinServer(context: Context) {
         App.logger.writeLine(LOG_IDENTIFIER, "Rejoining server via deeplink: ${getInviteDeeplink("")}")
         val intent = Intent(Intent.ACTION_VIEW, getInviteDeeplink("").toUri())
+        intent.setPackage(com.chevstrap.rbx.appDirectories.RobloxClientData().executablePackage)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     }

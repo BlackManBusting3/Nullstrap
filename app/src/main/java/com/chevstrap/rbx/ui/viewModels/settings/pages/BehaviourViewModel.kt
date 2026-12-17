@@ -62,6 +62,7 @@ class BehaviourViewModel {
             App.config.data.afkAutoRejoinEnabled = value
             App.saveConfigIfChanged()
             if (!value) com.chevstrap.rbx.utility.AfkRejoinService.stop(App.appContext)
+            else App.appContext?.let { com.chevstrap.rbx.WatcherService.start(it) }
         }
 
     var afkAutoRejoinCooldownSeconds: String
@@ -83,5 +84,6 @@ class BehaviourViewModel {
         set(value) {
             App.config.data.playtimeTrackingEnabled = value
             App.saveConfigIfChanged()
+            if (value) App.appContext?.let { com.chevstrap.rbx.WatcherService.start(it) }
         }
 }
