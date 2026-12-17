@@ -15,9 +15,11 @@ import android.widget.TextView
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.DialogFragment
-import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
+import com.chevstrap.rbx.extensions.ResourceManagerEx
+import com.chevstrap.rbx.ui.components.ComponentUtils
 import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.views.settings.pages.LauncherSampleUi
 import kotlin.math.max
 
 class LoadingFragment : DialogFragment() {
@@ -32,16 +34,20 @@ class LoadingFragment : DialogFragment() {
     private var textviewLoadingStatus: TextView? = null
     private var progressTrack: FrameLayout? = null
     private var progressFill: View? = null
+    private var pendingText: String? = null
+    private var pendingStatus: String? = null
 
     fun setMessageboxListener(listener: MessageLoadingListener) {
         this.listener = listener
     }
 
     fun setMessageText(text: String?) {
+        pendingText = text
         textviewTaskCurrently?.text = text.orEmpty()
     }
 
     fun setMessageStatus(text: String?) {
+        pendingStatus = text
         val value = text.orEmpty()
         textviewLoadingStatus?.text = value
         val ratio = value.filter { it.isDigit() || it == '.' }.toFloatOrNull()?.div(100f)?.coerceIn(0f, 1f)
@@ -65,9 +71,9 @@ class LoadingFragment : DialogFragment() {
             d.setCanceledOnTouchOutside(false)
             d.window?.let { window ->
                 window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
-                window.setDimAmount(if (FluentTheme.isDark) 0.72f else 0.35f)
+                if (FluentTheme.compactGuiEnabled) window.setDimAmount(if (FluentTheme.isDark) 0.72f else 0.35f)
                 val screenWidth = resources.displayMetrics.widthPixels
-                val margin = (screenWidth * 0.08f).toInt()
+                val margin = if (FluentTheme.compactGuiEnabled) (screenWidth * 0.08f).toInt() else dp(16f)
                 val maxWidth = (resources.displayMetrics.density * 420f).toInt()
                 val finalWidth = minOf(screenWidth - margin * 2, maxWidth)
                 val params = window.attributes
@@ -85,6 +91,21 @@ class LoadingFragment : DialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        if (!FluentTheme.compactGuiEnabled) {
+            val view = inflater.inflate(R.layout.loading_fragment_legacy, container, false)
+            val actions = view.findViewById<LinearLayout>(R.id.legacy_loading_actions)
+            val button = ComponentUtils.addSmallButton(requireContext(), ResourceManagerEx.getStringOrEmpty(requireContext(), R.string.common_cancel), actions)
+            if (button.buttonView?.parent == null) actions.addView(button.buttonView)
+            button.buttonOne?.setOnClickListener { listener?.onCancelClicked(); dismissAllowingStateLoss() }
+            view.findViewById<LinearLayout>(R.id.legacy_loading_card).background = LauncherSampleUi.rounded(requireContext(), FluentTheme.SURFACE, FluentTheme.CARD_RADIUS, FluentTheme.BORDER)
+            textviewTaskCurrently = view.findViewById(R.id.textview_taskcurrently)
+            textviewLoadingStatus = view.findViewById(R.id.textview_loadingstatus)
+            textviewTaskCurrently?.setTextColor(FluentTheme.TEXT.toColorInt())
+            textviewLoadingStatus?.setTextColor(FluentTheme.MUTED.toColorInt())
+            setMessageText(pendingText)
+            setMessageStatus(pendingStatus)
+            return view
+        }
         val view = inflater.inflate(R.layout.loading_fragment, container, false)
 
         val card = view.findViewById<LinearLayout>(R.id.loading_card)
@@ -123,7 +144,7 @@ class LoadingFragment : DialogFragment() {
             setColor(accentFill.toColorInt())
             setStroke(dp(1f).coerceAtLeast(1), border.toColorInt())
         }
-        icon.setColorFilter(accent.toColorInt())
+        icon.clearColorFilter()
 
         cancel.background = GradientDrawable().apply {
             cornerRadius = dp(10f).toFloat()
@@ -154,6 +175,9 @@ class LoadingFragment : DialogFragment() {
             listener?.onCancelClicked()
             dismissAllowingStateLoss()
         }
+
+        setMessageText(pendingText)
+        setMessageStatus(pendingStatus)
 
         return view
     }

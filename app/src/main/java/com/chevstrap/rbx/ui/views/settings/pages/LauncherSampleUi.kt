@@ -98,7 +98,7 @@ object LauncherSampleUi {
         view.findViewById<TextView>(R.id.textview_desc)?.let { text ->
             text.textSize = if (compact) 12f else 13f
             text.setTextColor(MUTED.toColorInt())
-            text.setLineSpacing(px(context, 1f).toFloat(), 1f)
+            if (compact) text.setLineSpacing(px(context, 1f).toFloat(), 1f)
         }
     }
 
@@ -125,7 +125,7 @@ object LauncherSampleUi {
                 compact && isSurface -> FluentTheme.BORDER
                 else -> null
             }
-            if (strokeColor != null) setStroke(px(context, strokeDp).coerceAtLeast(1), resolveSurfaceColor(strokeColor).toColorInt())
+            if (strokeColor != null) setStroke(px(context, strokeDp).coerceAtLeast(1), (if (compact) resolveSurfaceColor(strokeColor) else strokeColor).toColorInt())
         }
     }
 
@@ -573,7 +573,8 @@ object LauncherSampleUi {
     }
 
     fun accentButton(context: Context, text: String, icon: Int? = null, onClick: () -> Unit): TextView {
-        return label(context, text, FluentTheme.density(13f, 14f), FluentTheme.ON_ACCENT, true).apply {
+        val foreground = if (FluentTheme.liquidGlassEnabled) FluentTheme.TEXT else FluentTheme.ON_ACCENT
+        return label(context, text, FluentTheme.density(13f, 14f), foreground, true).apply {
             gravity = Gravity.CENTER
             minimumHeight = px(context, 48f)
             val inset = px(context, FluentTheme.density(16f, 20f))
@@ -582,7 +583,11 @@ object LauncherSampleUi {
                 arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
                 intArrayOf(FluentTheme.ACCENT_PRESSED.toColorInt(), ACCENT.toColorInt())
             )
-            val button = rounded(context, ACCENT, FluentTheme.BUTTON_RADIUS).apply { setColor(colors) }
+            val button = if (FluentTheme.liquidGlassEnabled) {
+                rounded(context, SURFACE_2, FluentTheme.BUTTON_RADIUS, BORDER_STRONG)
+            } else {
+                rounded(context, ACCENT, FluentTheme.BUTTON_RADIUS).apply { setColor(colors) }
+            }
             background = RippleDrawable(
                 ColorStateList.valueOf(ColorUtils.setAlphaComponent(Color.WHITE, 0x30)),
                 button,
@@ -592,7 +597,7 @@ object LauncherSampleUi {
                 compoundDrawablePadding = px(context, 8f)
                 val drawable = ContextCompat.getDrawable(context, icon)?.mutate()
                 drawable?.setBounds(0, 0, px(context, 16f), px(context, 16f))
-                drawable?.setTint(FluentTheme.ON_ACCENT.toColorInt())
+                drawable?.setTint(foreground.toColorInt())
                 setCompoundDrawablesRelative(drawable, null, null, null)
             }
             setOnClickListener { onClick() }

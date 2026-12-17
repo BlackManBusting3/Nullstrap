@@ -227,13 +227,14 @@ class SettingsScreen(
             cornerRadius = dp(radiusDp).toFloat()
             setColor(
                 when {
+                    selected && compact && FluentTheme.liquidGlassEnabled -> FluentTheme.SURFACE_2.toColorInt()
                     selected && compact -> ColorUtils.setAlphaComponent(FluentTheme.ACCENT.toColorInt(), 0x1F)
                     selected -> FluentTheme.ACCENT_FILL.toColorInt()
                     else -> Color.TRANSPARENT
                 }
             )
             if (selected && compact) {
-                setStroke(dp(1f).coerceAtLeast(1), ColorUtils.setAlphaComponent(FluentTheme.ACCENT.toColorInt(), 0x33))
+                setStroke(dp(1f).coerceAtLeast(1), if (FluentTheme.liquidGlassEnabled) FluentTheme.BORDER.toColorInt() else ColorUtils.setAlphaComponent(FluentTheme.ACCENT.toColorInt(), 0x33))
             }
         }
         val indicator = GradientDrawable().apply {
@@ -258,7 +259,7 @@ class SettingsScreen(
         view.minimumHeight = dp(if (compact) 52f else if (isLandscapeNav) 60f else 54f)
         item.iconView.setColorFilter((if (selected) FluentTheme.ACCENT else FluentTheme.SUBTLE).toColorInt())
         item.iconView.alpha = 1f
-        item.labelView.setTextColor((if (selected) FluentTheme.ACCENT else FluentTheme.MUTED).toColorInt())
+        item.labelView.setTextColor((if (selected) FluentTheme.ACCENT else if (compact) FluentTheme.MUTED else FluentTheme.SUBTLE).toColorInt())
         item.labelView.typeface = Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
         item.iconView.layoutParams = item.iconView.layoutParams.apply {
             val iconSize = dp(if (compact) 20f else 22f)
@@ -290,8 +291,8 @@ class SettingsScreen(
             )
         }
         activity.findViewById<View?>(R.id.top_bar_divider)?.let { divider ->
-            divider.visibility = View.VISIBLE
-            divider.setBackgroundColor(FluentTheme.BORDER.toColorInt())
+            divider.visibility = if (compact) View.VISIBLE else View.GONE
+            if (compact) divider.setBackgroundColor(FluentTheme.BORDER.toColorInt())
         }
         activity.findViewById<LinearLayout?>(R.id.account_pill)?.let { pill ->
             pill.layoutParams = pill.layoutParams.apply { height = dp(if (compact) 34f else 36f) }
@@ -326,7 +327,7 @@ class SettingsScreen(
                 brand.background = GradientDrawable().apply {
                     cornerRadius = dp(8f).toFloat()
                     setColor(FluentTheme.ACCENT_FILL.toColorInt())
-                    setStroke(dp(1f).coerceAtLeast(1), ColorUtils.setAlphaComponent(FluentTheme.ACCENT.toColorInt(), 0x44))
+                    setStroke(dp(1f).coerceAtLeast(1), if (FluentTheme.liquidGlassEnabled) FluentTheme.BORDER.toColorInt() else ColorUtils.setAlphaComponent(FluentTheme.ACCENT.toColorInt(), 0x44))
                 }
                 brand.setColorFilter(FluentTheme.ACCENT.toColorInt())
             } else {
@@ -381,6 +382,7 @@ class SettingsScreen(
             for (index in 0 until button.childCount) {
                 val label = button.getChildAt(index) as? TextView ?: continue
                 label.textSize = 12f
+                label.setTextColor(if (FluentTheme.liquidGlassEnabled) FluentTheme.TEXT.toColorInt() else if (button == buttonClose) Color.WHITE else Color.BLACK)
                 label.typeface = if (compact) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.DEFAULT
                 val hMargin = dp(if (compact) 4f else 10f)
                 (label.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
@@ -453,15 +455,7 @@ class SettingsScreen(
         val title = FluentTheme.TEXT.toColorInt()
         val chrome = if (hasCustomBackground() || FluentTheme.liquidGlassEnabled) ColorUtils.setAlphaComponent(bg, 0xD8) else bg
 
-        if (FluentTheme.liquidGlassEnabled && !hasCustomBackground()) {
-            linearBackground?.background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                if (FluentTheme.isDark) intArrayOf("#382667".toColorInt(), "#131228".toColorInt(), "#19384A".toColorInt())
-                else intArrayOf("#D9C8FA".toColorInt(), "#ECF0FA".toColorInt(), "#BFDCEB".toColorInt())
-            )
-        } else {
-            linearBackground?.setBackgroundColor(bg)
-        }
+        linearBackground?.setBackgroundColor(bg)
         lineardark?.setBackgroundColor(Color.TRANSPARENT)
         activity.findViewById<View?>(R.id.top_bar)?.setBackgroundColor(chrome)
         bottomNav?.setBackgroundColor(chrome)

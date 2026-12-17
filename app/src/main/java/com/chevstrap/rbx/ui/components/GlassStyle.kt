@@ -127,17 +127,6 @@ object GlassStyle {
             )
         )
 
-        // Accent variants keep a faint colour bloom at the base.
-        glass.accentGlow?.let { glow ->
-            layers.add(
-                roundedGradient(
-                    GradientDrawable.Orientation.BOTTOM_TOP,
-                    radius,
-                    intArrayOf(glow, fade(glow, 0.25f), Color.TRANSPARENT)
-                )
-            )
-        }
-
         // Inner rim: a thin, brighter edge inset from the outer stroke. This is
         // what makes the pane look like a polished sheet rather than a card.
         val rimInset = strokeWidth.coerceAtLeast(1)
@@ -186,11 +175,6 @@ object GlassStyle {
                 accent -> argb(0x59, 255, 255, 255)
                 isDark -> argb(0x3A, 255, 255, 255)
                 else -> argb(0x66, 255, 255, 255)
-            },
-            accentGlow = if (accent) {
-                fade(FluentTheme.ACCENT.toColorInt(), if (isDark) 0.22f else 0.18f)
-            } else {
-                null
             }
         )
     }
@@ -254,6 +238,12 @@ object GlassStyle {
     }
 
     private fun palette(variant: GlassStyleVariant): SolidPalette {
+        if (FluentTheme.liquidGlassEnabled) {
+            return SolidPalette(
+                (if (variant == GlassStyleVariant.PANEL) FluentTheme.LAYER else FluentTheme.SURFACE_2).toColorInt(),
+                FluentTheme.BORDER_STRONG.toColorInt()
+            )
+        }
         return when (variant) {
             GlassStyleVariant.PANEL -> SolidPalette(FluentTheme.LAYER.toColorInt(), FluentTheme.LAYER_STROKE.toColorInt())
             GlassStyleVariant.BUTTON -> SolidPalette(FluentTheme.SURFACE.toColorInt(), FluentTheme.BORDER.toColorInt())
@@ -272,8 +262,7 @@ object GlassStyle {
         val specular: Int,
         val sheen: Int,
         val shade: Int,
-        val rim: Int,
-        val accentGlow: Int?
+        val rim: Int
     )
 
     private data class SolidPalette(
