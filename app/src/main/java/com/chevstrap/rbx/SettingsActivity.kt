@@ -58,6 +58,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private var overlayPermissionRequested = false
     private var updateCheckGeneration = 0
+    private var updateWarningPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,6 +91,7 @@ class SettingsActivity : AppCompatActivity() {
 
         registerImagePicker()
         setupBackButton()
+        updateWarningPending = savedInstanceState == null
         refreshUpdateIndicator()
     }
 
@@ -99,23 +101,63 @@ class SettingsActivity : AppCompatActivity() {
         indicator.visibility = android.view.View.GONE
         if (!App.config.data.checkNullstrapUpdates) return
         indicator.setOnClickListener {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NullstrapUpdateChecker.RELEASE_URL)))
-            } catch (e: ActivityNotFoundException) {
-                Toast.makeText(this, "No browser available", Toast.LENGTH_SHORT).show()
-            }
+            openLatestRelease()
         }
         lifecycleScope.launch {
-            val available = withContext(Dispatchers.IO) {
-                try { NullstrapUpdateChecker.isUpdateAvailable() }
+            val release = withContext(Dispatchers.IO) {
+                try { NullstrapUpdateChecker.latestNewerRelease() }
                 catch (e: Exception) {
                     App.logger.writeException("SettingsActivity::checkUpdates", e)
-                    false
+                    null
                 }
             }
             if (generation == updateCheckGeneration && App.config.data.checkNullstrapUpdates && !isFinishing && !isDestroyed) {
-                indicator.visibility = if (available) android.view.View.VISIBLE else android.view.View.GONE
+                indicator.visibility = if (release != null) android.view.View.VISIBLE else android.view.View.GONE
+                if (updateWarningPending) {
+                    updateWarningPending = false
+                    if (release != null) showUpdateWarning(release)
+                }
             }
+        }
+    }
+
+    private fun openLatestRelease(): Boolean = try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NullstrapUpdateChecker.RELEASE_URL)))
+        true
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(this, "No browser available", Toast.LENGTH_SHORT).show()
+        false
+    }
+
+    private fun showUpdateWarning(release: String) {
+        val preferences = getSharedPreferences("update_warning", MODE_PRIVATE)
+        val ignoredRelease = preferences.getString("release", null)
+        val ignored = if (ignoredRelease == release) preferences.getInt("ignore_count", 0) else 0
+        if (!NullstrapUpdateChecker.shouldShowWarning(release, ignoredRelease, ignored)) return
+        val body = android.widget.TextView(this).apply {
+            text = "Nullstrap $release is available. You are using ${BuildConfig.VERSION_NAME}. Update to get the latest improvements and fixes."
+            textSize = 14f
+            setTextColor(android.graphics.Color.parseColor(com.chevstrap.rbx.ui.components.FluentTheme.TEXT))
+            setPadding(24.dp(), 0, 24.dp(), 20.dp())
+        }
+        FluentDialog.showContent(
+            activity = this,
+            title = "Update available",
+            body = body,
+            primaryText = "Update",
+            secondaryText = "Ignore",
+            onPrimary = {
+                if (openLatestRelease()) {
+                    preferences.edit().remove("release").remove("ignore_count").apply()
+                    true
+                } else false
+            },
+            onSecondary = {
+                preferences.edit().putString("release", release).putInt("ignore_count", ignored + 1).apply()
+            }
+        ).apply {
+            setCancelable(false)
+            setCanceledOnTouchOutside(false)
         }
     }
 

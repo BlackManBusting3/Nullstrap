@@ -12,4 +12,11 @@ class NullstrapUpdateCheckerTest {
         assertFalse(NullstrapUpdateChecker.isNewer("v.2.0.2", "2.0.2"))
         assertFalse(NullstrapUpdateChecker.isNewer("bad-tag", "2.0.2"))
     }
+
+    @Test fun warningStopsAfterThreeIgnoresAndResetsForNewRelease() {
+        assertTrue(NullstrapUpdateChecker.shouldShowWarning("v2.0.4", null, 0))
+        assertTrue(NullstrapUpdateChecker.shouldShowWarning("v2.0.4", "v2.0.4", 2))
+        assertFalse(NullstrapUpdateChecker.shouldShowWarning("v2.0.4", "v2.0.4", 3))
+        assertTrue(NullstrapUpdateChecker.shouldShowWarning("v2.0.5", "v2.0.4", 3))
+    }
 }
