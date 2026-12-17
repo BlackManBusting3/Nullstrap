@@ -52,7 +52,6 @@ class LauncherHomeFragment : Fragment() {
     private var recentGamesContainer: LinearLayout? = null
     private var recentGamesGeneration = 0
     private var setupPromptPending = false
-    private var readinessPanel: LinearLayout? = null
     private val rpcListener: () -> Unit = { renderRpcBadge() }
     private var discordRow: LinearLayout? = null
     private val discordListener: () -> Unit = {
@@ -114,7 +113,6 @@ class LauncherHomeFragment : Fragment() {
         currentParent = null
         currentSectionTitle = null
         recentGamesContainer = null
-        readinessPanel = null
         super.onDestroyView()
     }
 
@@ -147,9 +145,6 @@ class LauncherHomeFragment : Fragment() {
         appBadge = app
         accessBadge = access
         parent.addView(LauncherSampleUi.hero(ctx, title, listOf(rpc, app, access)) { method.invoke() })
-        val readiness = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        readinessPanel = readiness
-        parent.addView(readiness)
         currentCard = null
         currentPanel = null
         currentPanelId = null
@@ -194,50 +189,6 @@ class LauncherHomeFragment : Fragment() {
                         else -> "No root" to FluentTheme.SUBTLE
                     }
                     LauncherSampleUi.setStatusBadge(ctx, it, text, color)
-                }
-                readinessPanel?.let { panel ->
-                    panel.removeAllViews()
-                    val trackingEnabled = com.chevstrap.rbx.CustomWatcher.isWatchingEnabled()
-                    val watcher = runCatching { com.chevstrap.rbx.CustomWatcher.getInstance().activityWatcher }.getOrNull()
-                    val watcherAvailable = watcher?.isLoopRunning == true && !watcher.isStopMonitoring
-                    val title = when {
-                        entry?.installed != true -> "Needs setup"
-                        !shizuku && !root -> "Access needs attention"
-                        !trackingEnabled -> "Tracking disabled"
-                        !watcherAvailable -> "Tracking unavailable"
-                        else -> "Ready"
-                    }
-                    val detail = when {
-                        entry?.installed != true -> "The selected Roblox app was not detected."
-                        !shizuku && !root -> "Root or Shizuku is unavailable. A supported virtual space may still work."
-                        !trackingEnabled -> "Activity tracking is disabled. Enable it under Integrations on this page."
-                        !watcherAvailable -> "Activity tracking is not running. Check access and restart the app."
-                        watcher?.isInExperience == true -> "Activity detected. RPC: ${RpcStatus.current().name.lowercase()}."
-                        else -> "Tracking is running; no active game detected. RPC: ${RpcStatus.current().name.lowercase()}."
-                    }
-                    val fix = LauncherSampleUi.smallButton(ctx, if (title == "Ready") "Details" else "Fix") {
-                        when {
-                            entry?.installed != true -> com.chevstrap.rbx.ui.Frontend.showMessageBox(activity, "Choose an installed Roblox app under Launch options on this page.")
-                            !shizuku && !root -> (activity as? com.chevstrap.rbx.SettingsActivity)?.movePage(com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel.PAGE_SETTINGS)
-                            !trackingEnabled -> {
-                                NullUiRows.integrationsViewModel.activityTrackerEnabled = true
-                                App.saveConfigIfChanged()
-                                com.chevstrap.rbx.WatcherService.start(ctx)
-                                (activity as? com.chevstrap.rbx.SettingsActivity)?.refreshAppearance()
-                            }
-                            !watcherAvailable -> {
-                                com.chevstrap.rbx.WatcherService.start(ctx)
-                                refreshHeroBadges()
-                            }
-                            else -> com.chevstrap.rbx.ui.Frontend.showMessageBox(activity, detail)
-                        }
-                    }
-                    panel.addView(LauncherSampleUi.row(ctx, title, detail, R.drawable.lucide_activity, fix))
-                    panel.addView(LauncherSampleUi.smallButton(ctx, "Monitor diagnostics") {
-                        (activity as? androidx.fragment.app.FragmentActivity)?.let { screen ->
-                            com.chevstrap.rbx.ui.views.customDialogs.FluentDialog.showText(screen, "Monitor diagnostics", com.chevstrap.rbx.integrations.FpsMonitor.diagnostics(), getString(android.R.string.ok))
-                        }
-                    })
                 }
                 val prefs = ctx.getSharedPreferences("first_run_setup", Context.MODE_PRIVATE)
                 if (!FluentTheme.compactGuiEnabled && !prefs.getBoolean("shown", false) && !setupPromptPending) {

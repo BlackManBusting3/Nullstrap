@@ -163,6 +163,70 @@ class SettingsHomeFragment : Fragment() {
         statusRefreshers.forEach { it() }
     }
 
+    fun addMonitor() {
+        val ctx = context ?: return
+        var action: () -> Unit = {}
+        val button = LauncherSampleUi.smallButton(ctx, "Details") { action() }
+        val row = rows.row(title = "Checking", subtitle = "Checking monitor status...", icon = R.drawable.lucide_activity, control = button)
+        rows.action("Monitor diagnostics", "View activity and FPS monitor details.", R.drawable.lucide_activity, MethodAction {
+            activity?.let { FluentDialog.showText(it, "Monitor diagnostics", com.chevstrap.rbx.integrations.FpsMonitor.diagnostics(), getString(android.R.string.ok)) }
+        }, chevron = true)
+
+        fun refresh() {
+            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                val appCtx = ctx.applicationContext
+                val selected = com.chevstrap.rbx.utility.RobloxAppInfo.selectedMode()
+                val installed = com.chevstrap.rbx.utility.RobloxAppInfo.all(appCtx).any { it.mode == selected && it.installed }
+                val root = App.config.data.useRootAccess && com.chevstrap.rbx.utility.RootShell.isRootGranted()
+                val shizuku = com.chevstrap.rbx.utility.PrivilegedShell.isGranted()
+                withContext(Dispatchers.Main) {
+                    if (view == null) return@withContext
+                    val tracking = com.chevstrap.rbx.CustomWatcher.isWatchingEnabled()
+                    val watcher = runCatching { com.chevstrap.rbx.CustomWatcher.getInstance().activityWatcher }.getOrNull()
+                    val available = watcher?.isLoopRunning == true && !watcher.isStopMonitoring
+                    val title = when {
+                        !installed -> "Needs setup"
+                        !shizuku && !root -> "Access needs attention"
+                        !tracking -> "Tracking disabled"
+                        !available -> "Tracking unavailable"
+                        else -> "Ready"
+                    }
+                    val rpc = com.chevstrap.rbx.integrations.RpcStatus.current().name.lowercase()
+                    val detail = when {
+                        !installed -> "The selected Roblox app was not detected."
+                        !shizuku && !root -> "Root or Shizuku is unavailable. A supported virtual space may still work."
+                        !tracking -> "Activity tracking is disabled. Enable it under Integrations on the launcher page."
+                        !available -> "Activity tracking is not running. Check access and restart the app."
+                        watcher?.isInExperience == true -> "Activity detected. RPC: $rpc."
+                        else -> "Tracking is running; no active game detected. RPC: $rpc."
+                    }
+                    row?.findViewWithTag<TextView>(LauncherSampleUi.TITLE_TAG)?.text = title
+                    row?.findViewWithTag<TextView>(LauncherSampleUi.SUBTITLE_TAG)?.text = detail
+                    button.text = if (title == "Ready") "Details" else "Fix"
+                    action = {
+                        when {
+                            !installed -> (activity as? SettingsActivity)?.movePage(com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel.PAGE_LAUNCHER)
+                            !shizuku && !root -> com.chevstrap.rbx.ui.Frontend.showMessageBox(activity, "Check Privileged access below for root or Shizuku settings.")
+                            !tracking -> {
+                                NullUiRows.integrationsViewModel.activityTrackerEnabled = true
+                                App.saveConfigIfChanged()
+                                com.chevstrap.rbx.WatcherService.start(ctx)
+                                button.postDelayed({ if (view != null) refresh() }, 1500L)
+                            }
+                            !available -> {
+                                com.chevstrap.rbx.WatcherService.start(ctx)
+                                button.postDelayed({ if (view != null) refresh() }, 1500L)
+                            }
+                            else -> com.chevstrap.rbx.ui.Frontend.showMessageBox(activity, detail)
+                        }
+                    }
+                }
+            }
+        }
+        statusRefreshers.add(::refresh)
+        refresh()
+    }
+
     fun addStatus(title: String, icon: Int, probe: (android.content.Context) -> PrivilegeStatus.Status, background: Boolean = false, onClick: () -> Unit) {
         val ctx = context ?: return
         val badge = LauncherSampleUi.statusBadge(ctx, "Checking", FluentTheme.SUBTLE)
