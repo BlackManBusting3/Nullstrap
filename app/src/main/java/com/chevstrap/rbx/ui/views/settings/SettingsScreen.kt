@@ -99,7 +99,7 @@ class SettingsScreen(
         navItems.clear()
         addNavItem(SettingsScreenViewModel.PAGE_LAUNCHER, R.id.nav_launcher, R.id.nav_launcher_icon, R.id.nav_launcher_label)
         addNavItem(SettingsScreenViewModel.PAGE_FFLAGS, R.id.nav_fflags, R.id.nav_fflags_icon, R.id.nav_fflags_label)
-        addNavItem(SettingsScreenViewModel.PAGE_MODS, R.id.nav_autoexec, R.id.nav_autoexec_icon, R.id.nav_autoexec_label)
+        activity.findViewById<View?>(R.id.nav_autoexec)?.visibility = View.GONE
         addNavItem(SettingsScreenViewModel.PAGE_SETTINGS, R.id.nav_settings, R.id.nav_settings_icon, R.id.nav_settings_label)
     }
 
@@ -430,7 +430,6 @@ class SettingsScreen(
         return when (page) {
             SettingsScreenViewModel.PAGE_LAUNCHER -> R.drawable.lucide_house
             SettingsScreenViewModel.PAGE_FFLAGS -> R.drawable.lucide_flag
-            SettingsScreenViewModel.PAGE_MODS -> R.drawable.lucide_square_terminal
             SettingsScreenViewModel.PAGE_ABOUT -> R.drawable.lucide_info
             SettingsScreenViewModel.PAGE_LOGS, SettingsScreenViewModel.PAGE_LOG_VIEWER -> R.drawable.lucide_file_text
             SettingsScreenViewModel.PAGE_INTEGRATIONS -> R.drawable.lucide_layers

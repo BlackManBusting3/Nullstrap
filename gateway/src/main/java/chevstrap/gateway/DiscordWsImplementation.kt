@@ -183,6 +183,10 @@ class DiscordWsImplementation {
         presenceRetryJob?.cancel()
         presenceRetryJob = null
 
+        // Send immediately while the socket is still open. stopRPC() can close it before
+        // a newly scheduled coroutine gets a chance to run.
+        if (sendClearPresenceNow()) return
+
         scope.launch {
             waitUntilReady()
 

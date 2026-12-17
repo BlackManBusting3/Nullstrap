@@ -90,6 +90,12 @@
 			android:noHistory="true"
 			android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+		<activity
+			android:name=".RecentGameLoadingActivity"
+			android:exported="false"
+			android:screenOrientation="landscape"
+			android:theme="@android:style/Theme.Material.NoActionBar" />
+
 		<!-- Activity Watcher Service -->
 		<service
 			android:name=".WatcherService"

@@ -16,6 +16,10 @@
     <string name="region_lookup_failed">Could not look up servers. Check your connection or select Automatic.</string>
     <string name="region_no_servers">No servers found in %1$s for this game. Try another region or Automatic.</string>
     <string name="region_launch_failed">Could not open Roblox.</string>
+    <string name="recent_joining_server">Joining server</string>
+    <string name="recent_server_location">Server location</string>
+    <string name="recent_location_after_join">Available after joining</string>
+    <string name="recent_searching_region">Finding server in %1$s…</string>
     <string name="settings_beta_features">Beta Features</string>
     <string name="settings_compact_gui">[Beta] Compact GUI</string>
     <string name="settings_compact_gui_description">Use a tighter layout across the app. Turn this off to return to the previous spacing.</string>

@@ -8,7 +8,6 @@ import android.os.Build
 import androidx.fragment.app.FragmentActivity
 import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.models.persistable.ConfigData
-import com.chevstrap.rbx.utility.AutoexecStore
 import com.chevstrap.rbx.utility.AfkRejoinManager
 import com.chevstrap.rbx.utility.HTTPFetcher
 import com.chevstrap.rbx.utility.SessionActionsNotifier
@@ -157,7 +156,6 @@ class App : Application() {
                 )
 
                 config.load(false)
-                AutoexecStore.cleanupLegacyFFlags()
                 isAlreadyStartup = true
 
             } catch (e: Exception) {

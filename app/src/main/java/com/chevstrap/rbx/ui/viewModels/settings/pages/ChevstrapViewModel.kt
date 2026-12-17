@@ -89,6 +89,13 @@ class ChevstrapViewModel {
             com.chevstrap.rbx.utility.profiles.ProfileStore.applyById(value)
         }
 
+    var virtualSpacePackage: String
+        get() = App.config.data.virtualSpacePackage
+        set(value) {
+            App.config.data.virtualSpacePackage = value.trim()
+            App.saveConfigIfChanged()
+        }
+
     fun captureProfile() {
         val store = com.chevstrap.rbx.utility.profiles.ProfileStore
         val name = "Profile ${store.profiles().size + 1}"

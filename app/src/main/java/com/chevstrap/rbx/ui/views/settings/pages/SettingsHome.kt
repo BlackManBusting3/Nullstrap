@@ -5,7 +5,6 @@ import android.widget.LinearLayout
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
-import com.chevstrap.rbx.utility.AutoexecStore
 import com.chevstrap.rbx.utility.PrivilegeStatus
 import com.chevstrap.rbx.utility.RootShell
 import com.chevstrap.rbx.enums.ThemeRecreated
@@ -68,6 +67,7 @@ object SettingsHome {
         )
 
         fragment.addSection(parent, "Profiles")
+        fragment.addTextSetting("Virtual space package", "Optional package name of the cloned Roblox client.", MethodPair(chevstrap, ChevstrapViewModel::virtualSpacePackage))
         fragment.addDropdown(
             "Active profile",
             "Applies saved FastFlags, region, and virtual space package. Changes apply to Roblox when relaunched.",
@@ -134,22 +134,6 @@ object SettingsHome {
             MethodPair(behaviour, BehaviourViewModel::useRootAccess),
             icon = R.drawable.lucide_server,
             onToggle = { fragment.refreshStatuses() }
-        )
-
-        fragment.addSection(parent, NullUiRows.string(context, R.string.menu_settings_section_autoexec, "Auto execute"))
-
-        fragment.addButton(
-            NullUiRows.string(context, R.string.menu_settings_autoexec_folder_title, "Autoexecute folder"),
-            AutoexecStore.dir,
-            parent,
-            MethodAction { (fragment.activity as? SettingsActivity)?.pickAutoexecuteFolder() }
-        )
-
-        fragment.addButton(
-            NullUiRows.string(context, R.string.menu_settings_autoexec_folder_reset_title, "Reset autoexecute folder"),
-            NullUiRows.string(context, R.string.menu_settings_autoexec_folder_reset_description),
-            parent,
-            MethodAction { (fragment.activity as? SettingsActivity)?.setAutoexecuteDir(AutoexecStore.DEFAULT_DIR) }
         )
 
         fragment.addSection(

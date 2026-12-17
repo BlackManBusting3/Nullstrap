@@ -106,7 +106,7 @@ object RecentGamesGrid {
             if (FluentTheme.compactGuiEnabled) {
                 addView(LauncherSampleUi.smallButton(context, context.getString(R.string.compact_game_play)) {
                     try {
-                        entry.copy(jobId = "", serverType = ServerType.PUBLIC).rejoin(context)
+                        com.chevstrap.rbx.RecentGameLoadingActivity.start(context, entry.copy(jobId = "", serverType = ServerType.PUBLIC))
                     } catch (e: Exception) {
                         App.logger.writeException("RecentGamesGrid::launch", e)
                         Toast.makeText(context, "Could not launch game", Toast.LENGTH_SHORT).show()
@@ -120,7 +120,7 @@ object RecentGamesGrid {
     private fun showActions(context: Context, entry: GamesHistoryStore.Entry, onFavoritesChanged: (() -> Unit)?) {
         val activity = FluentDialog.activity(context) ?: return
         fun launch(game: GamesHistoryStore.Entry) {
-            try { game.rejoin(context) } catch (e: Exception) {
+            try { com.chevstrap.rbx.RecentGameLoadingActivity.start(context, game) } catch (e: Exception) {
                 App.logger.writeException("RecentGamesGrid::launch", e)
                 Toast.makeText(context, "Could not launch game", Toast.LENGTH_SHORT).show()
             }

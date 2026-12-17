@@ -35,7 +35,6 @@ import com.chevstrap.rbx.ui.views.settings.pages.LogViewerFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LogsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LoginWebFragment
 import com.chevstrap.rbx.ui.views.settings.pages.GamesHistoryFragment
-import com.chevstrap.rbx.ui.views.settings.pages.ModsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.PlaytimeStatsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.SettingsHomeFragment
 import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
@@ -56,7 +55,6 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var settingsScreen: SettingsScreen
 
     lateinit var imagePickerLauncher: ActivityResultLauncher<String>
-    private lateinit var autoexecFolderLauncher: ActivityResultLauncher<Uri?>
 
     private var overlayPermissionRequested = false
     private var updateCheckGeneration = 0
@@ -146,14 +144,12 @@ class SettingsActivity : AppCompatActivity() {
             val pages = arrayOf(
                 SettingsScreenViewModel.PAGE_LAUNCHER,
                 SettingsScreenViewModel.PAGE_FFLAGS,
-                SettingsScreenViewModel.PAGE_MODS,
                 SettingsScreenViewModel.PAGE_SETTINGS,
                 SettingsScreenViewModel.PAGE_ABOUT
             )
             val labels = arrayOf(
                 getString(R.string.menu_nav_launcher),
                 getString(R.string.menu_fflags_title),
-                getString(R.string.menu_mods_title),
                 getString(R.string.menu_settings_title),
                 getString(R.string.about_title)
             )
@@ -202,7 +198,6 @@ class SettingsActivity : AppCompatActivity() {
         val destinations = listOf(
             Triple(getString(R.string.menu_nav_launcher), SettingsScreenViewModel.PAGE_LAUNCHER, listOf("menu_integrations_", "menu_behaviour_preferred_")),
             Triple(getString(R.string.menu_fflags_title), SettingsScreenViewModel.PAGE_FFLAGS, listOf("menu_fflags_")),
-            Triple(getString(R.string.menu_mods_title), SettingsScreenViewModel.PAGE_MODS, listOf("menu_mods_")),
             Triple(getString(R.string.menu_settings_title), SettingsScreenViewModel.PAGE_SETTINGS, listOf("menu_settings_", "settings_", "menu_behaviour_"))
         )
         val items = mutableListOf<Triple<String, String, String>>()
@@ -544,8 +539,6 @@ class SettingsActivity : AppCompatActivity() {
             SettingsScreenViewModel.PAGE_INTEGRATIONS ->
                 IntegrationsFragment()
 
-            SettingsScreenViewModel.PAGE_MODS ->
-                ModsFragment()
 
             SettingsScreenViewModel.PAGE_FFLAGS ->
                 FFlagsFragment()
@@ -807,47 +800,6 @@ class SettingsActivity : AppCompatActivity() {
                 saveImageAndUpdateState(uri)
             }
 
-        autoexecFolderLauncher = registerForActivityResult(OpenDocumentTree()) { uri ->
-            if (uri == null) return@registerForActivityResult
-            try {
-                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            } catch (e: SecurityException) {
-                Frontend.showMessageBox(this, getString(R.string.menu_settings_autoexec_folder_invalid))
-                return@registerForActivityResult
-            }
-            App.config.data.autoexecuteTreeUri = uri.toString()
-            App.config.data.autoexecuteDir = treeUriToPath(uri) ?: uri.toString()
-            App.config.save()
-            refreshCurrentPage()
-        }
-    }
-
-    fun pickAutoexecuteFolder() {
-        try {
-            autoexecFolderLauncher.launch(null)
-        } catch (_: ActivityNotFoundException) {
-            Frontend.showMessageBox(this, getString(R.string.menu_settings_autoexec_folder_invalid))
-        }
-    }
-
-    fun setAutoexecuteDir(path: String) {
-        App.config.data.autoexecuteTreeUri = ""
-        App.config.data.autoexecuteDir = path
-        App.config.save()
-        refreshCurrentPage()
-    }
-
-    private fun treeUriToPath(uri: Uri): String? {
-        val docId = try {
-            DocumentsContract.getTreeDocumentId(uri)
-        } catch (_: Exception) {
-            return null
-        }
-        val volume = docId.substringBefore(':')
-        val relative = docId.substringAfter(':', "").trim('/')
-        val root = if (volume.equals("primary", true)) "/storage/emulated/0" else "/storage/$volume"
-        if (volume.isBlank() || volume.equals("raw", true)) return null
-        return if (relative.isEmpty()) root else "$root/$relative"
     }
 
     fun requestOverlayPermission() {

@@ -9,7 +9,6 @@ class SettingsScreenViewModel : ViewModel() {
 
     companion object {
         const val PAGE_INTEGRATIONS = "Integrations"
-        const val PAGE_MODS = "Mods"
         const val PAGE_FFLAGS = "FFlags"
         const val PAGE_LAUNCHER = "Launcher"
         const val PAGE_SETTINGS = "Settings"
@@ -59,7 +58,6 @@ class SettingsScreenViewModel : ViewModel() {
     fun isValidPage(page: String?): Boolean {
         return when (page) {
             PAGE_INTEGRATIONS,
-            PAGE_MODS,
             PAGE_FFLAGS,
             PAGE_LAUNCHER,
             PAGE_SETTINGS,
@@ -82,13 +80,6 @@ class SettingsScreenViewModel : ViewModel() {
                 ResourceManagerEx.getStringOrEmpty(
                     App.appContext,
                     R.string.menu_integrations_title
-                )
-            }
-
-            PAGE_MODS -> {
-                ResourceManagerEx.getStringOrEmpty(
-                    App.appContext,
-                    R.string.menu_mods_title
                 )
             }
 

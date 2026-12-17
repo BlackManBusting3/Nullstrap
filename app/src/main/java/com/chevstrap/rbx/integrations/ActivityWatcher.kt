@@ -62,7 +62,7 @@ class ActivityWatcher {
 
     companion object {
         private const val PROCESS_CHECK_INTERVAL_MS = 3_000L
-        private const val PROCESS_GONE_TIMEOUT_MS = 15_000L
+        private const val PROCESS_GONE_TIMEOUT_MS = 6_000L
         private const val IDLE_POLL_MS = 2_000L
     }
 

@@ -85,7 +85,7 @@ class SettingsHomeFragment : Fragment() {
                     "Virtual space: ${current.virtualSpacePackage.ifBlank { "default" }} → ${profile.virtualSpacePackage.ifBlank { "default" }}\n" +
                     "Flag changes: ${changed.size}\n" + changed.joinToString("\n") { key ->
                         "$key: ${current.flagTweakFlags[key] ?: "(absent)"} → ${profile.flags[key] ?: "(absent)"}"
-                    } + "\n\nSaved mod selections: ${profile.enabledMods?.size ?: 0}. Apply FastFlags on the FastFlags page after switching."
+                    } + "\n\nFastFlags are applied on the next launch when privileged access is available."
                 FluentDialog.showText(screen, profile.name, detail, getString(android.R.string.ok))
             }
         }, getString(android.R.string.cancel))
@@ -111,6 +111,10 @@ class SettingsHomeFragment : Fragment() {
     ) {
         val title = name.orEmpty()
         rows.dropdown(title = title, subtitle = description, options = options, method = method, icon = iconFor(title))
+    }
+
+    fun addTextSetting(title: String, description: String, method: MethodPair<*, String>) {
+        rows.textValue(title = title, subtitle = description, method = method, inputType = android.text.InputType.TYPE_CLASS_TEXT)
     }
 
     fun addToggle(
