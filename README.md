@@ -84,7 +84,7 @@ The server may be expired, closed, or reserved. Only active, joinable servers ca
 ## Credits
 
 - Based on [Chevstrap](https://github.com/FrosSky/Chevstrap), which is based on [Bloxstrap](https://github.com/bloxstraplabs/bloxstrap).
-- Thanks to the contributors and community.
+- Thanks to the contributors and community. (stargazers) 
 
 ## License
 
