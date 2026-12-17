@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./images/design.png" alt="Nullstrap" width="900">
+  <img src="./images/No-bg.png" alt="Nullstrap" width="900">
 </p>
 
 > [!CAUTION]
