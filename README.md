@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./images/design.png" alt="Nullstrap" width="900">
+</p>
+
 > [!CAUTION]
 > The only official place to download Nullstrap is this GitHub repository. Any other websites offering downloads or claiming to be us are not controlled by us.
 
