@@ -21,11 +21,14 @@ object LauncherHome {
     fun addPresets(
         context: Context,
         parent: LinearLayout,
-        fragment: LauncherHomeFragment
+        fragment: LauncherHomeFragment,
+        integrationsOnly: Boolean = false
     ) {
         val behaviour = NullUiRows.behaviourViewModel
         val integrations = NullUiRows.integrationsViewModel
 
+        val compact = com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled
+        if (!integrationsOnly) {
         fragment.addHero(
             parent,
             NullUiRows.string(
@@ -35,6 +38,14 @@ object LauncherHome {
             ),
             MethodAction { NullUiRows.launcherHomeViewModel.launchRoblox() }
         )
+
+        if (compact) {
+            fragment.addButton(
+                context.getString(R.string.menu_integrations_rovalra_underrated_title),
+                context.getString(R.string.menu_integrations_rovalra_underrated_description),
+                parent, MethodAction { integrations.showRoValraUnderratedGames() }, R.drawable.lucide_sparkles
+            )
+        }
 
         if (com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) {
             fragment.addSection(parent, NullUiRows.label(context, "nullstrap_recent_activity_title", "Recent activity"))
@@ -74,7 +85,9 @@ object LauncherHome {
         )
 
         fragment.addAppInfoCard()
+        }
 
+        if (!compact || integrationsOnly) {
         fragment.addSection(
             parent,
             NullUiRows.label(
@@ -370,6 +383,9 @@ object LauncherHome {
             parentId = "fps_overlay_enabled"
         )
 
+        }
+
+        if (!compact && !integrationsOnly) {
         fragment.addSection(
             parent,
             NullUiRows.string(
@@ -420,8 +436,9 @@ object LauncherHome {
             MethodAction { integrations.showRoValraServerCounts() },
             R.drawable.lucide_layers
         )
+        }
 
-        if (!com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) {
+        if (!compact && !integrationsOnly) {
             fragment.addSection(
                 parent,
                 NullUiRows.label(
@@ -442,6 +459,7 @@ object LauncherHome {
             fragment.addRecentGamesGrid()
         }
 
+        if (!integrationsOnly) {
         fragment.addSection(
             parent,
             NullUiRows.label(context, "nullstrap_playtime_title", "Playtime"), compactCollapsed = true
@@ -466,6 +484,7 @@ object LauncherHome {
             },
             R.drawable.lucide_activity
         )
+        }
     }
 
 }

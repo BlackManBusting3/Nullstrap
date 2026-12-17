@@ -195,7 +195,7 @@ class SettingsHomeFragment : Fragment() {
                     val detail = when {
                         !installed -> "The selected Roblox app was not detected."
                         !shizuku && !root -> "Root or Shizuku is unavailable. A supported virtual space may still work."
-                        !tracking -> "Activity tracking is disabled. Enable it under Integrations on the launcher page."
+                        !tracking -> if (com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) "Activity tracking is disabled. Enable it under Integrations." else "Activity tracking is disabled. Enable it under Integrations on the launcher page."
                         !available -> "Activity tracking is not running. Check access and restart the app."
                         watcher?.isInExperience == true -> "Activity detected. RPC: $rpc."
                         else -> "Tracking is running; no active game detected. RPC: $rpc."

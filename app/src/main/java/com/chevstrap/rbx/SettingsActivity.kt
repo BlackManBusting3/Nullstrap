@@ -196,7 +196,8 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showCompactSearch() {
         val destinations = listOf(
-            Triple(getString(R.string.menu_nav_launcher), SettingsScreenViewModel.PAGE_LAUNCHER, listOf("menu_integrations_", "menu_behaviour_preferred_")),
+            Triple(getString(R.string.menu_nav_launcher), SettingsScreenViewModel.PAGE_LAUNCHER, listOf("menu_behaviour_preferred_")),
+            Triple(getString(R.string.menu_integrations_title), SettingsScreenViewModel.PAGE_INTEGRATIONS, listOf("menu_integrations_")),
             Triple(getString(R.string.menu_fflags_title), SettingsScreenViewModel.PAGE_FFLAGS, listOf("menu_fflags_")),
             Triple(getString(R.string.menu_settings_title), SettingsScreenViewModel.PAGE_SETTINGS, listOf("menu_settings_", "settings_", "menu_behaviour_"))
         )
@@ -204,11 +205,16 @@ class SettingsActivity : AppCompatActivity() {
         destinations.forEach { (label, page, prefixes) ->
             items.add(Triple(label, label, page))
             R.string::class.java.fields.forEach { field ->
-                if (field.name.endsWith("_title") && prefixes.any { field.name.startsWith(it) }) {
+                if (field.name.endsWith("_title") && !field.name.startsWith("menu_integrations_rovalra_") && field.name != "menu_integrations_game_history_title" && prefixes.any { field.name.startsWith(it) }) {
                     val title = runCatching { getString(field.getInt(null)) }.getOrNull()
                     if (!title.isNullOrBlank() && '%' !in title) items.add(Triple(title, label, page))
                 }
             }
+        }
+        items.add(Triple(getString(R.string.menu_integrations_rovalra_underrated_title), getString(R.string.menu_nav_launcher), SettingsScreenViewModel.PAGE_LAUNCHER))
+        items.add(Triple(getString(R.string.menu_integrations_game_history_title), getString(R.string.menu_nav_launcher), SettingsScreenViewModel.PAGE_LAUNCHER))
+        listOf(R.string.menu_integrations_rovalra_datacenters_title, R.string.menu_integrations_rovalra_server_counts_title).forEach {
+            items.add(Triple(getString(it), getString(R.string.menu_settings_title), SettingsScreenViewModel.PAGE_SETTINGS))
         }
         val body = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
@@ -472,7 +478,7 @@ class SettingsActivity : AppCompatActivity() {
                 val content =
                     settingsScreen.getContentContainer()
 
-                settingsScreen.fadeIn(content)
+                if (!com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) settingsScreen.fadeIn(content)
                 settingsScreen.animatePage(content)
             }
             .commit()
@@ -517,7 +523,7 @@ class SettingsActivity : AppCompatActivity() {
                 val content =
                     settingsScreen.getContentContainer()
 
-                settingsScreen.fadeIn(content)
+                if (!com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) settingsScreen.fadeIn(content)
                 settingsScreen.animatePage(content)
             }
             .commit()
@@ -537,7 +543,7 @@ class SettingsActivity : AppCompatActivity() {
         return when (page) {
 
             SettingsScreenViewModel.PAGE_INTEGRATIONS ->
-                IntegrationsFragment()
+                if (com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) LauncherHomeFragment.integrationsPage() else IntegrationsFragment()
 
 
             SettingsScreenViewModel.PAGE_FFLAGS ->

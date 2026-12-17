@@ -35,6 +35,12 @@ import org.json.JSONArray
 
 class LauncherHomeFragment : Fragment() {
 
+    companion object {
+        fun integrationsPage() = LauncherHomeFragment().apply {
+            arguments = Bundle().apply { putBoolean("integrations_only", true) }
+        }
+    }
+
     private val toggles = LauncherToggleRegistry()
     private var rpcToggle: LauncherSampleUi.SwitchHolder? = null
     private var rpcPanel: LinearLayout? = null
@@ -78,7 +84,7 @@ class LauncherHomeFragment : Fragment() {
             currentParent = view.findViewById(R.id.linear2)
             toggles.addListener("activity_tracking", activityListener)
             RpcStatus.addListener(rpcListener)
-            LauncherHome.addPresets(requireContext(), requireCurrentParent(), this)
+            LauncherHome.addPresets(requireContext(), requireCurrentParent(), this, arguments?.getBoolean("integrations_only") == true)
         } catch (e: Exception) {
             App.logger.writeException("LauncherHomeFragment::onViewCreated", e)
         }

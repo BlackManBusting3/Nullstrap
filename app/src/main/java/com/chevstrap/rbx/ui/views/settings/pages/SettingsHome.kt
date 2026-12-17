@@ -114,6 +114,17 @@ object SettingsHome {
         fragment.addSection(parent, "Monitor")
         fragment.addMonitor()
 
+        if (com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) {
+            val integrations = NullUiRows.integrationsViewModel
+            fragment.addSection(parent, context.getString(R.string.menu_integrations_section_rovalra))
+            fragment.addButton(context.getString(R.string.menu_integrations_rovalra_datacenters_title),
+                context.getString(R.string.menu_integrations_rovalra_datacenters_description), parent,
+                MethodAction { integrations.showRoValraDatacenters() }, R.drawable.lucide_server)
+            fragment.addButton(context.getString(R.string.menu_integrations_rovalra_server_counts_title),
+                context.getString(R.string.menu_integrations_rovalra_server_counts_description), parent,
+                MethodAction { integrations.showRoValraServerCounts() }, R.drawable.lucide_layers)
+        }
+
         fragment.addSection(parent, NullUiRows.string(context, R.string.menu_settings_section_privileged, "Privileged access"))
 
         fragment.addStatus(

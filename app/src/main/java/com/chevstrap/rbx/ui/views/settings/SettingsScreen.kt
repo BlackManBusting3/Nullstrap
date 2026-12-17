@@ -98,8 +98,18 @@ class SettingsScreen(
     private fun createMenu() {
         navItems.clear()
         addNavItem(SettingsScreenViewModel.PAGE_LAUNCHER, R.id.nav_launcher, R.id.nav_launcher_icon, R.id.nav_launcher_label)
+        val integrations = activity.findViewById<LinearLayout?>(R.id.nav_autoexec)
+        if (integrations != null) {
+            integrations.visibility = if (FluentTheme.compactGuiEnabled) View.VISIBLE else View.GONE
+            (integrations.parent as? LinearLayout)?.let { parent ->
+                parent.removeView(integrations)
+                parent.addView(integrations, 1)
+            }
+            activity.findViewById<ImageView>(R.id.nav_autoexec_icon)?.setImageResource(R.drawable.lucide_layers)
+            activity.findViewById<TextView>(R.id.nav_autoexec_label)?.setText(R.string.menu_integrations_title)
+            if (FluentTheme.compactGuiEnabled) addNavItem(SettingsScreenViewModel.PAGE_INTEGRATIONS, R.id.nav_autoexec, R.id.nav_autoexec_icon, R.id.nav_autoexec_label)
+        }
         addNavItem(SettingsScreenViewModel.PAGE_FFLAGS, R.id.nav_fflags, R.id.nav_fflags_icon, R.id.nav_fflags_label)
-        activity.findViewById<View?>(R.id.nav_autoexec)?.visibility = View.GONE
         addNavItem(SettingsScreenViewModel.PAGE_SETTINGS, R.id.nav_settings, R.id.nav_settings_icon, R.id.nav_settings_label)
     }
 
@@ -203,8 +213,8 @@ class SettingsScreen(
         return when (page) {
             SettingsScreenViewModel.PAGE_ABOUT,
             SettingsScreenViewModel.PAGE_LOGS,
-            SettingsScreenViewModel.PAGE_LOG_VIEWER,
-            SettingsScreenViewModel.PAGE_INTEGRATIONS -> SettingsScreenViewModel.PAGE_SETTINGS
+            SettingsScreenViewModel.PAGE_LOG_VIEWER -> SettingsScreenViewModel.PAGE_SETTINGS
+            SettingsScreenViewModel.PAGE_INTEGRATIONS -> if (FluentTheme.compactGuiEnabled) page else SettingsScreenViewModel.PAGE_SETTINGS
             else -> page
         }
     }
@@ -446,13 +456,17 @@ class SettingsScreen(
     fun animatePage(view: View?) {
         if (view == null) return
         val compact = FluentTheme.compactGuiEnabled
-        view.translationY = if (compact) GlassStyle.pxFromDp(view, 10f).toFloat() else 40f
+        view.animate().cancel()
+        view.translationX = if (compact) GlassStyle.pxFromDp(view, 8f).toFloat() else 0f
+        view.translationY = if (compact) 0f else 40f
         view.alpha = if (compact) 0f else 0.96f
-        view.animate()
+        val animation = view.animate()
+            .translationX(0f)
             .translationY(0f)
             .alpha(1f)
-            .setDuration(if (compact) 160L else 180L)
-            .start()
+            .setDuration(180L)
+        if (compact) animation.setInterpolator(android.view.animation.DecelerateInterpolator())
+        animation.start()
     }
 
     fun fadeIn(view: View?) {
@@ -476,6 +490,7 @@ class SettingsScreen(
     }
 
     fun updateTheme(changedVal: String, refreshPage: () -> Unit) {
+        createMenu()
         val bg = FluentTheme.BG.toColorInt()
         val divider = FluentTheme.LAYER_STROKE.toColorInt()
         val title = FluentTheme.TEXT.toColorInt()
