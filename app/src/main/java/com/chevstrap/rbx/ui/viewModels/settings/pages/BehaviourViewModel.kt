@@ -65,6 +65,13 @@ class BehaviourViewModel {
             else App.appContext?.let { com.chevstrap.rbx.WatcherService.start(it) }
         }
 
+    var preferredRegion: String
+        get() = App.config.data.preferredRegion.ifBlank { "auto" }
+        set(value) {
+            App.config.data.preferredRegion = value.ifBlank { "auto" }
+            App.saveConfigIfChanged()
+        }
+
     var afkAutoRejoinCooldownSeconds: String
         get() = App.config.data.afkAutoRejoinCooldownSeconds.toString()
         set(value) {

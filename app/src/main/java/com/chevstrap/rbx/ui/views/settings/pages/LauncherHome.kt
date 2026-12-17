@@ -208,6 +208,25 @@ object LauncherHome {
             ), compactCollapsed = true
         )
 
+        fragment.addDropdown(
+            context.getString(R.string.region_preferred_title),
+            context.getString(R.string.region_preferred_description),
+            parent,
+            NullUiRows.options(listOf(
+                "Automatic" to "auto",
+                "Australia" to "AU", "Brazil" to "BR", "Chile" to "CL", "France" to "FR",
+                "Germany" to "DE", "India" to "IN", "Italy" to "IT", "Japan" to "JP",
+                "Mexico" to "MX", "Netherlands" to "NL", "Peru" to "PE", "Philippines" to "PH",
+                "Qatar" to "QA", "Singapore" to "SG", "South Africa" to "ZA", "Turkey" to "TR",
+                "United Kingdom" to "GB", "US · California" to "US-CALIFORNIA",
+                "US · Florida" to "US-FLORIDA", "US · Georgia" to "US-GEORGIA",
+                "US · Illinois" to "US-ILLINOIS", "US · New York" to "US-NEW YORK",
+                "US · Texas" to "US-TEXAS", "US · Virginia" to "US-VIRGINIA",
+                "US · Washington" to "US-WASHINGTON"
+            )),
+            MethodPair(behaviour, BehaviourViewModel::preferredRegion)
+        )
+
         fragment.addToggle(
             "activity_tracking",
             NullUiRows.string(

@@ -126,6 +126,19 @@ object RoValraApi {
         val oldestPlaceVersion: Int?
     )
 
+    /** Null means the service failed or disabled lookup; an empty list means no matching servers. */
+    fun fetchServersInRegion(placeId: Long, region: String): List<String>? {
+        if (placeId <= 0L || region.isBlank()) return null
+        val encoded = URLEncoder.encode(region, "UTF-8")
+        val response = getJson("/v1/servers/region?place_id=$placeId&region=$encoded&limit=100") as? JSONObject ?: return null
+        if (!response.optString("status").equals("success", ignoreCase = true) || response.optBoolean("disabled")) return null
+        val servers = response.optJSONArray("servers") ?: return null
+        val uuid = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+        return (0 until servers.length()).mapNotNull { index ->
+            servers.optJSONObject(index)?.optString("server_id")?.takeIf { uuid.matches(it) }
+        }.distinct()
+    }
+
     fun fetchServerCounts(placeId: Long): ServerCounts? {
         if (placeId <= 0L) {
             return null

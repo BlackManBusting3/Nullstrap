@@ -81,7 +81,7 @@ class SettingsHomeFragment : Fragment() {
                 val current = App.config.data
                 val changed = (current.flagTweakFlags.keys + profile.flags.keys).filter { current.flagTweakFlags[it] != profile.flags[it] }
                 val detail = "This profile contains ${profile.flags.size} FastFlags.\n" +
-                    "Region preference (not applied to matchmaking): ${current.preferredRegion} → ${profile.region}\n" +
+                    "Region preference: ${current.preferredRegion} → ${profile.region}\n" +
                     "Virtual space: ${current.virtualSpacePackage.ifBlank { "default" }} → ${profile.virtualSpacePackage.ifBlank { "default" }}\n" +
                     "Flag changes: ${changed.size}\n" + changed.joinToString("\n") { key ->
                         "$key: ${current.flagTweakFlags[key] ?: "(absent)"} → ${profile.flags[key] ?: "(absent)"}"

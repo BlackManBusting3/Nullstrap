@@ -10,6 +10,12 @@
     <string name="compact_recent_empty_description">Launch an experience to see it here.</string>
     <string name="compact_game_play">Play</string>
     <string name="compact_game_play_description">Play %1$s</string>
+    <string name="region_preferred_title">Preferred server region</string>
+    <string name="region_preferred_description">Used when joining public games from Nullstrap. Exact-server rejoins are unchanged.</string>
+    <string name="region_finding">Finding a server in %1$s…</string>
+    <string name="region_lookup_failed">Could not look up servers. Check your connection or select Automatic.</string>
+    <string name="region_no_servers">No servers found in %1$s for this game. Try another region or Automatic.</string>
+    <string name="region_launch_failed">Could not open Roblox.</string>
     <string name="settings_beta_features">Beta Features</string>
     <string name="settings_compact_gui">[Beta] Compact GUI</string>
     <string name="settings_compact_gui_description">Use a tighter layout across the app. Turn this off to return to the previous spacing.</string>

@@ -23,6 +23,10 @@ object GamesHistoryStore {
         val timeLeft: Long
     ) {
         fun rejoin(context: android.content.Context) {
+            if (jobId.isBlank()) {
+                RegionMatchmaking.joinPublic(context, placeId)
+                return
+            }
             val data = ActivityData("")
             data.placeId = placeId
             data.jobId = jobId

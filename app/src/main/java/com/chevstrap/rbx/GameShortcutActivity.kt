@@ -22,15 +22,22 @@ class GameShortcutActivity : Activity() {
                 Thread {
                     reapplyFastFlags()
                     runOnUiThread {
+                        var waitingForRegion = false
                         try {
                             if (CustomWatcher.isWatchingEnabled()) WatcherService.start(applicationContext)
-                            val data = ActivityData("")
-                            data.placeId = placeId
-                            data.jobId = jobId
-                            data.rejoinServer(this)
+                            if (jobId.isBlank()) {
+                                waitingForRegion = true
+                                com.chevstrap.rbx.utility.RegionMatchmaking.joinPublic(applicationContext, placeId) { finish() }
+                            } else {
+                                val data = ActivityData("")
+                                data.placeId = placeId
+                                data.jobId = jobId
+                                data.rejoinServer(this)
+                            }
                         } catch (e: Exception) {
                             App.logger.writeException("GameShortcutActivity::launch", e)
-                        } finally { finish() }
+                            waitingForRegion = false
+                        } finally { if (!waitingForRegion) finish() }
                     }
                 }.start()
                 return
