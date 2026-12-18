@@ -24,7 +24,7 @@ object AboutOne {
         fragment.addSection(parent, "Contributors")
         fragment.addContributor("Java", "Creator", "https://avatars.githubusercontent.com/u/220588862?v=4&s=96", MethodAction { viewModel.javaPage() })
         fragment.addContributor("mstudio45", "Contributor", "https://avatars.githubusercontent.com/u/69036065?v=4&s=96", MethodAction { viewModel.msPage() })
-        fragment.addContributor("proto-pawz", "Larper, 0 contributions, wife", "https://avatars.githubusercontent.com/u/140652522?v=4&s=96", MethodAction { viewModel.protoPawzPage() })
+        fragment.addContributor("proto-pawz", "Larper, checking contributions, wife", "https://avatars.githubusercontent.com/u/140652522?v=4&s=96", MethodAction { viewModel.protoPawzPage() })
         
         fragment.addSection(parent, "Special thanks")
         fragment.addButton("Chevstrap", "Original project", MethodAction { viewModel.bsPage() }, R.drawable.lucide_gamepad_2)

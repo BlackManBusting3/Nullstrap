@@ -78,6 +78,9 @@ class AboutOneFragment : Fragment() {
         val ctx = context ?: return
         val row = rows.row(title = name, subtitle = description, icon = R.drawable.lucide_user,
             control = LauncherSampleUi.chevron(ctx), onClick = { method.invoke() }) ?: return
+        if (name.equals("proto-pawz", ignoreCase = true)) {
+            row.findViewWithTag<TextView>(LauncherSampleUi.SUBTITLE_TAG)?.let { loadContributionCount(ctx.applicationContext, it) }
+        }
         val avatar = row.findViewWithTag<ImageView>(LauncherSampleUi.ICON_TAG) ?: return
         val size = LauncherSampleUi.px(ctx, 36f)
         avatar.layoutParams = avatar.layoutParams.apply { width = size; height = size }
@@ -108,6 +111,38 @@ class AboutOneFragment : Fragment() {
         private val avatarMain = Handler(Looper.getMainLooper())
         private val avatars = object : LruCache<String, Bitmap>(1024 * 1024) {
             override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+        }
+
+        private fun loadContributionCount(context: android.content.Context, view: TextView) {
+            val preferences = context.getSharedPreferences("github_contributors", android.content.Context.MODE_PRIVATE)
+            val cached = preferences.getInt("proto_pawz_count", -1)
+            fun description(count: Int) = if (count < 0) "Larper, contributions unavailable, wife" else "Larper, $count ${if (count == 1) "contribution" else "contributions"}, wife"
+            view.text = description(cached)
+            val target = WeakReference(view)
+            avatarLoader.execute {
+                val count = try {
+                    var found: Int? = null
+                    for (page in 1..5) {
+                        val data = com.chevstrap.rbx.utility.HTTPFetcher.getJson(
+                            "https://api.github.com/repos/KohaPaws/Nullstrap/contributors?per_page=100&page=$page",
+                            mapOf("User-Agent" to "Nullstrap/${com.chevstrap.rbx.BuildConfig.VERSION_NAME}")
+                        ) as? org.json.JSONArray ?: break
+                        for (index in 0 until data.length()) {
+                            val contributor = data.optJSONObject(index) ?: continue
+                            if (contributor.optString("login").equals("proto-pawz", ignoreCase = true)) {
+                                found = contributor.optInt("contributions", 0)
+                                break
+                            }
+                        }
+                        if (found != null || data.length() < 100) break
+                    }
+                    found
+                } catch (_: Exception) { null }
+                if (count != null) {
+                    preferences.edit().putInt("proto_pawz_count", count).apply()
+                    avatarMain.post { target.get()?.text = description(count) }
+                }
+            }
         }
 
         private fun showAvatar(view: ImageView, bitmap: Bitmap) {
