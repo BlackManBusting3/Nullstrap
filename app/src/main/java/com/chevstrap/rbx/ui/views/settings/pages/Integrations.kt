@@ -252,7 +252,7 @@ object Integrations {
                 viewModel,
                 IntegrationsViewModel::showGameActivity
             ),
-            "enable_activity_tracking"
+            null
         )
 
         fragment.addToggle(

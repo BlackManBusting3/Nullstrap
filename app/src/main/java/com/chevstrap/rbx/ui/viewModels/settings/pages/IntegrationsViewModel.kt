@@ -131,6 +131,11 @@ class IntegrationsViewModel {
 
             CustomWatcher.stopRpc()
             PrefsManager.setDiscordAuthMode(normalized)
+            if (PrefsManager.isSdkMode()) {
+                (App.savedSettingsActivity as? android.app.Activity)?.let {
+                    com.chevstrap.rbx.integrations.DiscordSocialPresence.initialize(it)
+                }
+            }
             DiscordAccount.resetCachedState()
             RpcStatus.resetSessionState()
             if (PrefsManager.hasDiscordSession()) {

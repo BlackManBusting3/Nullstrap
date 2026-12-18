@@ -155,7 +155,9 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun checkUnfinishedBuild(release: String) {
         val generation = ++unfinishedCheckGeneration
-        if (!chevstrap.preference.PrefsManager.hasDiscordSession()) {
+        if (!chevstrap.preference.PrefsManager.hasDiscordSession() ||
+            chevstrap.preference.PrefsManager.isSdkMode()
+        ) {
             showUnfinishedReleaseWarning(release, allowIgnore = true)
             return
         }
@@ -528,7 +530,11 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     fun openDiscordAccount() {
-        movePage(if (DiscordAccount.isSignedIn) SettingsScreenViewModel.PAGE_LOGGED else SettingsScreenViewModel.PAGE_LOGIN_WEB)
+        movePage(
+            if (chevstrap.preference.PrefsManager.isSdkMode()) SettingsScreenViewModel.PAGE_LOGIN_WEB
+            else if (DiscordAccount.isSignedIn) SettingsScreenViewModel.PAGE_LOGGED
+            else SettingsScreenViewModel.PAGE_LOGIN_WEB
+        )
     }
 
     fun movePage(whatPage: String) {

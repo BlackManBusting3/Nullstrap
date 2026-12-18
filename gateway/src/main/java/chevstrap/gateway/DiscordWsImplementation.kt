@@ -13,6 +13,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okio.ByteString
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -39,6 +40,8 @@ class DiscordWsImplementation {
 
     @Volatile
     private var webSocket: WebSocket? = null
+    @Volatile
+    private var activeListener: Listener? = null
 
     @Volatile
     private var heartbeatExecutor: ScheduledExecutorService? = null
@@ -119,6 +122,7 @@ class DiscordWsImplementation {
         fun onConnectionEstablished()
         fun onConnectionFailed()
         fun onClose(reason: String, code: Int)
+        fun onDiagnostic(message: String) {}
     }
 
     private var listener: DiscordWsListener? = null
@@ -341,6 +345,7 @@ class DiscordWsImplementation {
             }
 
             client = null
+            activeListener = null
         }
 
         stopHeartbeat()
@@ -603,10 +608,15 @@ class DiscordWsImplementation {
                 )
                 .build()
 
+        val socketListener = Listener()
+        synchronized(connectionLock) {
+            if (isStopping || !isRunning) return
+            activeListener = socketListener
+        }
         runCatching {
             currentClient.newWebSocket(
                 request,
-                Listener()
+                socketListener
             )
         }.onFailure {
             synchronized(connectionLock) {
@@ -826,6 +836,7 @@ class DiscordWsImplementation {
                 if (
                     isStopping ||
                     !isRunning ||
+                    activeListener !== this ||
                     this@DiscordWsImplementation
                         .webSocket != null
                 ) {
@@ -838,6 +849,22 @@ class DiscordWsImplementation {
             }
 
             listener?.onConnectionEstablished()
+            listener?.onDiagnostic("Gateway WebSocket opened; waiting for HELLO")
+            scope.launch {
+                delay(GATEWAY_READY_TIMEOUT_MS)
+                if (isCurrentSocket(webSocket) && isRunning && !isStopping && !isReady) {
+                    listener?.onDiagnostic("Gateway did not become ready within ${GATEWAY_READY_TIMEOUT_MS / 1000} seconds; reconnecting")
+                    synchronized(connectionLock) {
+                        if (this@DiscordWsImplementation.webSocket !== webSocket || isReady || isStopping || !isRunning) return@launch
+                        this@DiscordWsImplementation.webSocket = null
+                        isConnecting = false
+                    }
+                    stopHeartbeat()
+                    webSocket.cancel()
+                    listener?.onConnectionFailed()
+                    scheduleReconnect()
+                }
+            }
         }
 
         override fun onMessage(
@@ -898,6 +925,7 @@ class DiscordWsImplementation {
                     }
 
                     10 -> {
+                        listener?.onDiagnostic("Gateway HELLO received")
                         val interval =
                             json.optJSONObject("d")
                                 ?.optLong(
@@ -942,6 +970,7 @@ class DiscordWsImplementation {
                                 "Discord gateway authentication was skipped"
                             )
                         }
+                        if (authenticated) listener?.onDiagnostic("Gateway identify/resume sent; waiting for READY")
 
                         startHeartbeat()
                     }
@@ -950,13 +979,25 @@ class DiscordWsImplementation {
                         heartbeatAwaitingAck = false
                     }
                 }
-            } catch (_: JSONException) {
+            } catch (e: JSONException) {
+                listener?.onDiagnostic("Gateway message parsing failed: ${e.message}")
             } catch (e: Exception) {
                 listener?.onError(
                     e.message
                         ?: "Unknown WebSocket error",
                     e
                 )
+            }
+        }
+
+        override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+            if (!isCurrentSocket(webSocket) || isStopping || !isRunning) return
+            val text = bytes.utf8()
+            if (text.trimStart().startsWith("{")) {
+                listener?.onDiagnostic("Gateway received a binary JSON message (${bytes.size} bytes)")
+                onMessage(webSocket, text)
+            } else {
+                listener?.onDiagnostic("Gateway received an unsupported binary message (${bytes.size} bytes)")
             }
         }
 
@@ -1165,6 +1206,7 @@ class DiscordWsImplementation {
                 }
 
             isReady = true
+            listener?.onDiagnostic("Gateway READY received")
             reconnectRequested = false
             reconnectDelay =
                 INITIAL_RECONNECT_DELAY
@@ -1229,11 +1271,15 @@ class DiscordWsImplementation {
             t: Throwable,
             response: Response?
         ) {
-            if (
-                !isCurrentSocket(webSocket)
-            ) {
-                return
+            synchronized(connectionLock) {
+                if (activeListener !== this) return
+                if (this@DiscordWsImplementation.webSocket !== webSocket &&
+                    !(this@DiscordWsImplementation.webSocket == null && isConnecting)
+                ) return
             }
+            listener?.onDiagnostic(
+                "Gateway WebSocket failed: ${t.javaClass.simpleName}: ${t.message.orEmpty()} (HTTP ${response?.code ?: "none"})"
+            )
 
             synchronized(connectionLock) {
                 isConnecting = false
@@ -1331,6 +1377,7 @@ class DiscordWsImplementation {
     }
 
     companion object {
+        private const val GATEWAY_READY_TIMEOUT_MS = 60_000L
         private const val DEFAULT_GATEWAY_URL =
             "wss://gateway.discord.gg/?v=10&encoding=json"
 

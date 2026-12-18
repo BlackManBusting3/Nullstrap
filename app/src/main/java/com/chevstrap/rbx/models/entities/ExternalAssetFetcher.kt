@@ -3,7 +3,6 @@ package com.chevstrap.rbx.models.entities
 import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.integrations.RpcStatus
-import com.chevstrap.rbx.utility.DiscordErrors
 import com.chevstrap.rbx.utility.DiscordOAuth
 import com.chevstrap.rbx.utility.HTTPFetcher
 import kotlinx.coroutines.delay
@@ -155,10 +154,8 @@ class ExternalAssetFetcher {
                         "HTTP ${response.code}"
                     )
 
-                    RpcStatus.setErrorMessage(
-                        DiscordErrors.friendly(response.body, response.code)
-                    )
-
+                    // A media proxy HTTP error is not proof that the gateway
+                    // session was revoked. Keep the gateway usable, as on main.
                     return null
                 }
 

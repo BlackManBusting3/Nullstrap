@@ -1,6 +1,54 @@
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.serialization)
+}
+
+// Preserve Discord's SDK classes while replacing its eager native-library
+// initializer with the app's equivalent, which loads the verified download.
+val prepareDiscordSdk = tasks.register("prepareDiscordSdk") {
+    val source = layout.projectDirectory.file("libs/discord_partner_sdk.aar")
+    val output = layout.buildDirectory.file("generated/discord-sdk/discord_partner_sdk.aar")
+    inputs.file(source)
+    outputs.file(output)
+    doLast {
+        val target = output.get().asFile
+        target.parentFile.mkdirs()
+        ZipFile(source.asFile).use { aar ->
+            ZipOutputStream(target.outputStream()).use { dest ->
+                aar.entries().asSequence().forEach { entry ->
+                    dest.putNextEntry(ZipEntry(entry.name))
+                    if (!entry.isDirectory) {
+                        if (entry.name == "libs/discord_partner_sdk.jar") {
+                            val jarBytes = ByteArrayOutputStream()
+                            ZipInputStream(aar.getInputStream(entry)).use { input ->
+                                ZipOutputStream(jarBytes).use { jar ->
+                                    while (true) {
+                                        val item = input.nextEntry ?: break
+                                        if (item.name != "com/discord/socialsdk/DiscordSocialSdkInit.class") {
+                                            jar.putNextEntry(ZipEntry(item.name))
+                                            input.copyTo(jar)
+                                            jar.closeEntry()
+                                        }
+                                        input.closeEntry()
+                                    }
+                                }
+                            }
+                            dest.write(jarBytes.toByteArray())
+                        } else {
+                            aar.getInputStream(entry).use { it.copyTo(dest) }
+                        }
+                    }
+                    dest.closeEntry()
+                }
+            }
+        }
+    }
 }
 
 android {
@@ -21,8 +69,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        versionCode = 6
-        versionName = "2.0.4"
+        versionCode = 7
+        versionName = "2.0.5"
     }
 
     signingConfigs {
@@ -45,6 +93,10 @@ android {
         prefab = true
     }
 
+    packaging {
+        jniLibs.excludes += "**/libdiscord_partner_sdk.so"
+    }
+
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
@@ -65,7 +117,7 @@ android {
 }
 
 dependencies {
-    implementation(files("libs/discord_partner_sdk.aar"))
+    implementation(files(layout.buildDirectory.file("generated/discord-sdk/discord_partner_sdk.aar")).builtBy(prepareDiscordSdk))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)

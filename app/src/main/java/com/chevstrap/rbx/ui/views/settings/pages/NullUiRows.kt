@@ -65,6 +65,7 @@ object NullUiRows {
         if (!PrefsManager.hasDiscordSession()) {
             return Pair(loginTitle, "Not signed in")
         }
+        if (PrefsManager.isSdkMode()) return Pair(loginTitle, "Using Discord app")
 
         if (DiscordAccount.isSessionExpired) {
             return Pair(loginTitle, "Session expired")
@@ -74,7 +75,7 @@ object NullUiRows {
         val username = parts.getOrNull(0).orEmpty().trim()
 
         if (username.isEmpty()) {
-            return Pair(loginTitle, "Loading account...")
+            return Pair(loginTitle, if (DiscordAccount.profileLoadFailed) "Profile unavailable · tap to retry" else "Loading account...")
         }
 
         val discriminator = parts.getOrNull(1).orEmpty().trim()

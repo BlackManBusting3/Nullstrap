@@ -3,6 +3,7 @@ package com.chevstrap.rbx.integrations
 import android.app.Activity
 import android.os.Handler
 import android.os.Looper
+import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
 import com.discord.socialsdk.DiscordSocialSdkInit
 import org.json.JSONObject
@@ -37,21 +38,26 @@ object DiscordSocialPresence {
         }
     }
 
-    fun initialize(activity: Activity) {
-        try {
-            DiscordSocialSdkInit.setEngineActivity(activity)
+    fun initialize(activity: Activity): Boolean {
+        if (!PrefsManager.isSdkMode() || !DiscordSdkDownload.isInstalled(activity)) return false
+        return try {
             if (!initialized) {
+                System.load(DiscordSdkDownload.library(activity).absolutePath)
                 System.loadLibrary("nullstrap_discord")
                 initialized = true
             }
+            DiscordSocialSdkInit.setEngineActivity(activity)
+            true
         } catch (e: Throwable) {
+            initialized = false
             App.logger.writeLine("DiscordSocialPresence", "SDK initialization failed: $e")
             RpcStatus.reportFailure("Discord Social SDK could not start: ${e.message}")
+            false
         }
     }
 
     fun update(json: String) = main.post {
-        if (!initialized) {
+        if (!initialized || !PrefsManager.isSdkMode() || !PrefsManager.isSdkInstalled()) {
             RpcStatus.reportFailure("Open Nullstrap before starting Discord Rich Presence.")
             return@post
         }
@@ -103,8 +109,18 @@ object DiscordSocialPresence {
         if (started) runCatching { nativeClear() }
     }
 
+    /** Called on the main thread before removing the downloaded library. */
+    fun stopForUninstall() {
+        generation++
+        pending = false
+        main.removeCallbacks(pump)
+        if (started) runCatching { nativeStop() }
+        started = false
+    }
+
     private external fun nativeStart(appId: Long)
     private external fun nativeUpdate(values: Array<String>, start: Long, end: Long, request: Long)
     private external fun nativeClear()
+    private external fun nativeStop()
     private external fun nativePoll(): String?
 }

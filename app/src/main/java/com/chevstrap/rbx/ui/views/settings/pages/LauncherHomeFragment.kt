@@ -71,7 +71,6 @@ class LauncherHomeFragment : Fragment() {
     }
 
     private val activityListener: (Boolean) -> Unit = { enabled ->
-        rpcToggle?.setEnabled(enabled)
         if (!enabled) setRpcExpanded(false)
     }
 
@@ -415,14 +414,40 @@ class LauncherHomeFragment : Fragment() {
         val panel = LauncherSampleUi.expanderPanel(ctx)
         rpcPanel = panel
 
-        val holder = LauncherSampleUi.switch(ctx, try { toggleMethod.get() } catch (_: Exception) { false }) { checked ->
+        lateinit var holder: LauncherSampleUi.SwitchHolder
+        holder = LauncherSampleUi.switch(ctx, try { toggleMethod.get() } catch (_: Exception) { false }) { checked ->
+            if (checked && !NullUiRows.integrationsViewModel.activityTrackerEnabled) {
+                holder.setChecked(false, notify = false)
+                com.chevstrap.rbx.ui.views.customDialogs.FluentDialog.showContent(
+                    activity = requireActivity(),
+                    title = "Enable activity tracking?",
+                    subtitle = "Show Game Activity requires activity tracking. Enable it now?",
+                    body = View(ctx),
+                    primaryText = "Enable",
+                    secondaryText = "Cancel",
+                    onPrimary = {
+                        NullUiRows.integrationsViewModel.activityTrackerEnabled = true
+                        toggles.get("activity_tracking")?.setChecked(true, notify = false)
+                        toggles.notify("activity_tracking", true)
+                        toggleMethod.set(true)
+                        App.saveConfigIfChanged()
+                        holder.setChecked(toggleMethod.get(), notify = false)
+                        toggles.notify("discord_show_game_activity", toggleMethod.get())
+                        RpcStatus.probe()
+                        renderRpcBadge()
+                        true
+                    }
+                )
+                return@switch
+            }
             try { toggleMethod.set(checked) } catch (_: Exception) {}
-            toggles.notify("discord_show_game_activity", checked)
-            if (!checked) setRpcExpanded(false)
+            holder.setChecked(toggleMethod.get(), notify = false)
+            toggles.notify("discord_show_game_activity", toggleMethod.get())
+            if (!toggleMethod.get()) setRpcExpanded(false)
             RpcStatus.probe()
             renderRpcBadge()
         }
-        toggles.addSwitch("discord_show_game_activity", holder, "activity_tracking", NullUiRows.integrationsViewModel.activityTrackerEnabled)
+        toggles.addSwitch("discord_show_game_activity", holder, null)
         rpcToggle = holder
 
         val expand = LauncherSampleUi.iconButton(ctx, R.drawable.lucide_chevron_down, FluentTheme.MUTED) { setRpcExpanded(panel.visibility != View.VISIBLE) }

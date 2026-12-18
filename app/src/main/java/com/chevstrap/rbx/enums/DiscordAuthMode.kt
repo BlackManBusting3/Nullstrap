@@ -14,19 +14,19 @@ enum class DiscordAuthMode(
         PrefsManager.AUTH_MODE_WEBVIEW,
         R.string.enum_discord_auth_mode_webview
     ),
-    OAUTH2(
-        PrefsManager.AUTH_MODE_OAUTH2,
+    SDK(
+        PrefsManager.AUTH_MODE_SDK,
         R.string.enum_discord_auth_mode_oauth2
     );
 
     fun label(context: Context?): String =
-        ResourceManagerEx.getStringOrEmpty(context, labelRes).ifBlank { name }
+        if (this == SDK) "Discord SDK" else ResourceManagerEx.getStringOrEmpty(context, labelRes).ifBlank { name }
 
     companion object {
         fun fromKey(key: String?): DiscordAuthMode =
             entries.firstOrNull { it.key == key } ?: WEBVIEW
 
         fun normalizeKey(key: String?): String =
-            if (key == OAUTH2.key) OAUTH2.key else WEBVIEW.key
+            if (key == SDK.key) SDK.key else WEBVIEW.key
     }
 }

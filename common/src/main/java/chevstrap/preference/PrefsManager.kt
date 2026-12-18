@@ -16,6 +16,7 @@ object PrefsManager {
                 context.applicationContext
             )
             migrateLegacyOAuthSession()
+            if (isOAuth2Mode()) setDiscordAuthMode(AUTH_MODE_SDK)
         }
     }
 
@@ -74,7 +75,11 @@ object PrefsManager {
     fun setDiscordAuthMode(mode: String) {
         set(
             DISCORD_AUTH_MODE,
-            if (mode == AUTH_MODE_OAUTH2) AUTH_MODE_OAUTH2 else AUTH_MODE_WEBVIEW
+            when (mode) {
+                AUTH_MODE_OAUTH2 -> AUTH_MODE_OAUTH2
+                AUTH_MODE_SDK -> AUTH_MODE_SDK
+                else -> AUTH_MODE_WEBVIEW
+            }
         )
     }
 
@@ -86,6 +91,12 @@ object PrefsManager {
 
     fun isOAuth2Mode(): Boolean =
         getDiscordAuthMode() == AUTH_MODE_OAUTH2
+
+    fun isSdkMode(): Boolean = getDiscordAuthMode() == AUTH_MODE_SDK
+
+    fun setSdkInstalled(installed: Boolean) = set(DISCORD_SDK_INSTALLED, installed)
+
+    fun isSdkInstalled(): Boolean = get(DISCORD_SDK_INSTALLED, false)
 
     fun setOAuthAccessToken(token: String) {
         if (token.isEmpty()) {
@@ -130,13 +141,19 @@ object PrefsManager {
         )
 
     fun getActiveDiscordToken(): String =
-        if (isOAuth2Mode()) getOAuthAccessToken() else getToken()
+        when {
+            isSdkMode() -> ""
+            isOAuth2Mode() -> getOAuthAccessToken()
+            else -> getToken()
+        }
 
     fun hasDiscordSession(): Boolean =
-        getActiveDiscordToken().isNotBlank() ||
+        (isSdkMode() && isSdkInstalled()) ||
+                (!isSdkMode() && getActiveDiscordToken().isNotBlank()) ||
                 (isOAuth2Mode() && getOAuthRefreshToken().isNotBlank())
 
     fun getDiscordAuthorizationHeader(): String {
+        if (isSdkMode()) return ""
         if (!hasDiscordSession()) return ""
         return if (isOAuth2Mode()) {
             val token = getOAuthAccessToken()
@@ -231,6 +248,18 @@ object PrefsManager {
     fun clearDiscordSession() {
         clearOAuthSession()
         clearToken()
+        clearDiscordProfileCache()
+    }
+
+    fun setDiscordProfileCache(value: String) {
+        if (value.isBlank()) remove(DISCORD_PROFILE_CACHE)
+        else setEncrypted(DISCORD_PROFILE_CACHE, value)
+    }
+
+    fun getDiscordProfileCache(): String = getEncrypted(DISCORD_PROFILE_CACHE)
+
+    fun clearDiscordProfileCache() {
+        remove(DISCORD_PROFILE_CACHE)
     }
 
     private fun setEncrypted(
@@ -415,6 +444,9 @@ object PrefsManager {
     const val DISCORD_AUTH_MODE = "discord_auth_mode"
     const val AUTH_MODE_WEBVIEW = "webview"
     const val AUTH_MODE_OAUTH2 = "oauth2"
+    const val AUTH_MODE_SDK = "sdk"
+    const val DISCORD_SDK_INSTALLED = "discord_sdk_installed"
+    const val DISCORD_PROFILE_CACHE = "discord_profile_cache"
     const val OAUTH_ACCESS_TOKEN = "oauth_access_token"
     const val OAUTH_CLIENT_ID = "oauth_client_id"
     const val OAUTH_SCOPES = "oauth_scopes"

@@ -62,6 +62,12 @@ object RpcStatus {
             notifyListeners()
             return
         }
+        if (!PrefsManager.isSdkMode() && !PrefsManager.isOAuth2Mode()) {
+            // The gateway connection is established when presence is published.
+            probed = State.IDLE
+            notifyListeners()
+            return
+        }
         val installed = try {
             App.appContext?.packageManager?.getPackageInfo("com.discord", 0) != null
         } catch (_: PackageManager.NameNotFoundException) {

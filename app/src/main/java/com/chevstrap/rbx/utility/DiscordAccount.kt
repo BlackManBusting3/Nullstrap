@@ -15,6 +15,7 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -33,6 +34,13 @@ object DiscordAccount {
     private val listeners = mutableSetOf<() -> Unit>()
     private var avatarCache: Pair<String, Bitmap>? = null
     @Volatile private var fetching = false
+    @Volatile private var profileRetryAfter = 0L
+    @Volatile var profileFromCache = false
+        private set
+    val profileLoadFailed: Boolean
+        get() = current() == null && System.currentTimeMillis() < profileRetryAfter
+
+    private const val PROFILE_RETRY_DELAY_MS = 60_000L
 
     val isSignedIn: Boolean get() = PrefsManager.hasDiscordSession()
 
@@ -45,6 +53,8 @@ object DiscordAccount {
 
     fun current(): User? {
         if (!isSignedIn) return null
+        if (PrefsManager.isSdkMode()) return User("Discord app", "", "")
+        if (App.userData.isBlank()) restoreProfileCache()
         val parts = App.userData.split("#", limit = 3)
         val username = parts.getOrNull(0).orEmpty().trim()
         if (username.isEmpty()) return null
@@ -65,7 +75,10 @@ object DiscordAccount {
             CustomWatcher.stopRpc()
             PrefsManager.setDiscordAuthMode(PrefsManager.AUTH_MODE_WEBVIEW)
         }
+        if (PrefsManager.getToken() != token) PrefsManager.clearDiscordProfileCache()
         PrefsManager.setToken(token)
+        profileRetryAfter = 0L
+        profileFromCache = false
         App.userData = ""
         avatarCache = null
         RpcStatus.invalidate()
@@ -81,6 +94,8 @@ object DiscordAccount {
     }
 
     fun resetCachedState() {
+        profileRetryAfter = 0L
+        profileFromCache = false
         App.userData = ""
         avatarCache = null
         RpcStatus.invalidate()
@@ -104,29 +119,94 @@ object DiscordAccount {
             .let { if (it.isBlank() || it == "0") "" else it }
 
         App.userData = "$username#$discriminator#$avatarUrl"
+        profileFromCache = false
+        saveProfileCache(User(username, discriminator, avatarUrl))
+        profileRetryAfter = 0L
         avatarCache = null
         RpcStatus.invalidate()
         notifyListeners()
         return User(username, discriminator, avatarUrl)
     }
 
+    fun applyGatewayProfile(profile: JSONObject) {
+        if (PrefsManager.isSdkMode() || PrefsManager.isOAuth2Mode() || !isSignedIn) return
+        if (profile.optString("id").isBlank() || profile.optString("username").isBlank()) return
+        applyOAuthProfile(profile)
+    }
+
+    private fun tokenFingerprint(token: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(token.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
+
+    private fun saveProfileCache(user: User) {
+        val token = PrefsManager.getActiveDiscordToken()
+        if (token.isBlank() || user.username.isBlank() || PrefsManager.isSdkMode()) return
+        runCatching {
+            val json = JSONObject()
+                .put("mode", PrefsManager.getDiscordAuthMode())
+                .put("token_fingerprint", tokenFingerprint(token))
+                .put("username", user.username)
+                .put("discriminator", user.discriminator)
+                .put("avatar_url", user.avatarUrl)
+            PrefsManager.setDiscordProfileCache(json.toString())
+        }.onFailure { App.logger.writeException("DiscordAccount::saveProfileCache", it as? Exception ?: Exception(it)) }
+    }
+
+    private fun restoreProfileCache() {
+        val token = PrefsManager.getActiveDiscordToken()
+        if (token.isBlank()) return
+        runCatching {
+            val raw = PrefsManager.getDiscordProfileCache()
+            if (raw.isBlank()) return
+            val json = JSONObject(raw)
+            if (json.optString("mode") != PrefsManager.getDiscordAuthMode() ||
+                json.optString("token_fingerprint") != tokenFingerprint(token)
+            ) return
+            val username = json.optString("username").trim()
+            if (username.isBlank()) return
+            val discriminator = json.optString("discriminator")
+            val avatarUrl = json.optString("avatar_url")
+            App.userData = "$username#$discriminator#$avatarUrl"
+            profileFromCache = true
+            App.logger.writeLine("DiscordAccount::restoreProfileCache", "Restored saved Discord profile")
+        }.onFailure { App.logger.writeException("DiscordAccount::restoreProfileCache", it as? Exception ?: Exception(it)) }
+    }
+
     fun logout() {
         CustomWatcher.stopRpc()
         PrefsManager.clearDiscordSession()
+        if (PrefsManager.isSdkMode()) {
+            PrefsManager.setDiscordAuthMode(PrefsManager.AUTH_MODE_WEBVIEW)
+        }
         App.userData = ""
+        profileFromCache = false
+        profileRetryAfter = 0L
         avatarCache = null
         RpcStatus.resetSessionState()
         notifyListeners()
     }
 
-    fun ensureLoaded(onDone: ((User?) -> Unit)? = null) {
+    fun ensureLoaded(onDone: ((User?) -> Unit)? = null, force: Boolean = false) {
         DiscordOAuth.resetSessionIfClientChanged()
+        if (PrefsManager.isSdkMode()) {
+            main.post { onDone?.invoke(current()) }
+            return
+        }
         if (!isSignedIn) {
             main.post { onDone?.invoke(null) }
             return
         }
+        if (force && profileRetryAfter != 0L) {
+            profileRetryAfter = 0L
+            notifyListeners()
+        }
+        if (!force && profileLoadFailed) {
+            main.post { onDone?.invoke(null) }
+            return
+        }
         val refreshNeeded = DiscordOAuth.needsRefresh()
-        if (!refreshNeeded) {
+        if (!refreshNeeded && !force) {
             current()?.let { user ->
                 main.post { onDone?.invoke(user) }
                 return
@@ -150,13 +230,14 @@ object DiscordAccount {
             }
             if (token.isBlank()) {
                 fetching = false
+                profileRetryAfter = System.currentTimeMillis() + PROFILE_RETRY_DELAY_MS
                 main.post { onDone?.invoke(null) }
                 notifyListeners()
                 return@execute
             }
 
             val cached = current()
-            if (cached != null) {
+            if (cached != null && !force) {
                 fetching = false
                 main.post { onDone?.invoke(cached) }
                 notifyListeners()
@@ -287,12 +368,19 @@ object DiscordAccount {
             if (!finished.compareAndSet(false, true)) return
             runCatching { manager.stopRPC() }
             fetching = false
+            if (PrefsManager.isSdkMode() || PrefsManager.isOAuth2Mode() || PrefsManager.getToken() != token) {
+                main.post { onDone?.invoke(current()) }
+                notifyListeners()
+                return
+            }
             if (info == null && errorMessage != null) {
-                RpcStatus.setErrorMessage(DiscordErrors.friendly(errorMessage, code))
+                App.logger.writeLine("DiscordAccount::gateway", "Profile fetch failed: $errorMessage (code=${code ?: "none"})")
+                if (code == 4004) RpcStatus.setErrorMessage(DiscordErrors.friendly(errorMessage, code))
             }
             val id = info?.optString("id").orEmpty()
             val username = info?.optString("username").orEmpty()
             if (id.isBlank() || username.isBlank()) {
+                profileRetryAfter = System.currentTimeMillis() + PROFILE_RETRY_DELAY_MS
                 if (info == null && errorMessage == null) {
                     RpcStatus.setErrorMessage("Could not load your Discord profile.")
                 }
@@ -312,6 +400,9 @@ object DiscordAccount {
             val disc = info?.optString("discriminator").orEmpty()
                 .let { if (it.isBlank() || it == "0") "" else it }
             App.userData = "$username#$disc#$avatarUrl"
+            profileFromCache = false
+            saveProfileCache(User(username, disc, avatarUrl))
+            profileRetryAfter = 0L
             avatarCache = null
             App.logger.writeLine("DiscordAccount::ensureLoaded", "Signed in as $username")
             RpcStatus.clearErrorIfContains("Could not reach Discord")
@@ -322,6 +413,9 @@ object DiscordAccount {
         }
 
         manager.setListener(object : DiscordWsImplementation.DiscordWsListener {
+            override fun onDiagnostic(message: String) {
+                App.logger.writeLine("DiscordAccount::gateway", message)
+            }
             override fun onReady(user: JSONObject?) {
             }
 
@@ -351,7 +445,7 @@ object DiscordAccount {
         manager.setSession(token, App.config.data.discordSetOnlineStatus)
         main.postDelayed({
             finish(null, "Timed out while loading your Discord profile.")
-        }, 12_000L)
+        }, 30_000L)
         manager.getUserInfo { info ->
             finish(info)
         }

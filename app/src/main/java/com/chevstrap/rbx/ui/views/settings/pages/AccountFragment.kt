@@ -76,9 +76,11 @@ class AccountFragment : Fragment() {
         card.addView(avatar, LinearLayout.LayoutParams(px(72f), px(72f)))
 
         val user = DiscordAccount.current()
-        card.addView(LauncherSampleUi.label(ctx, user?.displayName ?: "Loading account...", 20f, FluentTheme.TEXT, true).apply { gravity = Gravity.CENTER }, wrap().apply { topMargin = px(14f) })
+        card.addView(LauncherSampleUi.label(ctx, user?.displayName ?: if (DiscordAccount.profileLoadFailed) "Profile unavailable" else "Loading account...", 20f, FluentTheme.TEXT, true).apply { gravity = Gravity.CENTER }, wrap().apply { topMargin = px(14f) })
         val statusText = when {
             DiscordAccount.isSessionExpired -> "Discord session expired — sign in again"
+            DiscordAccount.profileLoadFailed -> "Could not load your profile. Tap Refresh to retry."
+            DiscordAccount.profileFromCache -> "Saved profile · connection not checked"
             user != null -> "Connected to Discord"
             else -> "Fetching your Discord profile"
         }
@@ -111,9 +113,8 @@ class AccountFragment : Fragment() {
 
         val actions = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(LauncherSampleUi.smallButton(ctx, "Refresh") {
-            App.userData = ""
             render()
-            DiscordAccount.ensureLoaded()
+            DiscordAccount.ensureLoaded(force = true)
         }, LinearLayout.LayoutParams(0, px(40f), 1f))
         actions.addView(LauncherSampleUi.label(ctx, "Disconnect", 14f, FluentTheme.DANGER, true).apply {
             gravity = Gravity.CENTER

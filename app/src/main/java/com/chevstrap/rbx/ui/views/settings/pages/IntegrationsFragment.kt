@@ -15,6 +15,7 @@ import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
 import com.chevstrap.rbx.integrations.RpcStatus
 import com.chevstrap.rbx.ui.components.ComponentUtils
+import com.chevstrap.rbx.ui.components.ComponentAppearance
 import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.components.holders.DividerResult
 import com.chevstrap.rbx.ui.components.holders.DropdownResult
@@ -180,6 +181,46 @@ class IntegrationsFragment : Fragment() {
         toggle.onToggleClick = ToggleResult.OnToggleClickListener { _, checked ->
             toggle.isChecked = checked
             propagateChildren(id)
+        }
+
+        if (id == "discord_show_game_activity") {
+            toggle.toggleSwitch?.setOnClickListener { view ->
+                if (!toggle.isEnabled) return@setOnClickListener
+                fun apply(value: Boolean) {
+                    method.set(value)
+                    val actual = method.get()
+                    toggle.isChecked = actual
+                    toggle.toggleSwitch?.let {
+                        ComponentAppearance.updateToggleAppearance(it, actual, true)
+                    }
+                    toggle.onToggleClick?.onClick(view, actual)
+                }
+                if (!method.get() && !App.config.data.activityTrackerEnabled) {
+                    com.chevstrap.rbx.ui.views.customDialogs.FluentDialog.showContent(
+                        activity = requireActivity(),
+                        title = "Enable activity tracking?",
+                        subtitle = "Show Game Activity requires activity tracking. Enable it now?",
+                        body = View(requireContext()),
+                        primaryText = "Enable",
+                        secondaryText = "Cancel",
+                        onPrimary = {
+                            App.config.data.activityTrackerEnabled = true
+                            App.saveConfigIfChanged()
+                            toggleMap["enable_activity_tracking"]?.let { tracker ->
+                                tracker.isChecked = true
+                                tracker.toggleSwitch?.let {
+                                    ComponentAppearance.updateToggleAppearance(it, true, tracker.isEnabled)
+                                }
+                                propagateChildren("enable_activity_tracking")
+                            }
+                            apply(true)
+                            true
+                        }
+                    )
+                } else {
+                    apply(!method.get())
+                }
+            }
         }
 
         if (controlledParentId != null) {

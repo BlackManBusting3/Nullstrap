@@ -81,6 +81,13 @@ Java_com_chevstrap_rbx_integrations_DiscordSocialPresence_nativeClear(JNIEnv*, j
     if (client) client->ClearRichPresence();
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_com_chevstrap_rbx_integrations_DiscordSocialPresence_nativeStop(JNIEnv*, jobject) {
+    if (client) client->ClearRichPresence();
+    client.reset();
+    while (!results.empty()) results.pop();
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_chevstrap_rbx_integrations_DiscordSocialPresence_nativePoll(JNIEnv* env, jobject) {
     discordpp::RunCallbacks();

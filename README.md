@@ -17,7 +17,7 @@ A third-party Android launcher and utility for Roblox, based on [Chevstrap](http
 [![Version][badge-repo-latest]][repo-latest]
 [![Stars][badge-repo-stars]][repo-stargazer]
 
-[Discord Server](https://discord.gg/FTfSJfHErX) • [Latest Release][repo-latest] • [All Releases][repo-releases]
+[Discord Server](https://discord.gg/v822sD6pRF) • [Latest Release][repo-latest] • [All Releases][repo-releases]
 
 </div>
 

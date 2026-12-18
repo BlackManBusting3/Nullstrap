@@ -1,6 +1,9 @@
 package com.chevstrap.rbx.ui.views.settings.pages
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -12,6 +15,8 @@ import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Toast
+import android.widget.TextView
+import android.text.format.Formatter
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import chevstrap.preference.PrefsManager
@@ -20,23 +25,31 @@ import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
 import com.chevstrap.rbx.enums.DiscordAuthMode
 import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import com.chevstrap.rbx.ui.viewModels.settings.pages.IntegrationsViewModel
 import com.chevstrap.rbx.utility.DiscordAccount
-import com.chevstrap.rbx.utility.DiscordOAuth
+import com.chevstrap.rbx.integrations.DiscordSdkDownload
+import com.chevstrap.rbx.integrations.DiscordSocialPresence
 import org.json.JSONArray
 
 class LoginWebFragment : Fragment() {
     private var webView: WebView? = null
     private var loadingBar: ProgressBar? = null
     private var oauthCard: View? = null
+    private var sdkDetails: TextView? = null
+    private var sdkProgress: ProgressBar? = null
+    private var sdkProgressText: TextView? = null
+    private var sdkDownloadButton: View? = null
+    private var sdkUninstallButton: View? = null
     private var modePair: MethodPair<IntegrationsViewModel, String>? = null
     private var webViewLoaded = false
     private var extracting = false
     private var done = false
 
     private val onModeChanged: (String) -> Unit = { renderAuthMode() }
+    private val onDownloadChanged: (DiscordSdkDownload.DownloadState) -> Unit = { renderSdkState(it) }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -138,7 +151,7 @@ class LoginWebFragment : Fragment() {
         card.addView(
             LauncherSampleUi.label(
                 ctx,
-                "Discord OAuth sign-in",
+                "Discord SDK",
                 16f,
                 FluentTheme.TEXT,
                 true
@@ -147,7 +160,7 @@ class LoginWebFragment : Fragment() {
         card.addView(
             LauncherSampleUi.label(
                 ctx,
-                "Sign in through Discord securely, then return to Nullstrap automatically.",
+                "Rich Presence uses the account signed in to the Discord app on this device.",
                 12f,
                 FluentTheme.SUBTLE
             ).apply { isSingleLine = false },
@@ -156,17 +169,96 @@ class LoginWebFragment : Fragment() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = LauncherSampleUi.px(ctx, 4f) }
         )
-        card.addView(
-            LauncherSampleUi.smallButton(ctx, "Continue with Discord") {
-                val error = DiscordOAuth.beginLogin(ctx)
-                if (error != null) {
-                    Toast.makeText(ctx, error, Toast.LENGTH_LONG).show()
+        sdkDetails = LauncherSampleUi.label(ctx, "", 12f, FluentTheme.SUBTLE).apply {
+            isSingleLine = false
+        }
+        card.addView(sdkDetails, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = LauncherSampleUi.px(ctx, 12f) })
+        sdkProgress = ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressTintList = ColorStateList.valueOf(FluentTheme.ACCENT.toColorInt())
+            progressBackgroundTintList = ColorStateList.valueOf(FluentTheme.SURFACE_2.toColorInt())
+            indeterminateTintList = ColorStateList.valueOf(FluentTheme.ACCENT.toColorInt())
+            visibility = View.GONE
+        }
+        card.addView(sdkProgress, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LauncherSampleUi.px(ctx, 8f)
+        ).apply { topMargin = LauncherSampleUi.px(ctx, 12f) })
+        sdkProgressText = LauncherSampleUi.label(ctx, "", 12f, FluentTheme.SUBTLE).apply {
+            isSingleLine = false
+            visibility = View.GONE
+        }
+        card.addView(sdkProgressText, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = LauncherSampleUi.px(ctx, 6f) })
+        sdkDownloadButton = LauncherSampleUi.smallButton(ctx, "Download Discord SDK") {
+                if (!DiscordSdkDownload.discordInstalled(ctx)) {
+                    showSdkDialog(
+                        "Discord app required",
+                        "Install the official Discord app and sign in before using Discord SDK Rich Presence.",
+                        "Get Discord",
+                        "Cancel"
+                    ) {
+                            runCatching {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.discord")))
+                            }
+                    }
+                } else if (DiscordSdkDownload.isInstalled(ctx)) {
+                    showSdkDialog("Discord SDK installed", "The SDK for this device is already installed.", "OK")
+                } else {
+                    val abi = DiscordSdkDownload.abi()
+                    val size = DiscordSdkDownload.expectedSize(abi)?.let { Formatter.formatShortFileSize(ctx, it) }
+                    showSdkDialog(
+                        "Download Discord SDK?",
+                        "Rich Presence only works while you are signed in to the installed official Discord app.\n\n" +
+                            "Discord SDK ${DiscordSdkDownload.VERSION} · ${abi ?: "Unsupported device"}" +
+                            (size?.let { " · $it" } ?: ""),
+                        "Download",
+                        "Cancel"
+                    ) {
+                            DiscordSdkDownload.download(ctx) { error ->
+                                if (!isAdded || view == null) return@download
+                                if (error == null) {
+                                    DiscordAccount.resetCachedState()
+                                    renderSdkState(DiscordSdkDownload.state)
+                                    if (PrefsManager.isSdkMode()) {
+                                        val ready = DiscordSocialPresence.initialize(requireActivity())
+                                        if (!ready) showSdkDialog("SDK could not start", "The SDK was downloaded but could not be loaded. See the Discord error for details.", "OK")
+                                    }
+                                } else {
+                                    showSdkDialog("SDK download failed", error, "OK")
+                                }
+                            }
+                    }
                 }
-            },
+            }
+        card.addView(
+            sdkDownloadButton,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LauncherSampleUi.px(ctx, 42f)
             ).apply { topMargin = LauncherSampleUi.px(ctx, 12f) }
+        )
+        sdkUninstallButton = LauncherSampleUi.smallButton(ctx, "Uninstall Discord SDK") {
+                showSdkDialog(
+                    "Uninstall Discord SDK?",
+                    "Discord SDK Rich Presence will stop until you download it again. If the SDK is in use, its memory and storage will be fully released after restarting Nullstrap.",
+                    "Uninstall",
+                    "Cancel"
+                ) {
+                        val removed = DiscordSdkDownload.uninstall(ctx)
+                        DiscordAccount.resetCachedState()
+                        renderSdkState(DiscordSdkDownload.state)
+                        if (!removed) showSdkDialog("Could not uninstall SDK", "Try again after the download has finished.", "OK")
+                }
+            }
+        card.addView(
+            sdkUninstallButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LauncherSampleUi.px(ctx, 42f)
+            ).apply { topMargin = LauncherSampleUi.px(ctx, 8f) }
         )
         oauthCard = card
         content.addView(
@@ -179,8 +271,64 @@ class LoginWebFragment : Fragment() {
 
         root.addView(content)
         pair.addListener(onModeChanged)
+        DiscordSdkDownload.addListener(onDownloadChanged)
         renderAuthMode()
         return root
+    }
+
+    private fun showSdkDialog(
+        title: String,
+        message: String,
+        primary: String,
+        secondary: String? = null,
+        action: () -> Unit = {}
+    ) {
+        val activity = activity ?: return
+        FluentDialog.showContent(
+            activity = activity,
+            title = title,
+            subtitle = message,
+            body = View(activity),
+            primaryText = primary,
+            secondaryText = secondary,
+            onPrimary = { action(); true }
+        )
+    }
+
+    private fun renderSdkState(state: DiscordSdkDownload.DownloadState) {
+        val ctx = context ?: return
+        val abi = DiscordSdkDownload.abi()
+        val installed = DiscordSdkDownload.isInstalled(ctx)
+        val bytes = if (installed) DiscordSdkDownload.library(ctx).length()
+            else DiscordSdkDownload.expectedSize(abi)
+        val size = bytes?.let { Formatter.formatShortFileSize(ctx, it) } ?: "Unknown size"
+        sdkDetails?.text = if (abi == null) {
+            "This device architecture is not supported."
+        } else {
+            "${if (installed) "Installed" else "Available"}: Discord SDK ${DiscordSdkDownload.VERSION}\n$abi · $size"
+        }
+        sdkDownloadButton?.apply {
+            isEnabled = !state.running && !installed && abi != null
+            alpha = if (isEnabled) 1f else 0.45f
+        }
+        sdkUninstallButton?.apply {
+            isEnabled = !state.running && installed
+            alpha = if (isEnabled) 1f else 0.45f
+        }
+        sdkProgress?.apply {
+            visibility = if (state.running) View.VISIBLE else View.GONE
+            isIndeterminate = state.total <= 0 || state.verifying
+            if (!isIndeterminate) progress = ((state.bytes * 100 / state.total).coerceIn(0, 100)).toInt()
+        }
+        sdkProgressText?.apply {
+            visibility = if (state.running || state.error != null) View.VISIBLE else View.GONE
+            text = when {
+                state.verifying -> "Verifying download…"
+                state.running && state.total > 0 -> "Downloading ${Formatter.formatShortFileSize(ctx, state.bytes)} / ${Formatter.formatShortFileSize(ctx, state.total)} · ${(state.bytes * 100 / state.total).coerceIn(0, 100)}%"
+                state.running -> "Downloading ${Formatter.formatShortFileSize(ctx, state.bytes)}…"
+                else -> state.error.orEmpty()
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -189,10 +337,13 @@ class LoginWebFragment : Fragment() {
     }
 
     private fun renderAuthMode() {
-        val oauth = PrefsManager.isOAuth2Mode()
-        oauthCard?.visibility = if (oauth) View.VISIBLE else View.GONE
+        val sdk = PrefsManager.isSdkMode()
+        oauthCard?.visibility = if (sdk) View.VISIBLE else View.GONE
 
-        if (oauth) {
+        if (sdk) {
+            if (DiscordSdkDownload.isInstalled(requireContext())) {
+                activity?.let { DiscordSocialPresence.initialize(it) }
+            }
             webView?.let { view ->
                 if (view.visibility == View.VISIBLE) {
                     view.stopLoading()
@@ -217,7 +368,7 @@ class LoginWebFragment : Fragment() {
     }
 
     private fun checkUrl(view: WebView, url: String?) {
-        if (done || extracting || url == null || PrefsManager.isOAuth2Mode()) return
+        if (done || extracting || url == null || PrefsManager.isSdkMode()) return
         if (!url.contains("discord.com/app") && !url.contains("discord.com/channels")) return
         extracting = true
         loadingBar?.visibility = View.VISIBLE
@@ -254,9 +405,15 @@ class LoginWebFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        DiscordSdkDownload.removeListener(onDownloadChanged)
         modePair?.removeListener(onModeChanged)
         modePair = null
         oauthCard = null
+        sdkDetails = null
+        sdkProgress = null
+        sdkProgressText = null
+        sdkDownloadButton = null
+        sdkUninstallButton = null
         webView?.apply {
             stopLoading()
             webViewClient = WebViewClient()
