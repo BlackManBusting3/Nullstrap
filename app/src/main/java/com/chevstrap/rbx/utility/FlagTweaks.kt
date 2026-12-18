@@ -126,8 +126,8 @@ object FlagTweaks {
             script.append("mv -f $FLAGS_PATH.new $FLAGS_PATH\n")
             script.append("chmod 0644 $FLAGS_PATH\n")
         }
+        script.append("if ! am force-stop $robloxPackage >/dev/null 2>&1; then echo 'Flags were written, but Roblox could not be force-stopped.'; exit 1; fi\n")
         script.append(if (tweaks.fps) fpsOnScript() else fpsOffScript())
-        script.append("am force-stop $robloxPackage >/dev/null 2>&1 || true\n")
         script.append("echo 'Flags applied.'\n")
 
         return runShell(script.toString())
@@ -149,7 +149,7 @@ object FlagTweaks {
             "set -e\n" +
                 "rm -f $FLAGS_PATH $FLAGS_PATH.new\n" +
                 fpsOffScript() +
-                "am force-stop $robloxPackage >/dev/null 2>&1 || true\n" +
+                "if ! am force-stop $robloxPackage >/dev/null 2>&1; then echo 'Flags were removed, but Roblox could not be force-stopped.'; exit 1; fi\n" +
                 "echo 'All applied flags removed.'"
         )
     }

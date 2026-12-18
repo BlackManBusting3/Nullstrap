@@ -31,7 +31,6 @@ class FFlagsFragment : Fragment() {
 
     private val viewModel = FFlagsViewModel()
     private val rows = NullSampleRows { context }
-    private var privilegeButton: TextView? = null
     private var privilegeMode: FlagTweaks.Mode? = null
     private var privilegeProbe = 0
     private var allowlist: Set<String> = FastFlagAllowlist.FALLBACK
@@ -73,7 +72,6 @@ class FFlagsFragment : Fragment() {
 
     override fun onDestroyView() {
         allowlistSource = null
-        privilegeButton = null
         privilegeMode = null
         activeFlagsText = null
         activeFlagsProbe++
@@ -92,12 +90,10 @@ class FFlagsFragment : Fragment() {
             lastApplied == flagsFingerprint() -> "Matches the last successful apply; runtime state is not verified"
             else -> "Saved changes differ from the last successful apply"
         }
-        rows.row(title = "Saved / applied", subtitle = "$state. Target: com.roblox.client; relaunch Roblox after applying.", icon = R.drawable.lucide_info)
-        if (FluentTheme.compactGuiEnabled) {
-            privilegeButton = LauncherSampleUi.smallButton(ctx, privilegeLabel(privilegeMode)) { onPrivilegeClick() }
-            rows.row(title = str(R.string.menu_fflags_privilege_title), subtitle = str(R.string.menu_fflags_privilege_description), icon = R.drawable.lucide_shield_check, control = privilegeButton)
-        }
+        val target = com.chevstrap.rbx.appDirectories.RobloxClientData().executablePackage
+        rows.row(title = "Saved / applied", subtitle = "$state. Target: $target; Roblox is force-stopped after applying.", icon = R.drawable.lucide_info)
         rows.action(str(R.string.menu_fflags_add_fast_flag_title), str(R.string.menu_fflags_add_fast_flag_description), R.drawable.lucide_plus, MethodAction { showEditor(null, null) }, true)
+        rows.action("Add multiple FastFlags", "Paste a JSON object to save and apply several flags at once.", R.drawable.lucide_plus, MethodAction { showBulkEditor() }, true)
 
         if (FluentTheme.compactGuiEnabled) {
             rows.action(str(R.string.menu_fflags_tweaks_remove_title), str(R.string.menu_fflags_tweaks_remove_description), R.drawable.lucide_trash_2, MethodAction { requirePrivilege { confirmTweaksRemove() } }, true, LauncherSampleUi.DANGER)
@@ -107,13 +103,6 @@ class FFlagsFragment : Fragment() {
             parent,
             str(R.string.menu_fflags_section_tweaks),
             getString(R.string.menu_fflags_tweaks_count, FlagTweaks.currentTweaks().selectedCount)
-        )
-        privilegeButton = LauncherSampleUi.smallButton(ctx, privilegeLabel(privilegeMode)) { onPrivilegeClick() }
-        rows.row(
-            title = str(R.string.menu_fflags_privilege_title),
-            subtitle = str(R.string.menu_fflags_privilege_description),
-            icon = R.drawable.lucide_shield_check,
-            control = privilegeButton
         )
         rows.toggle("tweaks_fps", str(R.string.menu_fflags_tweaks_fps_title), str(R.string.menu_fflags_tweaks_fps_description), MethodPair(viewModel, FFlagsViewModel::flagTweakFps), R.drawable.lucide_zap, onToggle = { refresh() })
         rows.toggle("tweaks_fps_counter", str(R.string.menu_fflags_tweaks_fps_counter_title), str(R.string.menu_fflags_tweaks_fps_counter_description), MethodPair(viewModel, FFlagsViewModel::flagTweakFpsCounter), R.drawable.lucide_activity, onToggle = { refresh() })
@@ -331,6 +320,45 @@ class FFlagsFragment : Fragment() {
         )
     }
 
+    private fun showBulkEditor() {
+        val ctx = requireContext()
+        val input = FluentDialog.inputField(ctx, "Paste a JSON object", "").apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            typeface = android.graphics.Typeface.MONOSPACE
+            minLines = 8
+            maxLines = 14
+            gravity = Gravity.TOP or Gravity.START
+            setHorizontallyScrolling(false)
+        }
+        val body = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(LauncherSampleUi.px(ctx, 24f), 0, LauncherSampleUi.px(ctx, 24f), LauncherSampleUi.px(ctx, 20f))
+            addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        FluentDialog.showContent(
+            activity = requireActivity(), title = "Add multiple FastFlags", icon = R.drawable.lucide_flag,
+            body = body, primaryText = "Apply flags", secondaryText = getString(android.R.string.cancel),
+            onPrimary = {
+                val flags = try {
+                    com.chevstrap.rbx.utility.fflags.FastFlagImport.parse(input.text.toString())
+                } catch (e: IllegalArgumentException) {
+                    input.error = e.message
+                    null
+                }
+                if (flags == null) false else {
+                    viewModel.mergeTweakFlags(flags)
+                    refresh()
+                    requirePrivilege(onNoPrivilege = {
+                        showDarkToast("Flags saved but not applied. Grant root or Shizuku access first.", Toast.LENGTH_LONG)
+                    }) {
+                        applyTweaks { showDarkToast("${flags.size} flags saved and applied.", Toast.LENGTH_SHORT) }
+                    }
+                    true
+                }
+            }
+        )
+    }
+
     private fun deleteTweakFlag(name: String) {
         viewModel.removeTweakFlag(name)
         refresh()
@@ -345,23 +373,9 @@ class FFlagsFragment : Fragment() {
         }
     }
 
-    private fun privilegeLabel(mode: FlagTweaks.Mode?): String {
-        return when (mode) {
-            null -> str(R.string.menu_fflags_privilege_checking)
-            FlagTweaks.Mode.NATIVE_ROOT -> str(R.string.menu_fflags_privilege_native_root)
-            FlagTweaks.Mode.SHIZUKU -> str(R.string.menu_fflags_privilege_shizuku)
-            FlagTweaks.Mode.NONE -> str(R.string.menu_fflags_privilege_unavailable)
-        }
-    }
-
-    private fun updatePrivilegeLabel() {
-        privilegeButton?.text = privilegeLabel(privilegeMode)
-    }
-
     private fun refreshPrivilege() {
         if (!isAdded) return
         privilegeMode = null
-        updatePrivilegeLabel()
         probePrivilege()
     }
 
@@ -379,24 +393,8 @@ class FFlagsFragment : Fragment() {
             if (!isAdded || request != privilegeProbe) return@launch
 
             privilegeMode = detected
-            updatePrivilegeLabel()
             refreshActiveFlags()
             onDetected?.invoke(detected)
-        }
-    }
-
-    private fun onPrivilegeClick() {
-        when (privilegeMode) {
-            null -> refreshPrivilege()
-            FlagTweaks.Mode.NATIVE_ROOT,
-            FlagTweaks.Mode.SHIZUKU -> showOutput(
-                str(R.string.menu_fflags_privilege_title),
-                "${privilegeLabel(privilegeMode)} is active."
-            )
-
-            FlagTweaks.Mode.NONE -> {
-                FlagTweaks.requestShizuku()
-            }
         }
     }
 

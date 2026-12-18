@@ -66,6 +66,11 @@ class FFlagsViewModel {
         App.saveConfigIfChanged()
     }
 
+    fun mergeTweakFlags(flags: Map<String, String>) {
+        App.config.data.flagTweakFlags = LinkedHashMap(tweakFlags).apply { putAll(flags) }
+        App.saveConfigIfChanged()
+    }
+
     fun removeTweakFlag(name: String) {
         App.config.data.flagTweakFlags = tweakFlags - name
         App.saveConfigIfChanged()
