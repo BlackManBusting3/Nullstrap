@@ -41,14 +41,14 @@ class App : Application() {
 
     companion object {
         private var confManager: ConfigManager? = null
-        const val PROJECT_NAME = "Chevstrap"
-        const val PROJECT_REPOSITORY = "FrosSky/Chevstrap"
+        const val PROJECT_NAME = "Nullstrap"
+        const val PROJECT_REPOSITORY = "KohaPaws/Nullstrap"
         const val PROJECT_DOWNLOAD_LINK =
-            "https://github.com/FrosSky/Chevstrap/releases/latest"
+            "https://github.com/KohaPaws/Nullstrap/releases/latest"
         const val DISCORD_SERVER_INVITE_LINK =
             "https://discord.gg/FTfSJfHErX"
         const val PROJECT_WIKI =
-            "https://github.com/FrosSky/Chevstrap/wiki"
+            "https://github.com/KohaPaws/Nullstrap"
 
         private var _isSmallMode = false
         private var _userData = ""
@@ -146,7 +146,7 @@ class App : Application() {
                 val logger = Logger.instance
                 logger.writeLine(
                     "App::onStartup",
-                    "Starting $PROJECT_NAME 2.0-custom"
+                    "Starting $PROJECT_NAME ${BuildConfig.VERSION_NAME}"
                 )
 
                 logger.writeLine(

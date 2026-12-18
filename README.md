@@ -77,7 +77,7 @@ You can also use the repository's **CI (Debug)** GitHub Actions workflow for aut
 No. The source code is public, so you can inspect it yourself. Only download Nullstrap from the official GitHub releases page.
 
 ### Can I get banned for using Nullstrap?
-Use Nullstrap responsibly. Avoid modified Roblox clients, exploits, memory manipulation, or unsafe third-party tools. For related context, see: [Why you can't get banned by Chevstrap](https://github.com/FrosSky/Chevstrap/wiki/Why-you-can't-get-banned-by-Chevstrap).
+Use Nullstrap responsibly. Avoid modified Roblox clients, exploits, memory manipulation, or unsafe third-party tools. For more information, visit the [Nullstrap repository](https://github.com/KohaPaws/Nullstrap).
 
 ### Does Nullstrap require root?
 Not always. Some features may require root (superuser) or Shizuku. A virtual space such as Dualspace can also work depending on your setup.

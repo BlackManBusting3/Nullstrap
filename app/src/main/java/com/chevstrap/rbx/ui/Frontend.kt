@@ -32,7 +32,7 @@ object Frontend {
             ResourceManagerEx.getStringOrEmpty(
                 App.appContext!!,
                 R.string.dialog_player_error_help_information
-            ) + "https://github.com/" + App.PROJECT_REPOSITORY + "/wiki/Roblox-crashes-or-does-not-launch"
+            ) + App.PROJECT_WIKI
         )
         showExceptionDialog(activity, ex.message, ex)
     }
@@ -88,4 +88,3 @@ object Frontend {
         }
     }
 }
-
