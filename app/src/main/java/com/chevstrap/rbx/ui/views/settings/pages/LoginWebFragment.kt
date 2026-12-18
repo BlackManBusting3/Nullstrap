@@ -19,6 +19,7 @@ import com.chevstrap.rbx.SettingsActivity
 import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import com.chevstrap.rbx.utility.DiscordAccount
+import com.chevstrap.rbx.utility.DiscordOAuth
 import org.json.JSONArray
 
 class LoginWebFragment : Fragment() {
@@ -34,6 +35,62 @@ class LoginWebFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
+
+        val oauthCard = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                LauncherSampleUi.px(ctx, 16f),
+                LauncherSampleUi.px(ctx, 14f),
+                LauncherSampleUi.px(ctx, 16f),
+                LauncherSampleUi.px(ctx, 14f)
+            )
+            background = LauncherSampleUi.rounded(
+                ctx,
+                FluentTheme.SURFACE,
+                FluentTheme.OVERLAY_RADIUS,
+                FluentTheme.BORDER
+            )
+        }
+        oauthCard.addView(
+            LauncherSampleUi.label(
+                ctx,
+                "Discord OAuth sign-in",
+                16f,
+                FluentTheme.TEXT,
+                true
+            )
+        )
+        oauthCard.addView(
+            LauncherSampleUi.label(
+                ctx,
+                "Sign in through Discord securely, then return to Nullstrap automatically.",
+                12f,
+                FluentTheme.SUBTLE
+            ).apply { isSingleLine = false },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = LauncherSampleUi.px(ctx, 4f) }
+        )
+        oauthCard.addView(
+            LauncherSampleUi.smallButton(ctx, "Continue with Discord") {
+                val error = DiscordOAuth.beginLogin(ctx)
+                if (error != null) {
+                    Toast.makeText(ctx, error, Toast.LENGTH_LONG).show()
+                }
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LauncherSampleUi.px(ctx, 42f)
+            ).apply { topMargin = LauncherSampleUi.px(ctx, 12f) }
+        )
+        root.addView(
+            oauthCard,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = LauncherSampleUi.px(ctx, 10f) }
+        )
 
         loadingBar = ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true }
         root.addView(loadingBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LauncherSampleUi.px(ctx, 4f)))

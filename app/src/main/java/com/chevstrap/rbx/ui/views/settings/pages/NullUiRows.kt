@@ -6,6 +6,7 @@ import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.extensions.ResourceManagerEx
+import com.chevstrap.rbx.utility.DiscordAccount
 import com.chevstrap.rbx.ui.components.ComponentUtils
 import com.chevstrap.rbx.ui.components.holders.ToggleResult
 import com.chevstrap.rbx.ui.viewModels.MethodPair
@@ -65,6 +66,10 @@ object NullUiRows {
             return Pair(loginTitle, "Not signed in")
         }
 
+        if (DiscordAccount.isSessionExpired) {
+            return Pair(loginTitle, "Session expired")
+        }
+
         val parts = App.userData.split("#", limit = 3)
         val username = parts.getOrNull(0).orEmpty().trim()
 
@@ -74,7 +79,7 @@ object NullUiRows {
 
         val discriminator = parts.getOrNull(1).orEmpty().trim()
         val subtitle = if (discriminator.isEmpty() || discriminator == "0") {
-            "Signed in"
+            "Connected"
         } else {
             discriminator
         }

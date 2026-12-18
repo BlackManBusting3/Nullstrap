@@ -7,6 +7,8 @@ import android.os.Looper
 import chevstrap.gateway.DiscordWsManager
 import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
+import com.chevstrap.rbx.integrations.RpcStatus
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -24,6 +26,12 @@ object DiscordAccount {
     @Volatile private var fetching = false
 
     val isSignedIn: Boolean get() = PrefsManager.getToken().isNotEmpty()
+
+    val isSessionExpired: Boolean get() {
+        if (!isSignedIn) return false
+        val expiresAt = PrefsManager.getOAuthTokenExpiresAt()
+        return expiresAt > 0L && System.currentTimeMillis() >= expiresAt
+    }
 
     fun current(): User? {
         if (!isSignedIn) return null
@@ -44,15 +52,44 @@ object DiscordAccount {
 
     fun setToken(token: String) {
         PrefsManager.setToken(token)
+        if (token.isEmpty()) {
+            PrefsManager.setOAuthRefreshToken("")
+            PrefsManager.setOAuthTokenExpiresAt(0L)
+        }
         App.userData = ""
         avatarCache = null
+        RpcStatus.invalidate()
         notifyListeners()
     }
 
+    fun applyOAuthProfile(profile: JSONObject): User {
+        val id = profile.optString("id").orEmpty()
+        val username = profile.optString("username").orEmpty()
+        val avatar = profile.optString("avatar").orEmpty().let {
+            if (it.isBlank() || it == "null") "" else it
+        }
+        val avatarUrl = if (avatar.isNotBlank()) {
+            "https://cdn.discordapp.com/avatars/$id/$avatar.png"
+        } else {
+            "https://cdn.discordapp.com/embed/avatars/${
+                runCatching { (id.toLong() shr 22).rem(6).toInt() }.getOrDefault(0)
+            }.png"
+        }
+        val discriminator = profile.optString("discriminator").orEmpty()
+            .let { if (it.isBlank() || it == "0") "" else it }
+
+        App.userData = "$username#$discriminator#$avatarUrl"
+        avatarCache = null
+        RpcStatus.invalidate()
+        notifyListeners()
+        return User(username, discriminator, avatarUrl)
+    }
+
     fun logout() {
-        PrefsManager.setToken("")
+        PrefsManager.clearOAuthSession()
         App.userData = ""
         avatarCache = null
+        RpcStatus.invalidate()
         notifyListeners()
     }
 

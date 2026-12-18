@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<meta name="theme-color" content="#0b0b10">
+	<title>Returning to Nullstrap…</title>
+	<script>
+		(function () {
+			var search = window.location.search || "";
+			var target = "nullstrap://oauth/callback" + search;
+			window.__nullstrapOAuthTarget = target;
+
+			try {
+				window.location.replace(target);
+			} catch (e) {
+				// The manual button below is the fallback for blocked custom-scheme redirects.
+			}
+		})();
+	</script>
+	<style>
+		:root {
+			color-scheme: dark;
+			--bg: #0b0b10;
+			--panel: #16141d;
+			--border: #302a3d;
+			--text: #f8f7ff;
+			--muted: #a8a5b5;
+			--accent: #b49aff;
+			--accent-strong: #6d28d9;
+			--danger: #f87171;
+		}
+
+		* { box-sizing: border-box; }
+
+		html, body { min-height: 100%; }
+
+		body {
+			margin: 0;
+			display: grid;
+			place-items: center;
+			padding: 28px 20px;
+			background:
+				radial-gradient(circle at 50% 0%, #5c3f9c55, transparent 58%),
+				var(--bg);
+			color: var(--text);
+			font-family: "DM Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+			text-align: center;
+		}
+
+		main {
+			width: min(100%, 460px);
+			padding: 38px 30px 32px;
+			border: 1px solid var(--border);
+			border-radius: 24px;
+			background: linear-gradient(180deg, #1b1824, var(--panel));
+			box-shadow: 0 24px 80px #0009, 0 0 60px #906aff24;
+		}
+
+		.logo {
+			width: 58px;
+			height: 58px;
+			margin: 0 auto 22px;
+			display: grid;
+			place-items: center;
+			border-radius: 18px;
+			background: var(--accent);
+			color: #161020;
+			font: 700 34px/1 "Space Grotesk", "Segoe UI", sans-serif;
+			transform: rotate(-8deg);
+		}
+
+		h1 {
+			margin: 0 0 10px;
+			font: 700 26px/1.2 "Space Grotesk", "Segoe UI", sans-serif;
+			letter-spacing: -0.8px;
+		}
+
+		p {
+			margin: 0;
+			color: var(--muted);
+			font-size: 15px;
+			line-height: 1.6;
+		}
+
+		.spinner {
+			width: 34px;
+			height: 34px;
+			margin: 26px auto 0;
+			border: 3px solid #ffffff1f;
+			border-top-color: var(--accent);
+			border-radius: 50%;
+			animation: spin 0.9s linear infinite;
+		}
+
+		@keyframes spin { to { transform: rotate(360deg); } }
+
+		a.button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			margin-top: 26px;
+			padding: 14px 22px;
+			border-radius: 12px;
+			background: var(--accent);
+			color: #161020;
+			font-weight: 700;
+			text-decoration: none;
+			transition: background 0.2s ease, transform 0.2s ease;
+		}
+
+		a.button:hover { background: #c9b6ff; transform: translateY(-1px); }
+		a.button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+		.error { color: var(--danger); }
+		.hidden { display: none !important; }
+
+		small {
+			display: block;
+			margin-top: 16px;
+			color: #777482;
+			font-size: 12px;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.spinner { animation-duration: 2s; }
+			a.button { transition: none; }
+		}
+	</style>
+</head>
+<body>
+	<main>
+		<div class="logo" aria-hidden="true">n</div>
+		<h1 id="title">Returning to Nullstrap…</h1>
+		<p id="message">Discord authorization is complete. Opening the app to finish signing in.</p>
+		<div class="spinner" id="spinner" aria-hidden="true"></div>
+		<a class="button" id="open" href="nullstrap://oauth/callback">Open Nullstrap</a>
+		<small>If nothing happens, install Nullstrap or tap the button above.</small>
+	</main>
+	<script>
+		(function () {
+			var target = window.__nullstrapOAuthTarget || ("nullstrap://oauth/callback" + (window.location.search || ""));
+			var open = document.getElementById("open");
+			open.href = target;
+
+			var params = new URLSearchParams(window.location.search);
+			var error = params.get("error");
+			if (!error) return;
+
+			var description = params.get("error_description") || "";
+			var title = document.getElementById("title");
+			var message = document.getElementById("message");
+			var spinner = document.getElementById("spinner");
+
+			title.textContent = "Discord sign-in canceled";
+			title.classList.add("error");
+			message.textContent = error === "access_denied"
+				? "You canceled authorization. You can safely return to the app and try again."
+				: ("Discord could not complete authorization: " + (description || error));
+			spinner.classList.add("hidden");
+		})();
+	</script>
+</body>
+</html>

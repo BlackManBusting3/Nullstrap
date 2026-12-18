@@ -72,7 +72,13 @@ class AccountFragment : Fragment() {
 
         val user = DiscordAccount.current()
         card.addView(LauncherSampleUi.label(ctx, user?.displayName ?: "Loading account...", 20f, FluentTheme.TEXT, true).apply { gravity = Gravity.CENTER }, wrap().apply { topMargin = px(14f) })
-        card.addView(LauncherSampleUi.label(ctx, if (user != null) "Signed in to Discord" else "Fetching your Discord profile", 13f, if (user != null) FluentTheme.SUCCESS else FluentTheme.SUBTLE).apply { gravity = Gravity.CENTER }, wrap().apply { topMargin = px(2f) })
+        val statusText = when {
+            DiscordAccount.isSessionExpired -> "Discord session expired — sign in again"
+            user != null -> "Connected to Discord"
+            else -> "Fetching your Discord profile"
+        }
+        val statusColor = if (user != null && !DiscordAccount.isSessionExpired) FluentTheme.SUCCESS else FluentTheme.SUBTLE
+        card.addView(LauncherSampleUi.label(ctx, statusText, 13f, statusColor).apply { gravity = Gravity.CENTER }, wrap().apply { topMargin = px(2f) })
 
         val actions = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(LauncherSampleUi.smallButton(ctx, "Refresh") {

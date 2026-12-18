@@ -21,14 +21,97 @@ object PrefsManager {
     fun setToken(
         token: String
     ) {
+        setEncrypted(
+            TOKEN,
+            token
+        )
+
+        if (token.isNotEmpty()) {
+            setOAuthRefreshToken("")
+            setOAuthTokenExpiresAt(0L)
+        }
+    }
+
+    fun getToken(): String =
+        getEncrypted(
+            TOKEN
+        )
+
+    fun setOAuthState(state: String) {
+        set(
+            OAUTH_STATE,
+            state
+        )
+    }
+
+    fun getOAuthState(): String =
+        get(
+            OAUTH_STATE,
+            ""
+        )
+
+    fun setOAuthCodeVerifier(verifier: String) {
+        set(
+            OAUTH_CODE_VERIFIER,
+            verifier
+        )
+    }
+
+    fun getOAuthCodeVerifier(): String =
+        get(
+            OAUTH_CODE_VERIFIER,
+            ""
+        )
+
+    fun setOAuthRefreshToken(token: String) {
+        setEncrypted(
+            OAUTH_REFRESH_TOKEN,
+            token
+        )
+    }
+
+    fun getOAuthRefreshToken(): String =
+        getEncrypted(
+            OAUTH_REFRESH_TOKEN
+        )
+
+    fun setOAuthTokenExpiresAt(expiresAt: Long) {
+        set(
+            OAUTH_TOKEN_EXPIRY,
+            expiresAt
+        )
+    }
+
+    fun getOAuthTokenExpiresAt(): Long =
+        get(
+            OAUTH_TOKEN_EXPIRY,
+            0L
+        )
+
+    fun clearOAuthPendingFlow() {
+        remove(OAUTH_STATE)
+        remove(OAUTH_CODE_VERIFIER)
+    }
+
+    fun clearOAuthSession() {
+        setToken("")
+        setOAuthRefreshToken("")
+        setOAuthTokenExpiresAt(0L)
+        clearOAuthPendingFlow()
+    }
+
+    private fun setEncrypted(
+        key: String,
+        value: String
+    ) {
         ensureInitialized()
 
         val encrypted = EncryptionManager.encrypt(
-            token.toByteArray()
+            value.toByteArray()
         )
 
         set(
-            TOKEN,
+            key,
             Base64.encodeToString(
                 encrypted,
                 Base64.NO_WRAP
@@ -36,11 +119,13 @@ object PrefsManager {
         )
     }
 
-    fun getToken(): String {
+    private fun getEncrypted(
+        key: String
+    ): String {
         ensureInitialized()
 
         val encoded = get(
-            TOKEN,
+            key,
             ""
         )
 
@@ -194,4 +279,8 @@ object PrefsManager {
 
     const val TOKEN = "token"
     const val STATUS = "status"
+    const val OAUTH_STATE = "oauth_state"
+    const val OAUTH_CODE_VERIFIER = "oauth_code_verifier"
+    const val OAUTH_REFRESH_TOKEN = "oauth_refresh_token"
+    const val OAUTH_TOKEN_EXPIRY = "oauth_token_expiry"
 }
