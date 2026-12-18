@@ -159,7 +159,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             if (isFinishing || isDestroyed || generation != unfinishedCheckGeneration || token != chevstrap.preference.PrefsManager.getToken()) return@launch
             when {
-                id == null -> showUnfinishedVerificationError(release)
+                id == null -> showUnfinishedVerificationError()
                 NullstrapUpdateChecker.isPreviewTester(id) -> showUnfinishedTesterWarning(id)
                 else -> showUnfinishedReleaseWarning(release, allowLogin = false)
             }
@@ -188,14 +188,19 @@ class SettingsActivity : AppCompatActivity() {
         ).apply { setCancelable(false); setCanceledOnTouchOutside(false) }
     }
 
-    private fun showUnfinishedVerificationError(release: String) {
+    private fun showUnfinishedVerificationError() {
+        val preferences = getSharedPreferences("unfinished_build_warning", MODE_PRIVATE)
+        if (preferences.getBoolean("hide_verification_error", false)) return
         FluentDialog.showContent(
             activity = this,
             title = "Could not verify Discord",
-            body = warningBody("Discord account verification failed. Check your connection and try again, or get the latest release."),
-            primaryText = "Try again",
+            body = warningBody("Discord account verification failed. You can ignore this warning or get the latest release."),
+            primaryText = "Ignore",
             secondaryText = "Get latest release",
-            onPrimary = { checkUnfinishedBuild(release); true },
+            onPrimary = {
+                preferences.edit().putBoolean("hide_verification_error", true).apply()
+                true
+            },
             onSecondary = { openLatestRelease() }
         ).apply { setCancelable(false); setCanceledOnTouchOutside(false) }
     }
