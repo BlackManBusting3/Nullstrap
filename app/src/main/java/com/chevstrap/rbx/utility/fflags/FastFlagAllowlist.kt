@@ -67,6 +67,12 @@ object FastFlagAllowlist {
         }
     }
 
+    /** The small bundled fallback is not complete enough to classify flags. */
+    fun hasReference(context: Context?): Boolean {
+        cached(context)
+        return !usingFallback
+    }
+
     fun loadFromDisk(context: Context?): Set<String> {
         val file = cacheFile(context) ?: return FALLBACK.also { usingFallback = true }
         if (!file.exists()) return FALLBACK.also { usingFallback = true }

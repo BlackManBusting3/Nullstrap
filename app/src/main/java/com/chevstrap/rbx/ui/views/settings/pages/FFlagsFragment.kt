@@ -22,7 +22,6 @@ import com.chevstrap.rbx.ui.viewModels.settings.pages.FFlagsViewModel
 import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.utility.FlagTweaks
 import com.chevstrap.rbx.utility.fflags.FastFlagAllowlist
-import com.chevstrap.rbx.utility.fflags.FastFlagValidator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,11 +33,10 @@ class FFlagsFragment : Fragment() {
     private var privilegeMode: FlagTweaks.Mode? = null
     private var privilegeProbe = 0
     private var allowlist: Set<String> = FastFlagAllowlist.FALLBACK
-    private var allowlistStatus: TextView? = null
-    private var allowlistSource: TextView? = null
     private var allowlistRefreshRequested = false
     private var activeFlagsText: TextView? = null
     private var activeFlagsProbe = 0
+    private var warningShown = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         App.savedFragmentActivity = requireActivity()
@@ -61,7 +59,7 @@ class FFlagsFragment : Fragment() {
 
         if (!allowlistRefreshRequested) {
             allowlistRefreshRequested = true
-            refreshAllowlist(showToast = false)
+            refreshAllowlist()
         }
     }
 
@@ -71,7 +69,8 @@ class FFlagsFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        allowlistSource = null
+        warningShown = false
+        allowlistRefreshRequested = false
         privilegeMode = null
         activeFlagsText = null
         activeFlagsProbe++
@@ -115,65 +114,23 @@ class FFlagsFragment : Fragment() {
         rows.action(str(R.string.menu_fflags_tweaks_remove_title), str(R.string.menu_fflags_tweaks_remove_description), R.drawable.lucide_trash_2, MethodAction { requirePrivilege { confirmTweaksRemove() } }, true, LauncherSampleUi.DANGER)
         }
 
-        rows.section(parent, "FastFlag allowlist")
-        rows.toggle(
-            "validate_fflag_allowlist",
-            "Validate FastFlag allowlist",
-            "Compare against cached PC client-settings keys; Android override eligibility is not verified.",
-            MethodPair(viewModel, FFlagsViewModel::validateFastFlagAllowlist),
-            R.drawable.lucide_shield_check,
-            onToggle = { refresh() }
-        )
-        allowlistStatus = LauncherSampleUi.label(
-            ctx,
-            allowlistSummary(),
-            12f,
-            if (viewModel.validateFastFlagAllowlist) FluentTheme.MUTED else FluentTheme.SUCCESS
-        )
-        allowlistSource = rows.row(
-            title = "Allowlist status",
-            subtitle = FastFlagAllowlist.source(requireContext()),
-            icon = R.drawable.lucide_check,
-            control = allowlistStatus
-        )?.findViewWithTag<TextView>(LauncherSampleUi.SUBTITLE_TAG)
-        rows.action("Allowlist source details", "View cache status, update time and Android compatibility.", R.drawable.lucide_info,
-            MethodAction { FluentDialog.showText(requireActivity(), "Allowlist source", FastFlagAllowlist.source(requireContext()), getString(android.R.string.ok)) }, true)
-        rows.action(
-            "Refresh allowlist",
-            "Fetch the latest list and keep an offline copy.",
-            R.drawable.lucide_activity,
-            MethodAction { refreshAllowlist(showToast = true) }
-        )
-        rows.action(
-            "Clean List",
-            "Remove every FastFlag that is not on the allowlist.",
-            R.drawable.lucide_trash_2,
-            MethodAction { cleanAllowlist() },
-            true,
-            LauncherSampleUi.WARNING
-        )
-
-        if (FluentTheme.compactGuiEnabled) {
-            rows.section(parent, "Applied FastFlags")
-            rows.row(title = "On-device flags file", subtitle = "Read from ClientAppSettings.json. Roblox runtime acceptance is not verified.", icon = R.drawable.lucide_info)
-            val code = TextView(ctx).apply {
-                text = "Checking applied flags…"
-                typeface = android.graphics.Typeface.MONOSPACE
-                textSize = 12f
-                setTextColor(FluentTheme.TEXT.toColorInt())
-                setTextIsSelectable(true)
-                setPadding(LauncherSampleUi.px(ctx, 14f), LauncherSampleUi.px(ctx, 12f), LauncherSampleUi.px(ctx, 14f), LauncherSampleUi.px(ctx, 12f))
-                background = LauncherSampleUi.rounded(ctx, FluentTheme.SURFACE_2, FluentTheme.CARD_RADIUS, FluentTheme.BORDER_STRONG)
-            }
-            activeFlagsText = code
-            rows.panel { panel ->
-                panel.visibility = View.VISIBLE
-                panel.addView(code, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-            }
-            if (privilegeMode != null) refreshActiveFlags()
-        } else {
-            activeFlagsText = null
+        rows.section(parent, "Applied FastFlags")
+        rows.row(title = "On-device flags file", subtitle = "Red flags are missing from the PC settings reference and may not apply. Android compatibility is not verified.", icon = R.drawable.lucide_info)
+        val code = TextView(ctx).apply {
+            text = "Checking applied flags…"
+            typeface = android.graphics.Typeface.MONOSPACE
+            textSize = 12f
+            setTextColor(FluentTheme.TEXT.toColorInt())
+            setTextIsSelectable(true)
+            setPadding(LauncherSampleUi.px(ctx, 14f), LauncherSampleUi.px(ctx, 12f), LauncherSampleUi.px(ctx, 14f), LauncherSampleUi.px(ctx, 12f))
+            background = LauncherSampleUi.rounded(ctx, FluentTheme.SURFACE_2, FluentTheme.CARD_RADIUS, FluentTheme.BORDER_STRONG)
         }
+        activeFlagsText = code
+        rows.panel { panel ->
+            panel.visibility = View.VISIBLE
+            panel.addView(code, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        if (privilegeMode != null) refreshActiveFlags()
 
         LauncherSampleUi.addSectionSearch(parent, "Search flags and settings")
     }
@@ -184,64 +141,13 @@ class FFlagsFragment : Fragment() {
         render(parent)
     }
 
-    private fun allowlistSummary(): String =
-        FastFlagValidator.summary(
-            viewModel.tweakFlags,
-            allowlist,
-            viewModel.validateFastFlagAllowlist
-        )
-
-    private fun refreshAllowlist(showToast: Boolean) {
+    private fun refreshAllowlist() {
         viewLifecycleOwner.lifecycleScope.launch {
-            val previous = allowlist
             val updated = FastFlagAllowlist.refresh(requireContext())
             allowlist = updated
             if (!isAdded) return@launch
-            allowlistStatus?.text = allowlistSummary()
-            allowlistSource?.text = FastFlagAllowlist.source(requireContext())
-            if (updated != previous) {
-                refresh()
-                if (showToast) {
-                    showDarkToast("Allowlist updated (${updated.size} flags)", Toast.LENGTH_SHORT)
-                }
-            } else if (showToast) {
-                showDarkToast("Allowlist is up to date (${updated.size} flags)", Toast.LENGTH_SHORT)
-            }
+            refreshActiveFlags()
         }
-    }
-
-    private fun cleanAllowlist() {
-        if (!viewModel.validateFastFlagAllowlist) {
-            showDarkToast("Enable allowlist validation first", Toast.LENGTH_SHORT)
-            return
-        }
-        val disallowed = viewModel.tweakFlags.keys.filter { !FastFlagValidator.isAllowed(it, allowlist, true) }
-        if (disallowed.isEmpty()) {
-            showDarkToast("No disallowed flags to remove", Toast.LENGTH_SHORT)
-            return
-        }
-        val ctx = requireContext()
-        val preview = LauncherSampleUi.label(ctx, "The source is not a verified Android override allowlist. Valid Android flags may be removed.\n\n" + disallowed.joinToString("\n"), 13f, LauncherSampleUi.TEXT).apply {
-            maxLines = Int.MAX_VALUE
-            setPadding(LauncherSampleUi.px(ctx, 24f), 0, LauncherSampleUi.px(ctx, 24f), LauncherSampleUi.px(ctx, 16f))
-        }
-        FluentDialog.showContent(
-            activity = requireActivity(),
-            title = "Remove ${disallowed.size} flag(s)?",
-            body = preview,
-            primaryText = "Remove",
-            secondaryText = getString(android.R.string.cancel),
-            onPrimary = {
-                val removed = viewModel.cleanDisallowedFlags(allowlist)
-                refresh()
-                if (FluentTheme.compactGuiEnabled) {
-                    requirePrivilege(onNoPrivilege = { showDarkToast("Saved changes; privileged access is needed to apply them", Toast.LENGTH_LONG) }) {
-                        applyTweaks { showDarkToast("Removed $removed disallowed flag(s)", Toast.LENGTH_SHORT) }
-                    }
-                } else showDarkToast("Removed $removed disallowed flag(s)", Toast.LENGTH_SHORT)
-                true
-            }
-        )
     }
 
     private fun showEditor(name: String?, value: String?) {
@@ -272,20 +178,6 @@ class FFlagsFragment : Fragment() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = LauncherSampleUi.px(ctx, 10f) }
             )
-            if (name != null && viewModel.validateFastFlagAllowlist && !FastFlagValidator.isAllowed(name, allowlist, true)) {
-                addView(
-                    LauncherSampleUi.label(
-                        ctx,
-                        "This flag is not on the allowlist. It can still be saved, but Clean List will remove it.",
-                        12f,
-                        LauncherSampleUi.WARNING
-                    ),
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = LauncherSampleUi.px(ctx, 8f) }
-                )
-            }
         }
 
         FluentDialog.showContent(
@@ -442,9 +334,52 @@ class FFlagsFragment : Fragment() {
                 !result.success -> "Could not read applied flags: ${result.output}"
                 file == "(no flags file)" -> "{}\n\nNo flags file found."
                 file.isBlank() -> "Could not read applied flags."
-                else -> runCatching { org.json.JSONObject(file).toString(2) }.getOrDefault(file)
+                else -> runCatching { formatAppliedFlags(org.json.JSONObject(file)) }.getOrDefault(file)
             }
         }
+    }
+
+    private fun formatAppliedFlags(flags: org.json.JSONObject): CharSequence {
+        val hasReference = FastFlagAllowlist.hasReference(context)
+        val text = android.text.SpannableStringBuilder("{\n")
+        val names = flags.keys().asSequence().toList()
+        var unmatched = 0
+        names.forEachIndexed { index, name ->
+            val start = text.length
+            val value = org.json.JSONObject().put("value", flags.opt(name)).toString()
+                .removePrefix("{\"value\":").removeSuffix("}")
+            text.append("  ").append(org.json.JSONObject.quote(name)).append(": ")
+                .append(value)
+            if (index < names.lastIndex) text.append(",")
+            if (hasReference && name !in allowlist) {
+                unmatched++
+                val red = if (FluentTheme.isDark) "#F87171" else "#B91C1C"
+                text.setSpan(android.text.style.ForegroundColorSpan(red.toColorInt()), start, text.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            text.append("\n")
+        }
+        text.append("}")
+        if (!hasReference && names.isNotEmpty()) text.append("\n\nReference list unavailable; flags cannot be checked yet.")
+        if (unmatched > 0) showUnmatchedWarning()
+        return text
+    }
+
+    private fun showUnmatchedWarning() {
+        val ctx = context ?: return
+        val preferences = ctx.getSharedPreferences("fflag_warnings", android.content.Context.MODE_PRIVATE)
+        if (warningShown || preferences.getBoolean("hide_unmatched_warning", false)) return
+        warningShown = true
+        val body = LauncherSampleUi.label(ctx,
+            "Some applied flags are shown in red because they are missing from the PC settings reference. They may not apply. This reference does not confirm Android compatibility.",
+            14f, FluentTheme.TEXT).apply {
+            setPadding(LauncherSampleUi.px(ctx, 24f), 0, LauncherSampleUi.px(ctx, 24f), LauncherSampleUi.px(ctx, 20f))
+        }
+        FluentDialog.showContent(
+            activity = requireActivity(), title = "Some flags may not apply", body = body,
+            primaryText = "OK", secondaryText = "Don't show this again",
+            onPrimary = { true },
+            onSecondary = { preferences.edit().putBoolean("hide_unmatched_warning", true).apply() }
+        )
     }
 
     private fun applyTweaks(onSuccess: (() -> Unit)? = null) {
