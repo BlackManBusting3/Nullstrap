@@ -10,6 +10,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
+import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
 import com.chevstrap.rbx.ui.components.FluentTheme
@@ -57,9 +58,6 @@ class DiscordOAuthCallbackFragment : Fragment() {
 
                 is DiscordOAuth.Result.Failure ->
                     renderFailure(result.message)
-
-                is DiscordOAuth.Result.RetryWithoutRpcScopes ->
-                    renderScopeRejected(result.message)
             }
         }
     }
@@ -106,55 +104,43 @@ class DiscordOAuthCallbackFragment : Fragment() {
         }
     }
 
-    private fun renderScopeRejected(message: String) {
+    private fun renderFailure(message: String) {
+        val permissionIssue = message.contains("scope", ignoreCase = true) ||
+                message.contains("permission", ignoreCase = true)
+
         buildCard(
-            title = "Rich Presence permissions unavailable",
+            title = if (permissionIssue) {
+                "Rich Presence permissions unavailable"
+            } else {
+                "Discord sign-in failed"
+            },
             message = message,
-            color = FluentTheme.WARNING,
+            color = if (permissionIssue) FluentTheme.WARNING else FluentTheme.DANGER,
             showSpinner = false
         )
 
-        addAction("Basic sign-in") {
-            context?.let { ctx ->
-                DiscordOAuth.beginLogin(ctx, includeRpcScopes = false)?.let { error ->
-                    android.widget.Toast.makeText(ctx, error, android.widget.Toast.LENGTH_LONG).show()
+        if (!permissionIssue) {
+            addAction("Try again") {
+                context?.let { ctx ->
+                    DiscordOAuth.beginLogin(ctx)?.let { error ->
+                        android.widget.Toast.makeText(ctx, error, android.widget.Toast.LENGTH_LONG).show()
+                    }
                 }
             }
+        }
+        addAction("Open WebView login") {
+            openWebViewLogin()
         }
         addAction("Back to launcher") {
             (activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
         }
     }
 
-    private fun renderFailure(message: String) {
-        buildCard(
-            title = "Discord sign-in failed",
-            message = message,
-            color = FluentTheme.DANGER,
-            showSpinner = false
-        )
+    private fun openWebViewLogin() {
+        if (context == null) return
 
-        addAction("Try again") {
-            context?.let { ctx ->
-                DiscordOAuth.beginLogin(ctx)?.let { error ->
-                    android.widget.Toast.makeText(ctx, error, android.widget.Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-        if (message.contains("scope", ignoreCase = true) ||
-            message.contains("permission", ignoreCase = true)
-        ) {
-            addAction("Basic sign-in") {
-                context?.let { ctx ->
-                    DiscordOAuth.beginLogin(ctx, includeRpcScopes = false)?.let { error ->
-                        android.widget.Toast.makeText(ctx, error, android.widget.Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
-        }
-        addAction("Back to launcher") {
-            (activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
-        }
+        NullUiRows.integrationsViewModel.discordAuthMode = PrefsManager.AUTH_MODE_WEBVIEW
+        (activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LOGIN_WEB)
     }
 
     private fun buildCard(

@@ -103,6 +103,19 @@ object PrefsManager {
             OAUTH_ACCESS_TOKEN
         )
 
+    fun setOAuthClientId(clientId: String) {
+        set(
+            OAUTH_CLIENT_ID,
+            clientId
+        )
+    }
+
+    fun getOAuthClientId(): String =
+        get(
+            OAUTH_CLIENT_ID,
+            ""
+        )
+
     fun setOAuthScopes(scopes: String) {
         set(
             OAUTH_SCOPES,
@@ -403,6 +416,7 @@ object PrefsManager {
     const val AUTH_MODE_WEBVIEW = "webview"
     const val AUTH_MODE_OAUTH2 = "oauth2"
     const val OAUTH_ACCESS_TOKEN = "oauth_access_token"
+    const val OAUTH_CLIENT_ID = "oauth_client_id"
     const val OAUTH_SCOPES = "oauth_scopes"
     const val OAUTH_STATE = "oauth_state"
     const val OAUTH_CODE_VERIFIER = "oauth_code_verifier"

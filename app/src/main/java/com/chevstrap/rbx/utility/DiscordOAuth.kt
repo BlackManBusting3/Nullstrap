@@ -27,27 +27,17 @@ object DiscordOAuth {
         ) : Result()
 
         data class Failure(val message: String) : Result()
-
-        data class RetryWithoutRpcScopes(val message: String) : Result()
     }
 
     private const val CLIENT_ID =
-        "1583538475725095014"
+        "1583574915775332394"
 
     private const val REDIRECT_URI =
         "https://kohapaws.github.io/Nullstrap/callback"
 
-    // Discord restricts rpc/rpc.activities.write to approved partners and rejects
-    // them with invalid_scope during OAuth2 authorization otherwise. Request
-    // identify only so sign-in completes in a single authorization step, and
-    // surface the missing RPC scopes as a UI warning.
+    // Presence uses the installed Discord app via Social SDK, not OAuth RPC scopes.
     private const val SCOPES =
         "identify"
-
-    // Full Rich Presence scopes, only usable when Discord has approved the app
-    // for restricted RPC scopes (developer-portal tester status is not enough).
-    private const val RPC_SCOPES =
-        "identify rpc.activities.write rpc"
 
     private const val AUTHORIZE_URL =
         "https://discord.com/oauth2/authorize"
@@ -72,13 +62,12 @@ object DiscordOAuth {
     }
 
     fun beginLogin(
-        context: Context,
-        includeRpcScopes: Boolean = false
+        context: Context
     ): String? {
         return try {
             val verifier = randomUrlSafe(32)
             val state = randomUrlSafe(32)
-            val scopes = if (includeRpcScopes) RPC_SCOPES else SCOPES
+            val scopes = SCOPES
 
             PrefsManager.setOAuthCodeVerifier(verifier)
             PrefsManager.setOAuthState(state)
@@ -126,6 +115,27 @@ object DiscordOAuth {
 
             main.post { onResult(result) }
         }.start()
+    }
+
+    /**
+     * Clears an OAuth2 session issued for a previous Discord application ID so
+     * tokens cannot be reused after the client ID changes. Safe to call on startup.
+     */
+    fun resetSessionIfClientChanged(): Boolean {
+        val storedClientId = PrefsManager.getOAuthClientId()
+        if (storedClientId == CLIENT_ID) return false
+
+        val hadSession = PrefsManager.hasDiscordSession()
+        PrefsManager.setOAuthClientId(CLIENT_ID)
+        if (PrefsManager.isOAuth2Mode() && hadSession) {
+            PrefsManager.clearOAuthSession()
+            App.logger.writeLine(
+                "DiscordOAuth::resetSessionIfClientChanged",
+                "Cleared OAuth2 session from previous client ID '$storedClientId'"
+            )
+            return true
+        }
+        return false
     }
 
     fun needsRefresh(): Boolean {
@@ -264,7 +274,7 @@ object DiscordOAuth {
                 RpcStatus.setErrorMessage(
                     "Discord sign-in is missing required permissions " +
                             "(missing ${missingScopes.joinToString(", ")}). " +
-                            "Disconnect and sign in again with Discord OAuth2."
+                            "Use WebView login to sign in without Rich Presence permissions."
                 )
             } else {
                 RpcStatus.setErrorMessage(null)
@@ -303,13 +313,11 @@ object DiscordOAuth {
             ) {
                 App.logger.writeLine(
                     "DiscordOAuth::completeCallback",
-                    "Discord rejected restricted RPC scopes; retrying with fallback scopes"
+                    "Discord rejected restricted RPC scopes for this app"
                 )
-                return Result.RetryWithoutRpcScopes(
-                    "Discord rejected the restricted Rich Presence permissions " +
-                            "(rpc, rpc.activities.write) for this app. Discord only grants " +
-                            "those to approved apps and tester accounts. Use Basic sign-in " +
-                            "to continue with username, avatar, and banner access only."
+                return Result.Failure(
+                    "Discord rejected an older sign-in request containing restricted RPC " +
+                            "permissions. Start sign-in again; the Social SDK no longer needs them."
                 )
             }
             return Result.Failure(
@@ -424,13 +432,10 @@ object DiscordOAuth {
             PrefsManager.setOAuthRefreshToken(refreshToken)
             PrefsManager.setOAuthTokenExpiresAt(expiresAt)
             PrefsManager.setOAuthScopes(grantedScopes)
+            PrefsManager.setOAuthClientId(CLIENT_ID)
             RpcStatus.resetSessionState()
             val user = DiscordAccount.applyOAuthProfile(profile)
-            val warning = DiscordErrors.rpcScopeWarning(grantedScopes)
-            if (warning != null) {
-                App.logger.writeLine("DiscordOAuth::completeCallback", warning)
-            }
-            return Result.Success(user, warning)
+            return Result.Success(user)
         }
     }
 

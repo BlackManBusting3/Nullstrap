@@ -66,6 +66,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.chevstrap.rbx.integrations.DiscordSocialPresence.initialize(this)
 
         setContentView(R.layout.settings)
         applySystemBarInsets()

@@ -120,6 +120,7 @@ object DiscordAccount {
     }
 
     fun ensureLoaded(onDone: ((User?) -> Unit)? = null) {
+        DiscordOAuth.resetSessionIfClientChanged()
         if (!isSignedIn) {
             main.post { onDone?.invoke(null) }
             return

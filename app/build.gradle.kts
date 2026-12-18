@@ -5,6 +5,7 @@ plugins {
 
 android {
     namespace = "com.chevstrap.rbx"
+    ndkVersion = "27.0.12077973"
 
     compileSdk {
         version = release(37) {
@@ -41,6 +42,14 @@ android {
 
     buildFeatures {
         buildConfig = true
+        prefab = true
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     val sourceRevision = try {
@@ -56,6 +65,7 @@ android {
 }
 
 dependencies {
+    implementation(files("libs/discord_partner_sdk.aar"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)

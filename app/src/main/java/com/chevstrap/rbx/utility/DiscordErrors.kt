@@ -50,10 +50,9 @@ object DiscordErrors {
         if (missing.isEmpty()) return null
 
         val granted = grantedScopes?.trim().orEmpty().ifBlank { "(none)" }
-        return "Discord OAuth2 granted scopes: $granted. Required Rich Presence permissions " +
-                "(${missing.joinToString(", ")}) are missing. Discord restricts those RPC scopes " +
-                "to approved apps and tester accounts, so Rich Presence updates will not work " +
-                "until this app is approved or your Discord account is added as a tester."
+        return "Discord OAuth2 granted scopes: $granted. Legacy RPC permissions " +
+                "(${missing.joinToString(", ")}) are missing. The Social SDK instead uses " +
+                "the account signed in to the Discord app for Rich Presence."
     }
 
     fun friendly(rawMessage: String?, httpCode: Int? = null): String {
@@ -68,7 +67,8 @@ object DiscordErrors {
             lower.contains("requested scope")
         ) {
             return "Discord rejected the requested permissions (invalid scope). " +
-                    "This app is not approved for those Discord scopes; disconnect and sign in again with Discord OAuth2."
+                    "This app is not approved for those Discord scopes. " +
+                    "Open the WebView login to sign in without Rich Presence permissions."
         }
         if (
             lower.contains("missing scope") ||
@@ -76,7 +76,7 @@ object DiscordErrors {
         ) {
             return "Discord sign-in is missing required permissions " +
                     "(${missingScopes.joinToString(", ")}). " +
-                    "Disconnect and sign in again with Discord OAuth2."
+                    "Open the WebView login to sign in without Rich Presence permissions."
         }
 
         if (
