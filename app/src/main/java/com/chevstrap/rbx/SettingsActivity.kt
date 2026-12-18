@@ -154,12 +154,26 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun checkUnfinishedBuild(release: String) {
         val generation = ++unfinishedCheckGeneration
-        val token = chevstrap.preference.PrefsManager.getToken()
-        if (token.isBlank()) {
+        if (!chevstrap.preference.PrefsManager.hasDiscordSession()) {
             showUnfinishedReleaseWarning(release, allowIgnore = true)
             return
         }
         lifecycleScope.launch {
+            val header = withContext(Dispatchers.IO) {
+                val token = runCatching { DiscordOAuth.ensureValidDiscordTokenSync() }.getOrDefault("")
+                if (token.isBlank()) {
+                    ""
+                } else if (chevstrap.preference.PrefsManager.isOAuth2Mode()) {
+                    "Bearer $token"
+                } else {
+                    token
+                }
+            }
+            if (isFinishing || isDestroyed || generation != unfinishedCheckGeneration) return@launch
+            if (header.isBlank()) {
+                showUnfinishedVerificationError()
+                return@launch
+            }
             val id = withContext(Dispatchers.IO) {
                 runCatching {
                     val connection = java.net.URL("https://discord.com/api/v10/users/@me").openConnection() as java.net.HttpURLConnection
@@ -167,14 +181,14 @@ class SettingsActivity : AppCompatActivity() {
                         connection.connectTimeout = 10000
                         connection.readTimeout = 10000
                         connection.instanceFollowRedirects = false
-                        connection.setRequestProperty("Authorization", token)
+                        connection.setRequestProperty("Authorization", header)
                         connection.setRequestProperty("User-Agent", "Nullstrap/${BuildConfig.VERSION_NAME}")
                         if (connection.responseCode != 200) null
                         else org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() }).optString("id").takeIf { it.isNotBlank() && it.all(Char::isDigit) }
                     } finally { connection.disconnect() }
                 }.getOrNull()
             }
-            if (isFinishing || isDestroyed || generation != unfinishedCheckGeneration || token != chevstrap.preference.PrefsManager.getToken()) return@launch
+            if (isFinishing || isDestroyed || generation != unfinishedCheckGeneration || header != chevstrap.preference.PrefsManager.getDiscordAuthorizationHeader()) return@launch
             when {
                 id == null -> showUnfinishedVerificationError()
                 NullstrapUpdateChecker.isPreviewTester(id) -> showUnfinishedTesterWarning(id)

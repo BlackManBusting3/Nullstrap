@@ -15,20 +15,33 @@ object PrefsManager {
             kv = FLKVManager.defaultFLKV(
                 context.applicationContext
             )
+            migrateLegacyOAuthSession()
+        }
+    }
+
+    private fun migrateLegacyOAuthSession() {
+        runCatching {
+            if (get(DISCORD_AUTH_MODE, "").isNotBlank()) return
+            val legacyToken = getEncrypted(TOKEN)
+            val refreshToken = getEncrypted(OAUTH_REFRESH_TOKEN)
+            if (legacyToken.isBlank() || refreshToken.isBlank()) return
+
+            setEncrypted(OAUTH_ACCESS_TOKEN, legacyToken)
+            remove(TOKEN)
+            set(DISCORD_AUTH_MODE, AUTH_MODE_OAUTH2)
         }
     }
 
     fun setToken(
         token: String
     ) {
-        setEncrypted(
-            TOKEN,
-            token
-        )
-
-        if (token.isNotEmpty()) {
-            setOAuthRefreshToken("")
-            setOAuthTokenExpiresAt(0L)
+        if (token.isEmpty()) {
+            remove(TOKEN)
+        } else {
+            setEncrypted(
+                TOKEN,
+                token
+            )
         }
     }
 
@@ -36,6 +49,72 @@ object PrefsManager {
         getEncrypted(
             TOKEN
         )
+
+    fun clearToken() {
+        remove(TOKEN)
+    }
+
+    fun setDiscordAuthMode(mode: String) {
+        set(
+            DISCORD_AUTH_MODE,
+            if (mode == AUTH_MODE_OAUTH2) AUTH_MODE_OAUTH2 else AUTH_MODE_WEBVIEW
+        )
+    }
+
+    fun getDiscordAuthMode(): String =
+        get(
+            DISCORD_AUTH_MODE,
+            AUTH_MODE_WEBVIEW
+        )
+
+    fun isOAuth2Mode(): Boolean =
+        getDiscordAuthMode() == AUTH_MODE_OAUTH2
+
+    fun setOAuthAccessToken(token: String) {
+        if (token.isEmpty()) {
+            remove(OAUTH_ACCESS_TOKEN)
+        } else {
+            setEncrypted(
+                OAUTH_ACCESS_TOKEN,
+                token
+            )
+        }
+    }
+
+    fun getOAuthAccessToken(): String =
+        getEncrypted(
+            OAUTH_ACCESS_TOKEN
+        )
+
+    fun setOAuthScopes(scopes: String) {
+        set(
+            OAUTH_SCOPES,
+            scopes
+        )
+    }
+
+    fun getOAuthScopes(): String =
+        get(
+            OAUTH_SCOPES,
+            ""
+        )
+
+    fun getActiveDiscordToken(): String =
+        if (isOAuth2Mode()) getOAuthAccessToken() else getToken()
+
+    fun hasDiscordSession(): Boolean =
+        getActiveDiscordToken().isNotBlank() ||
+                (isOAuth2Mode() && getOAuthRefreshToken().isNotBlank())
+
+    fun getDiscordAuthorizationHeader(): String {
+        if (!hasDiscordSession()) return ""
+        return if (isOAuth2Mode()) {
+            val token = getOAuthAccessToken()
+            if (token.isBlank()) "" else "Bearer $token"
+        } else {
+            getToken()
+        }
+    }
 
     fun setOAuthState(state: String) {
         set(
@@ -64,10 +143,14 @@ object PrefsManager {
         )
 
     fun setOAuthRefreshToken(token: String) {
-        setEncrypted(
-            OAUTH_REFRESH_TOKEN,
-            token
-        )
+        if (token.isEmpty()) {
+            remove(OAUTH_REFRESH_TOKEN)
+        } else {
+            setEncrypted(
+                OAUTH_REFRESH_TOKEN,
+                token
+            )
+        }
     }
 
     fun getOAuthRefreshToken(): String =
@@ -94,10 +177,16 @@ object PrefsManager {
     }
 
     fun clearOAuthSession() {
-        setToken("")
-        setOAuthRefreshToken("")
-        setOAuthTokenExpiresAt(0L)
+        remove(OAUTH_ACCESS_TOKEN)
+        remove(OAUTH_REFRESH_TOKEN)
+        remove(OAUTH_TOKEN_EXPIRY)
+        remove(OAUTH_SCOPES)
         clearOAuthPendingFlow()
+    }
+
+    fun clearDiscordSession() {
+        clearOAuthSession()
+        clearToken()
     }
 
     private fun setEncrypted(
@@ -279,6 +368,11 @@ object PrefsManager {
 
     const val TOKEN = "token"
     const val STATUS = "status"
+    const val DISCORD_AUTH_MODE = "discord_auth_mode"
+    const val AUTH_MODE_WEBVIEW = "webview"
+    const val AUTH_MODE_OAUTH2 = "oauth2"
+    const val OAUTH_ACCESS_TOKEN = "oauth_access_token"
+    const val OAUTH_SCOPES = "oauth_scopes"
     const val OAUTH_STATE = "oauth_state"
     const val OAUTH_CODE_VERIFIER = "oauth_code_verifier"
     const val OAUTH_REFRESH_TOKEN = "oauth_refresh_token"

@@ -9,12 +9,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
+import com.chevstrap.rbx.integrations.RpcStatus
 import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import com.chevstrap.rbx.utility.DiscordAccount
@@ -23,6 +25,7 @@ class AccountFragment : Fragment() {
 
     private var parent: LinearLayout? = null
     private val accountListener: () -> Unit = { render() }
+    private val rpcListener: () -> Unit = { render() }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val view = inflater.inflate(R.layout.page_fragment, container, false)
@@ -34,12 +37,14 @@ class AccountFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         DiscordAccount.addListener(accountListener)
+        RpcStatus.addListener(rpcListener)
         render()
         DiscordAccount.ensureLoaded()
     }
 
     override fun onDestroyView() {
         DiscordAccount.removeListener(accountListener)
+        RpcStatus.removeListener(rpcListener)
         parent = null
         super.onDestroyView()
     }
@@ -80,13 +85,37 @@ class AccountFragment : Fragment() {
         val statusColor = if (user != null && !DiscordAccount.isSessionExpired) FluentTheme.SUCCESS else FluentTheme.SUBTLE
         card.addView(LauncherSampleUi.label(ctx, statusText, 13f, statusColor).apply { gravity = Gravity.CENTER }, wrap().apply { topMargin = px(2f) })
 
+        val error = RpcStatus.lastError
+        if (!error.isNullOrBlank()) {
+            card.addView(
+                TextView(ctx).apply {
+                    text = error
+                    textSize = 12f
+                    setTextColor(FluentTheme.DANGER.toColorInt())
+                    gravity = Gravity.CENTER
+                    setLineSpacing(px(1f).toFloat(), 1f)
+                    setPadding(px(12f), px(10f), px(12f), px(10f))
+                    background = LauncherSampleUi.rounded(
+                        ctx,
+                        FluentTheme.SURFACE_2,
+                        FluentTheme.CONTROL_RADIUS,
+                        FluentTheme.BORDER_STRONG
+                    )
+                },
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = px(12f) }
+            )
+        }
+
         val actions = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(LauncherSampleUi.smallButton(ctx, "Refresh") {
             App.userData = ""
             render()
             DiscordAccount.ensureLoaded()
         }, LinearLayout.LayoutParams(0, px(40f), 1f))
-        actions.addView(LauncherSampleUi.label(ctx, "Log out", 14f, FluentTheme.DANGER, true).apply {
+        actions.addView(LauncherSampleUi.label(ctx, "Disconnect", 14f, FluentTheme.DANGER, true).apply {
             gravity = Gravity.CENTER
             background = LauncherSampleUi.pressable(ctx, LauncherSampleUi.rounded(ctx, FluentTheme.DANGER_FILL, FluentTheme.CONTROL_RADIUS, FluentTheme.BORDER_STRONG))
             setOnClickListener { DiscordAccount.logout() }

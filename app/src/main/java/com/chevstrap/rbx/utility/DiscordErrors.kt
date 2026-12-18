@@ -1,0 +1,114 @@
+package com.chevstrap.rbx.utility
+
+import org.json.JSONObject
+
+object DiscordErrors {
+
+    private val REQUIRED_RPC_SCOPES = listOf("rpc", "rpc.activities.write")
+
+    fun extractMessage(body: String?): String {
+        val raw = body?.trim().orEmpty()
+        if (raw.isEmpty()) return ""
+        if (!raw.startsWith("{")) return raw.take(240)
+        return try {
+            val json = JSONObject(raw)
+            json.optString("error_description").ifBlank {
+                json.optString("message").ifBlank {
+                    json.optString("error").ifBlank {
+                        raw.take(240)
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            raw.take(240)
+        }
+    }
+
+    fun missingRequiredScopes(grantedScopes: String?): List<String> {
+        val granted = grantedScopes.orEmpty()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+            .map { it.lowercase() }
+            .toSet()
+        return REQUIRED_RPC_SCOPES.filterNot { granted.contains(it) }
+    }
+
+    fun friendly(rawMessage: String?, httpCode: Int? = null): String {
+        val message = extractMessage(rawMessage)
+        val lower = message.lowercase()
+
+        val missingScopes = missingRequiredScopes(message)
+        if (
+            lower.contains("missing scope") ||
+            lower.contains("invalid scope") ||
+            (lower.contains("scope") && missingScopes.isNotEmpty())
+        ) {
+            return "Discord sign-in is missing required Rich Presence permissions " +
+                    "(rpc and rpc.activities.write). Disconnect and sign in again with Discord OAuth2."
+        }
+
+        if (
+            lower.contains("unapproved") ||
+            lower.contains("not approved") ||
+            lower.contains("approved tester") ||
+            lower.contains("application tester") ||
+            lower.contains("not a tester") ||
+            lower.contains("tester") ||
+            lower.contains("not authorized to use") ||
+            lower.contains("application is not authorized") ||
+            lower.contains("not authorized for this application")
+        ) {
+            return "This Discord account is not an approved tester for the Rich Presence app. " +
+                    "Ask the app owner to add your account as an application tester, then reconnect."
+        }
+
+        if (
+            httpCode == 429 ||
+            lower.contains("rate limit") ||
+            lower.contains("rate_limited") ||
+            lower.contains("too many requests") ||
+            lower.contains("retry_after")
+        ) {
+            return "Discord rate limit reached. Wait a moment and try again."
+        }
+
+        if (
+            httpCode == 401 ||
+            httpCode == 4004 ||
+            lower.contains("invalid token") ||
+            lower.contains("token is invalid") ||
+            lower.contains("invalid_grant") ||
+            lower.contains("invalid grant") ||
+            lower.contains("revoked") ||
+            lower.contains("authentication failed") ||
+            lower.contains("401: unauthorized") ||
+            lower.contains("unauthorized") ||
+            lower.contains("session expired") ||
+            lower.contains("4004")
+        ) {
+            return if (httpCode == 4004 || lower.contains("4004")) {
+                "Discord rejected the gateway authentication (code 4004). " +
+                        "The session may be expired or revoked, or this account may not be an " +
+                        "approved tester for the Rich Presence app. Reconnect or check tester access."
+            } else {
+                "Discord session expired or was revoked. Reconnect your Discord account."
+            }
+        }
+
+        if (
+            httpCode == 403 ||
+            lower.contains("missing access") ||
+            lower.contains("forbidden") ||
+            lower.contains("permission")
+        ) {
+            return "Discord denied access for this account. Check Rich Presence permissions and application tester access."
+        }
+
+        if (message.isNotBlank()) return message.take(240)
+        return if (httpCode != null) {
+            "Discord request failed (HTTP $httpCode)."
+        } else {
+            "Discord returned an unknown error."
+        }
+    }
+}

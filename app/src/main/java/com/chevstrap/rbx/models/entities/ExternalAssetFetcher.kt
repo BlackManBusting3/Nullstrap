@@ -2,6 +2,9 @@ package com.chevstrap.rbx.models.entities
 
 import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
+import com.chevstrap.rbx.integrations.RpcStatus
+import com.chevstrap.rbx.utility.DiscordErrors
+import com.chevstrap.rbx.utility.DiscordOAuth
 import com.chevstrap.rbx.utility.HTTPFetcher
 import kotlinx.coroutines.delay
 import org.json.JSONArray
@@ -48,13 +51,23 @@ class ExternalAssetFetcher {
             return null
         }
 
-        val token = PrefsManager.getToken()
+        val token = try {
+            DiscordOAuth.ensureValidDiscordTokenSync()
+        } catch (e: Exception) {
+            App.logger.writeException(tag, e)
+            ""
+        }
         if (token.isBlank()) {
             App.logger.writeLine(
                 tag,
                 "Discord token is unavailable"
             )
             return null
+        }
+        val authorization = if (PrefsManager.isOAuth2Mode()) {
+            "Bearer $token"
+        } else {
+            token
         }
 
         val cacheKey = "$applicationId|$url"
@@ -88,7 +101,7 @@ class ExternalAssetFetcher {
                     url = "https://discord.com/api/v9/applications/$applicationId/external-assets",
                     json = json,
                     headers = mapOf(
-                        "Authorization" to token,
+                        "Authorization" to authorization,
                         "Content-Type" to "application/json"
                     )
                 )
@@ -107,6 +120,11 @@ class ExternalAssetFetcher {
                     rateLimitUntil =
                         System.currentTimeMillis() + delayMs
 
+                    RpcStatus.setErrorMessage(
+                        "Discord rate limit reached. Retrying media proxy request in " +
+                                "${(delayMs / 1000L).coerceAtLeast(1L)}s."
+                    )
+
                     App.logger.writeLine(
                         tag,
                         "Discord rate limited request " +
@@ -120,6 +138,10 @@ class ExternalAssetFetcher {
                             "Maximum retries reached after HTTP 429"
                         )
 
+                        RpcStatus.setErrorMessage(
+                            "Discord rate limit reached. Rich Presence media proxy is temporarily unavailable."
+                        )
+
                         return null
                     }
 
@@ -131,6 +153,10 @@ class ExternalAssetFetcher {
                     App.logger.writeLine(
                         tag,
                         "HTTP ${response.code}"
+                    )
+
+                    RpcStatus.setErrorMessage(
+                        DiscordErrors.friendly(response.body, response.code)
                     )
 
                     return null
@@ -196,6 +222,8 @@ class ExternalAssetFetcher {
                     tag,
                     "Media proxy resolved successfully"
                 )
+
+                RpcStatus.clearErrorIfContains("rate limit")
 
                 return result
 

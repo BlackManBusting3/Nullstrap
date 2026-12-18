@@ -9,6 +9,8 @@ import android.os.Looper
 import android.util.Base64
 import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
+import com.chevstrap.rbx.CustomWatcher
+import com.chevstrap.rbx.integrations.RpcStatus
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -40,6 +42,8 @@ object DiscordOAuth {
 
     private const val USER_URL =
         "https://discord.com/api/users/@me"
+
+    private const val REFRESH_SKEW_MS = 60_000L
 
     private val client = OkHttpClient()
     private val main = Handler(Looper.getMainLooper())
@@ -97,6 +101,168 @@ object DiscordOAuth {
 
             main.post { onResult(result) }
         }.start()
+    }
+
+    fun needsRefresh(): Boolean {
+        if (!PrefsManager.isOAuth2Mode()) return false
+        val token = PrefsManager.getOAuthAccessToken()
+        if (token.isBlank()) {
+            return PrefsManager.getOAuthRefreshToken().isNotBlank()
+        }
+        val expiresAt = PrefsManager.getOAuthTokenExpiresAt()
+        return expiresAt > 0L &&
+                System.currentTimeMillis() >= expiresAt - REFRESH_SKEW_MS
+    }
+
+    /**
+     * Returns a usable token for the active Discord auth mode. In OAuth2 mode
+     * this refreshes the access token when it is missing, expired, or about to
+     * expire. Call from a background thread.
+     */
+    @Synchronized
+    fun ensureValidDiscordTokenSync(): String {
+        if (!PrefsManager.isOAuth2Mode()) {
+            return PrefsManager.getToken()
+        }
+
+        val currentToken = PrefsManager.getOAuthAccessToken()
+        val expiresAt = PrefsManager.getOAuthTokenExpiresAt()
+        val now = System.currentTimeMillis()
+        val expiresSoon = expiresAt > 0L && now >= expiresAt - REFRESH_SKEW_MS
+        val stillValid = currentToken.isNotBlank() &&
+                (expiresAt <= 0L || now < expiresAt)
+
+        if (currentToken.isNotBlank() && !expiresSoon) {
+            return currentToken
+        }
+
+        val refreshToken = PrefsManager.getOAuthRefreshToken()
+        if (refreshToken.isBlank()) {
+            if (stillValid) return currentToken
+            RpcStatus.setErrorMessage(
+                "Discord session expired. Sign in again with Discord OAuth2."
+            )
+            return ""
+        }
+
+        return refreshAccessTokenLocked(refreshToken, currentToken, expiresAt, now)
+    }
+
+    private fun refreshAccessTokenLocked(
+        refreshToken: String,
+        oldToken: String,
+        expiresAt: Long,
+        now: Long
+    ): String {
+        return try {
+            val response = post(
+                TOKEN_URL,
+                FormBody.Builder()
+                    .add("client_id", CLIENT_ID)
+                    .add("grant_type", "refresh_token")
+                    .add("refresh_token", refreshToken)
+                    .build()
+            )
+            val code = response.code
+            val body = response.body.string()
+            response.close()
+
+            if (!response.isSuccessful) {
+                App.logger.writeLine(
+                    "DiscordOAuth::refresh",
+                    "Token refresh failed ($code): $body"
+                )
+                val detail = DiscordErrors.extractMessage(body).ifBlank { body }
+                val lower = detail.lowercase()
+                val invalidGrant = code == 400 ||
+                        code == 401 ||
+                        lower.contains("invalid_grant") ||
+                        lower.contains("invalid grant") ||
+                        lower.contains("invalid token") ||
+                        lower.contains("revoked")
+
+                if (invalidGrant) {
+                    PrefsManager.clearOAuthSession()
+                    DiscordAccount.onTokenRefreshed()
+                    CustomWatcher.stopRpc()
+                    RpcStatus.setErrorMessage(
+                        "Discord session expired or was revoked. Reconnect your Discord account."
+                    )
+                    return ""
+                }
+
+                val message = if (code == 429) {
+                    "Discord rate limit reached while refreshing the session. Try again shortly."
+                } else {
+                    DiscordErrors.friendly(detail, code)
+                }
+                RpcStatus.setErrorMessage(message)
+
+                return if (oldToken.isNotBlank() &&
+                    (expiresAt <= 0L || System.currentTimeMillis() < expiresAt)
+                ) {
+                    oldToken
+                } else {
+                    ""
+                }
+            }
+
+            val tokens = JSONObject(body)
+            val newToken = tokens.optString("access_token").orEmpty()
+            if (newToken.isBlank()) {
+                RpcStatus.setErrorMessage(
+                    "Discord did not return a refreshed access token."
+                )
+                return ""
+            }
+
+            val newRefreshToken = tokens.optString("refresh_token")
+                .orEmpty()
+                .ifBlank { refreshToken }
+            val expiresIn = tokens.optLong("expires_in", 0L)
+            val newExpiresAt = if (expiresIn > 0L) {
+                System.currentTimeMillis() + expiresIn * 1000L
+            } else {
+                0L
+            }
+            val returnedScope = tokens.optString("scope").orEmpty()
+            val scopes = returnedScope.ifBlank { PrefsManager.getOAuthScopes() }
+
+            PrefsManager.setOAuthAccessToken(newToken)
+            PrefsManager.setOAuthRefreshToken(newRefreshToken)
+            PrefsManager.setOAuthTokenExpiresAt(newExpiresAt)
+            PrefsManager.setOAuthScopes(scopes)
+
+            val missingScopes = if (returnedScope.isNotBlank()) {
+                DiscordErrors.missingRequiredScopes(scopes)
+            } else {
+                emptyList()
+            }
+            if (missingScopes.isNotEmpty()) {
+                RpcStatus.setErrorMessage(
+                    "Discord sign-in is missing required Rich Presence permissions " +
+                            "(missing ${missingScopes.joinToString(", ")}). " +
+                            "Disconnect and sign in again with Discord OAuth2."
+                )
+            } else {
+                RpcStatus.setErrorMessage(null)
+            }
+
+            DiscordAccount.onTokenRefreshed()
+            App.logger.writeLine(
+                "DiscordOAuth::refresh",
+                "Discord OAuth2 access token refreshed"
+            )
+            newToken
+        } catch (e: Exception) {
+            App.logger.writeException("DiscordOAuth::refresh", e)
+            RpcStatus.setErrorMessage(friendlyNetworkMessage(e))
+            if (oldToken.isNotBlank() && (expiresAt <= 0L || now < expiresAt)) {
+                oldToken
+            } else {
+                ""
+            }
+        }
     }
 
     private fun completeCallback(uri: Uri): Result {
@@ -168,6 +334,20 @@ object DiscordOAuth {
             return Result.Failure("Discord did not return an access token.")
         }
 
+        val grantedScopes = tokens.optString("scope").orEmpty().trim()
+        val missingScopes = DiscordErrors.missingRequiredScopes(grantedScopes)
+        if (tokens.has("scope") && missingScopes.isNotEmpty()) {
+            App.logger.writeLine(
+                "DiscordOAuth::completeCallback",
+                "Missing required scopes: ${missingScopes.joinToString(", ")}"
+            )
+            return Result.Failure(
+                "Discord did not grant required Rich Presence permissions " +
+                        "(missing ${missingScopes.joinToString(", ")}). " +
+                        "Try again and approve all requested permissions."
+            )
+        }
+
         val refreshToken = tokens.optString("refresh_token").orEmpty()
         val expiresIn = tokens.optLong("expires_in", 0L)
         val expiresAt = if (expiresIn > 0L) {
@@ -175,10 +355,6 @@ object DiscordOAuth {
         } else {
             0L
         }
-
-        PrefsManager.setToken(accessToken)
-        PrefsManager.setOAuthRefreshToken(refreshToken)
-        PrefsManager.setOAuthTokenExpiresAt(expiresAt)
 
         val profileRequest = Request.Builder()
             .url(USER_URL)
@@ -194,17 +370,17 @@ object DiscordOAuth {
                     "DiscordOAuth::completeCallback",
                     "Profile fetch failed ($profileCode): $body"
                 )
-                PrefsManager.clearOAuthSession()
-                return Result.Failure(
-                    if (profileCode == 401 || profileCode == 403) {
-                        "Discord session expired. Please sign in again."
-                    } else {
-                        "Could not load your Discord profile (HTTP $profileCode)."
-                    }
-                )
+                return Result.Failure(DiscordErrors.friendly(body, profileCode))
             }
 
             val profile = JSONObject(profileResponse.body.string())
+            CustomWatcher.stopRpc()
+            PrefsManager.setDiscordAuthMode(PrefsManager.AUTH_MODE_OAUTH2)
+            PrefsManager.setOAuthAccessToken(accessToken)
+            PrefsManager.setOAuthRefreshToken(refreshToken)
+            PrefsManager.setOAuthTokenExpiresAt(expiresAt)
+            PrefsManager.setOAuthScopes(grantedScopes)
+            RpcStatus.resetSessionState()
             val user = DiscordAccount.applyOAuthProfile(profile)
             return Result.Success(user)
         }
@@ -240,8 +416,10 @@ object DiscordOAuth {
             return "Discord sign-in code expired. Please try again."
         }
 
-        return description.takeIf { it.isNotBlank() }
-            ?: "Discord sign-in failed (HTTP $code)."
+        return DiscordErrors.friendly(
+            description.ifBlank { body },
+            code
+        )
     }
 
     private fun friendlyNetworkMessage(e: Exception): String {

@@ -15,9 +15,13 @@ import android.widget.Toast
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import com.chevstrap.rbx.App
+import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
+import com.chevstrap.rbx.enums.DiscordAuthMode
 import com.chevstrap.rbx.ui.components.FluentTheme
+import com.chevstrap.rbx.ui.viewModels.MethodPair
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
+import com.chevstrap.rbx.ui.viewModels.settings.pages.IntegrationsViewModel
 import com.chevstrap.rbx.utility.DiscordAccount
 import com.chevstrap.rbx.utility.DiscordOAuth
 import org.json.JSONArray
@@ -35,6 +39,32 @@ class LoginWebFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
+
+        val modeTitle = ctx.getString(R.string.menu_integrations_discord_auth_mode_title)
+        val modePill = LauncherSampleUi.pill(
+            ctx,
+            NullUiRows.options(DiscordAuthMode.entries.map { it.label(ctx) to it.key }),
+            MethodPair(
+                NullUiRows.integrationsViewModel,
+                IntegrationsViewModel::discordAuthMode
+            ),
+            modeTitle
+        )
+        val modeRow = LauncherSampleUi.row(
+            ctx,
+            modeTitle,
+            ctx.getString(R.string.menu_integrations_discord_auth_mode_description),
+            R.drawable.lucide_user,
+            modePill.view,
+            null
+        )
+        root.addView(
+            modeRow,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = LauncherSampleUi.px(ctx, 10f) }
+        )
 
         val oauthCard = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL

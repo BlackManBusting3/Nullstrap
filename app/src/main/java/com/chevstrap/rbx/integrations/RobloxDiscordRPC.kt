@@ -14,6 +14,8 @@ import com.chevstrap.rbx.models.chevstrapRPC.Timestamps
 import com.chevstrap.rbx.models.entities.ActivityData
 import com.chevstrap.rbx.models.entities.ExternalAssetFetcher
 import com.chevstrap.rbx.models.entities.UserDetails
+import com.chevstrap.rbx.utility.DiscordErrors
+import com.chevstrap.rbx.utility.DiscordOAuth
 import com.chevstrap.rbx.utility.Thumbnails
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -161,6 +163,10 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                         "An RPC error occurred - $message"
                     )
 
+                    RpcStatus.reportFailure(
+                        message.ifBlank { throwable?.message.orEmpty() }
+                    )
+
                     throwable?.let {
                         if (it is Exception) {
                             App.logger.writeException(
@@ -190,6 +196,11 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                     App.logger.writeLine("RobloxDiscordRPC::onConnectionFailed", "Gateway connection failed")
                     discordReady = false
                     RpcStatus.setLive(RpcStatus.State.FAILED)
+                    if (RpcStatus.lastError == null) {
+                        RpcStatus.setErrorMessage(
+                            "Could not connect to Discord. Check your connection and try again."
+                        )
+                    }
                 }
 
                 override fun onClose(
@@ -198,7 +209,21 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
                 ) {
                     App.logger.writeLine("RobloxDiscordRPC::onClose", "Gateway closed: code=$code, reason=$reason")
                     discordReady = false
-                    RpcStatus.setLive(if (code == 4004) RpcStatus.State.FAILED else RpcStatus.State.CONNECTING)
+                    if (code == 4004) {
+                        RpcStatus.reportFailure(
+                            reason.ifBlank { "Discord authentication failed (gateway close 4004)" },
+                            code
+                        )
+                    } else {
+                        RpcStatus.setLive(RpcStatus.State.CONNECTING)
+                        if (
+                            reason.isNotBlank() &&
+                            reason != "Connection to gateway closed" &&
+                            reason != "Discord requested reconnect"
+                        ) {
+                            RpcStatus.setErrorMessage(DiscordErrors.friendly(reason, code))
+                        }
+                    }
                 }
             }
         )
@@ -206,7 +231,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
 
     init {
         discordRichPresence?.setSession(
-            PrefsManager.getToken(),
+            PrefsManager.getActiveDiscordToken(),
             PrefsManager.getStatus()
         )
 
@@ -932,9 +957,75 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
             "Sending Rich Presence: $presence"
         )
 
-        discordRichPresence?.setRPC(
-            presence
-        )
+        sendPresence(presence)
+    }
+
+    private fun sendPresence(presence: String) {
+        if (!PrefsManager.hasDiscordSession()) {
+            return
+        }
+
+        if (PrefsManager.isOAuth2Mode()) {
+            val token = PrefsManager.getOAuthAccessToken()
+            if (token.isNotBlank() && !DiscordOAuth.needsRefresh()) {
+                discordRichPresence?.setSession(
+                    token,
+                    PrefsManager.getStatus()
+                )
+                discordRichPresence?.setRPC(presence)
+                return
+            }
+
+            presenceScope.launch {
+                val fresh = try {
+                    DiscordOAuth.ensureValidDiscordTokenSync()
+                } catch (e: Exception) {
+                    App.logger.writeException("RobloxDiscordRPC::sendPresence", e)
+                    RpcStatus.setErrorMessage(
+                        DiscordErrors.friendly(e.message ?: "Could not refresh Discord session.")
+                    )
+                    ""
+                }
+
+                if (
+                    isDisposed ||
+                    isStopped ||
+                    !isVisible
+                ) {
+                    return@launch
+                }
+
+                if (
+                    currentPresence != presence ||
+                    !activityWatcher.isInExperienceState()
+                ) {
+                    return@launch
+                }
+
+                if (fresh.isBlank()) {
+                    RpcStatus.setLive(RpcStatus.State.FAILED)
+                    return@launch
+                }
+
+                discordRichPresence?.setSession(
+                    fresh,
+                    PrefsManager.getStatus()
+                )
+                discordRichPresence?.setRPC(presence)
+            }
+            return
+        }
+
+        if (PrefsManager.getToken().isBlank()) {
+            if (PrefsManager.hasDiscordSession()) {
+                RpcStatus.setErrorMessage(
+                    "Sign in with Discord to update Rich Presence."
+                )
+            }
+            return
+        }
+
+        discordRichPresence?.setRPC(presence)
     }
 
     private fun clearRPC() {
@@ -992,7 +1083,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
         )
 
         discordRichPresence?.setSession(
-            PrefsManager.getToken(),
+            PrefsManager.getActiveDiscordToken(),
             PrefsManager.getStatus()
         )
 

@@ -62,7 +62,7 @@ object NullUiRows {
             )
         )
 
-        if (PrefsManager.getToken().isEmpty()) {
+        if (!PrefsManager.hasDiscordSession()) {
             return Pair(loginTitle, "Not signed in")
         }
 
