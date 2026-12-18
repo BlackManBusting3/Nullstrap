@@ -4,6 +4,7 @@ import org.json.JSONObject
 
 object DiscordErrors {
 
+    private val REQUIRED_SCOPES = listOf("identify")
     private val REQUIRED_RPC_SCOPES = listOf("rpc", "rpc.activities.write")
 
     fun extractMessage(body: String?): String {
@@ -24,13 +25,35 @@ object DiscordErrors {
         }
     }
 
-    fun missingRequiredScopes(grantedScopes: String?): List<String> {
-        val granted = grantedScopes.orEmpty()
+    private fun parseGrantedScopes(grantedScopes: String?): Set<String> =
+        grantedScopes.orEmpty()
             .split(Regex("\\s+"))
             .filter { it.isNotBlank() }
             .map { it.lowercase() }
             .toSet()
+
+    fun missingRequiredScopes(grantedScopes: String?): List<String> {
+        val granted = parseGrantedScopes(grantedScopes)
+        return REQUIRED_SCOPES.filterNot { granted.contains(it) }
+    }
+
+    fun missingRpcScopes(grantedScopes: String?): List<String> {
+        val granted = parseGrantedScopes(grantedScopes)
         return REQUIRED_RPC_SCOPES.filterNot { granted.contains(it) }
+    }
+
+    fun containsAnyRpcScope(scopes: String?): Boolean =
+        parseGrantedScopes(scopes).any { it in REQUIRED_RPC_SCOPES }
+
+    fun rpcScopeWarning(grantedScopes: String?): String? {
+        val missing = missingRpcScopes(grantedScopes)
+        if (missing.isEmpty()) return null
+
+        val granted = grantedScopes?.trim().orEmpty().ifBlank { "(none)" }
+        return "Discord OAuth2 granted scopes: $granted. Required Rich Presence permissions " +
+                "(${missing.joinToString(", ")}) are missing. Discord restricts those RPC scopes " +
+                "to approved apps and tester accounts, so Rich Presence updates will not work " +
+                "until this app is approved or your Discord account is added as a tester."
     }
 
     fun friendly(rawMessage: String?, httpCode: Int? = null): String {
@@ -39,12 +62,21 @@ object DiscordErrors {
 
         val missingScopes = missingRequiredScopes(message)
         if (
-            lower.contains("missing scope") ||
+            lower.contains("invalid_scope") ||
             lower.contains("invalid scope") ||
+            lower.contains("scope is invalid") ||
+            lower.contains("requested scope")
+        ) {
+            return "Discord rejected the requested permissions (invalid scope). " +
+                    "This app is not approved for those Discord scopes; disconnect and sign in again with Discord OAuth2."
+        }
+        if (
+            lower.contains("missing scope") ||
             (lower.contains("scope") && missingScopes.isNotEmpty())
         ) {
-            return "Discord sign-in is missing required Rich Presence permissions " +
-                    "(rpc and rpc.activities.write). Disconnect and sign in again with Discord OAuth2."
+            return "Discord sign-in is missing required permissions " +
+                    "(${missingScopes.joinToString(", ")}). " +
+                    "Disconnect and sign in again with Discord OAuth2."
         }
 
         if (

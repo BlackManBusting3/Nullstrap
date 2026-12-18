@@ -14,6 +14,7 @@ import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
+import chevstrap.preference.PrefsManager
 import com.chevstrap.rbx.App
 import com.chevstrap.rbx.R
 import com.chevstrap.rbx.SettingsActivity
@@ -29,25 +30,36 @@ import org.json.JSONArray
 class LoginWebFragment : Fragment() {
     private var webView: WebView? = null
     private var loadingBar: ProgressBar? = null
+    private var oauthCard: View? = null
+    private var modePair: MethodPair<IntegrationsViewModel, String>? = null
+    private var webViewLoaded = false
     private var extracting = false
     private var done = false
+
+    private val onModeChanged: (String) -> Unit = { renderAuthMode() }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val ctx = requireContext()
+        webViewLoaded = false
+        extracting = false
+        done = false
+
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
 
         val modeTitle = ctx.getString(R.string.menu_integrations_discord_auth_mode_title)
+        val pair = MethodPair(
+            NullUiRows.integrationsViewModel,
+            IntegrationsViewModel::discordAuthMode
+        )
+        modePair = pair
         val modePill = LauncherSampleUi.pill(
             ctx,
             NullUiRows.options(DiscordAuthMode.entries.map { it.label(ctx) to it.key }),
-            MethodPair(
-                NullUiRows.integrationsViewModel,
-                IntegrationsViewModel::discordAuthMode
-            ),
+            pair,
             modeTitle
         )
         val modeRow = LauncherSampleUi.row(
@@ -66,64 +78,23 @@ class LoginWebFragment : Fragment() {
             ).apply { bottomMargin = LauncherSampleUi.px(ctx, 10f) }
         )
 
-        val oauthCard = LinearLayout(ctx).apply {
+        val content = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(
-                LauncherSampleUi.px(ctx, 16f),
-                LauncherSampleUi.px(ctx, 14f),
-                LauncherSampleUi.px(ctx, 16f),
-                LauncherSampleUi.px(ctx, 14f)
-            )
-            background = LauncherSampleUi.rounded(
-                ctx,
-                FluentTheme.SURFACE,
-                FluentTheme.OVERLAY_RADIUS,
-                FluentTheme.BORDER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
             )
         }
-        oauthCard.addView(
-            LauncherSampleUi.label(
-                ctx,
-                "Discord OAuth sign-in",
-                16f,
-                FluentTheme.TEXT,
-                true
-            )
-        )
-        oauthCard.addView(
-            LauncherSampleUi.label(
-                ctx,
-                "Sign in through Discord securely, then return to Nullstrap automatically.",
-                12f,
-                FluentTheme.SUBTLE
-            ).apply { isSingleLine = false },
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = LauncherSampleUi.px(ctx, 4f) }
-        )
-        oauthCard.addView(
-            LauncherSampleUi.smallButton(ctx, "Continue with Discord") {
-                val error = DiscordOAuth.beginLogin(ctx)
-                if (error != null) {
-                    Toast.makeText(ctx, error, Toast.LENGTH_LONG).show()
-                }
-            },
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LauncherSampleUi.px(ctx, 42f)
-            ).apply { topMargin = LauncherSampleUi.px(ctx, 12f) }
-        )
-        root.addView(
-            oauthCard,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = LauncherSampleUi.px(ctx, 10f) }
-        )
 
-        loadingBar = ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true }
-        root.addView(loadingBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LauncherSampleUi.px(ctx, 4f)))
+        loadingBar = ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            visibility = View.GONE
+        }
+        content.addView(
+            loadingBar,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LauncherSampleUi.px(ctx, 4f))
+        )
 
         webView = WebView(ctx).apply {
             setBackgroundColor(FluentTheme.BG.toColorInt())
@@ -144,18 +115,109 @@ class LoginWebFragment : Fragment() {
                 }
             }
         }
-        root.addView(webView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        content.addView(
+            webView,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
+
+        val card = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                LauncherSampleUi.px(ctx, 16f),
+                LauncherSampleUi.px(ctx, 14f),
+                LauncherSampleUi.px(ctx, 16f),
+                LauncherSampleUi.px(ctx, 14f)
+            )
+            background = LauncherSampleUi.rounded(
+                ctx,
+                FluentTheme.SURFACE,
+                FluentTheme.OVERLAY_RADIUS,
+                FluentTheme.BORDER
+            )
+        }
+        card.addView(
+            LauncherSampleUi.label(
+                ctx,
+                "Discord OAuth sign-in",
+                16f,
+                FluentTheme.TEXT,
+                true
+            )
+        )
+        card.addView(
+            LauncherSampleUi.label(
+                ctx,
+                "Sign in through Discord securely, then return to Nullstrap automatically.",
+                12f,
+                FluentTheme.SUBTLE
+            ).apply { isSingleLine = false },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = LauncherSampleUi.px(ctx, 4f) }
+        )
+        card.addView(
+            LauncherSampleUi.smallButton(ctx, "Continue with Discord") {
+                val error = DiscordOAuth.beginLogin(ctx)
+                if (error != null) {
+                    Toast.makeText(ctx, error, Toast.LENGTH_LONG).show()
+                }
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LauncherSampleUi.px(ctx, 42f)
+            ).apply { topMargin = LauncherSampleUi.px(ctx, 12f) }
+        )
+        oauthCard = card
+        content.addView(
+            card,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        root.addView(content)
+        pair.addListener(onModeChanged)
+        renderAuthMode()
         return root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        App.logger.writeLine("LoginWebFragment::onViewCreated", "Opening Discord login")
-        webView?.loadUrl(LOGIN_URL)
+        App.logger.writeLine("LoginWebFragment::onViewCreated", "Opening Discord login (${PrefsManager.getDiscordAuthMode()})")
+    }
+
+    private fun renderAuthMode() {
+        val oauth = PrefsManager.isOAuth2Mode()
+        oauthCard?.visibility = if (oauth) View.VISIBLE else View.GONE
+
+        if (oauth) {
+            webView?.let { view ->
+                if (view.visibility == View.VISIBLE) {
+                    view.stopLoading()
+                    view.onPause()
+                }
+                view.visibility = View.GONE
+            }
+            loadingBar?.visibility = View.GONE
+            return
+        }
+
+        val view = webView ?: return
+        view.visibility = View.VISIBLE
+        if (!webViewLoaded) {
+            webViewLoaded = true
+            loadingBar?.visibility = View.VISIBLE
+            view.loadUrl(LOGIN_URL)
+        } else {
+            view.onResume()
+            loadingBar?.visibility = if (extracting && !done) View.VISIBLE else View.GONE
+        }
     }
 
     private fun checkUrl(view: WebView, url: String?) {
-        if (done || extracting || url == null) return
+        if (done || extracting || url == null || PrefsManager.isOAuth2Mode()) return
         if (!url.contains("discord.com/app") && !url.contains("discord.com/channels")) return
         extracting = true
         loadingBar?.visibility = View.VISIBLE
@@ -187,10 +249,14 @@ class LoginWebFragment : Fragment() {
             App.logger.writeException("LoginWebFragment::onTokenRetrieved", e)
         }
         webView?.visibility = View.GONE
+        loadingBar?.visibility = View.GONE
         (activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LOGGED)
     }
 
     override fun onDestroyView() {
+        modePair?.removeListener(onModeChanged)
+        modePair = null
+        oauthCard = null
         webView?.apply {
             stopLoading()
             webViewClient = WebViewClient()

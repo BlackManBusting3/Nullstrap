@@ -21,14 +21,31 @@ object PrefsManager {
 
     private fun migrateLegacyOAuthSession() {
         runCatching {
-            if (get(DISCORD_AUTH_MODE, "").isNotBlank()) return
+            val mode = get(DISCORD_AUTH_MODE, "")
+            val oauthToken = getEncrypted(OAUTH_ACCESS_TOKEN)
             val legacyToken = getEncrypted(TOKEN)
             val refreshToken = getEncrypted(OAUTH_REFRESH_TOKEN)
-            if (legacyToken.isBlank() || refreshToken.isBlank()) return
 
-            setEncrypted(OAUTH_ACCESS_TOKEN, legacyToken)
-            remove(TOKEN)
-            set(DISCORD_AUTH_MODE, AUTH_MODE_OAUTH2)
+            if (mode.isBlank()) {
+                if (legacyToken.isBlank() || refreshToken.isBlank()) return
+                if (oauthToken.isBlank()) {
+                    setEncrypted(OAUTH_ACCESS_TOKEN, legacyToken)
+                }
+                remove(TOKEN)
+                set(DISCORD_AUTH_MODE, AUTH_MODE_OAUTH2)
+                return
+            }
+
+            // Older OAuth2 builds left the bearer token in the WebView TOKEN slot.
+            if (
+                mode == AUTH_MODE_OAUTH2 &&
+                oauthToken.isBlank() &&
+                legacyToken.isNotBlank() &&
+                refreshToken.isNotBlank()
+            ) {
+                setEncrypted(OAUTH_ACCESS_TOKEN, legacyToken)
+                remove(TOKEN)
+            }
         }
     }
 
@@ -171,9 +188,23 @@ object PrefsManager {
             0L
         )
 
+    fun setOAuthRequestedScopes(scopes: String) {
+        set(
+            OAUTH_REQUESTED_SCOPES,
+            scopes
+        )
+    }
+
+    fun getOAuthRequestedScopes(): String =
+        get(
+            OAUTH_REQUESTED_SCOPES,
+            ""
+        )
+
     fun clearOAuthPendingFlow() {
         remove(OAUTH_STATE)
         remove(OAUTH_CODE_VERIFIER)
+        remove(OAUTH_REQUESTED_SCOPES)
     }
 
     fun clearOAuthSession() {
@@ -375,6 +406,7 @@ object PrefsManager {
     const val OAUTH_SCOPES = "oauth_scopes"
     const val OAUTH_STATE = "oauth_state"
     const val OAUTH_CODE_VERIFIER = "oauth_code_verifier"
+    const val OAUTH_REQUESTED_SCOPES = "oauth_requested_scopes"
     const val OAUTH_REFRESH_TOKEN = "oauth_refresh_token"
     const val OAUTH_TOKEN_EXPIRY = "oauth_token_expiry"
 }

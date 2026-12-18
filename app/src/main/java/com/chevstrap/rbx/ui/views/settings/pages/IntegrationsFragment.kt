@@ -329,7 +329,7 @@ class IntegrationsFragment : Fragment() {
     private fun renderDiscordError() {
         val panel = discordErrorPanel ?: return
         val message = discordErrorMessage ?: return
-        val error = RpcStatus.lastError
+        val error = RpcStatus.displayError
         if (error.isNullOrBlank()) {
             panel.visibility = View.GONE
             message.text = ""

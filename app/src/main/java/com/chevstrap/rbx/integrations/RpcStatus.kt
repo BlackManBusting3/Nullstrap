@@ -29,6 +29,22 @@ object RpcStatus {
     var lastError: String? = null
         private set
 
+    val scopeWarning: String?
+        get() = if (
+            PrefsManager.hasDiscordSession() &&
+            PrefsManager.isOAuth2Mode()
+        ) {
+            DiscordErrors.rpcScopeWarning(PrefsManager.getOAuthScopes())
+        } else {
+            null
+        }
+
+    val displayError: String?
+        get() = listOfNotNull(
+            scopeWarning,
+            lastError?.takeIf { it.isNotBlank() }
+        ).distinct().takeIf { it.isNotEmpty() }?.joinToString("\n\n")
+
     private const val PROBE_CACHE_MS = 5 * 60_000L
 
     @Volatile

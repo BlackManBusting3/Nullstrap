@@ -53,10 +53,13 @@ class DiscordOAuthCallbackFragment : Fragment() {
 
             when (result) {
                 is DiscordOAuth.Result.Success ->
-                    renderSuccess(result.user.displayName)
+                    renderSuccess(result.user.displayName, result.warning)
 
                 is DiscordOAuth.Result.Failure ->
                     renderFailure(result.message)
+
+                is DiscordOAuth.Result.RetryWithoutRpcScopes ->
+                    renderScopeRejected(result.message)
             }
         }
     }
@@ -79,16 +82,44 @@ class DiscordOAuthCallbackFragment : Fragment() {
         )
     }
 
-    private fun renderSuccess(username: String) {
+    private fun renderSuccess(
+        username: String,
+        warning: String?
+    ) {
+        val message = if (warning.isNullOrBlank()) {
+            "Signed in as $username. Nullstrap is ready."
+        } else {
+            "Signed in as $username.\n\n$warning"
+        }
         buildCard(
             title = "Connected to Discord",
-            message = "Signed in as $username. Nullstrap is ready.",
-            color = FluentTheme.SUCCESS,
+            message = message,
+            color = if (warning.isNullOrBlank()) FluentTheme.SUCCESS else FluentTheme.WARNING,
             showSpinner = false
         )
 
         addAction("Open account") {
             (activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LOGGED)
+        }
+        addAction("Back to launcher") {
+            (activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
+        }
+    }
+
+    private fun renderScopeRejected(message: String) {
+        buildCard(
+            title = "Rich Presence permissions unavailable",
+            message = message,
+            color = FluentTheme.WARNING,
+            showSpinner = false
+        )
+
+        addAction("Basic sign-in") {
+            context?.let { ctx ->
+                DiscordOAuth.beginLogin(ctx, includeRpcScopes = false)?.let { error ->
+                    android.widget.Toast.makeText(ctx, error, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
         }
         addAction("Back to launcher") {
             (activity as? SettingsActivity)?.movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
@@ -107,6 +138,17 @@ class DiscordOAuthCallbackFragment : Fragment() {
             context?.let { ctx ->
                 DiscordOAuth.beginLogin(ctx)?.let { error ->
                     android.widget.Toast.makeText(ctx, error, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        if (message.contains("scope", ignoreCase = true) ||
+            message.contains("permission", ignoreCase = true)
+        ) {
+            addAction("Basic sign-in") {
+                context?.let { ctx ->
+                    DiscordOAuth.beginLogin(ctx, includeRpcScopes = false)?.let { error ->
+                        android.widget.Toast.makeText(ctx, error, android.widget.Toast.LENGTH_LONG).show()
+                    }
                 }
             }
         }

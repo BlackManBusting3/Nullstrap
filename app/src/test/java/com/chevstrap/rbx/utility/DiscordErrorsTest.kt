@@ -1,20 +1,49 @@
 package com.chevstrap.rbx.utility
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DiscordErrorsTest {
 
     @Test
-    fun detectsMissingRpcScopes() {
-        assertEquals(listOf("rpc", "rpc.activities.write"), DiscordErrors.missingRequiredScopes(""))
-        assertEquals(emptyList<String>(), DiscordErrors.missingRequiredScopes("identify rpc rpc.activities.write"))
-        assertEquals(listOf("rpc.activities.write"), DiscordErrors.missingRequiredScopes("identify rpc"))
+    fun detectsMissingIdentifyScope() {
+        assertEquals(listOf("identify"), DiscordErrors.missingRequiredScopes(""))
+        assertEquals(emptyList<String>(), DiscordErrors.missingRequiredScopes("identify"))
+        assertEquals(listOf("identify"), DiscordErrors.missingRequiredScopes("email guilds"))
 
-        val message = DiscordErrors.friendly("Missing scope: rpc.activities.write")
-        assertTrue(message.contains("rpc"))
-        assertTrue(message.contains("rpc.activities.write"))
+        val message = DiscordErrors.friendly(
+            "invalid_scope: The requested scope is invalid, unknown, or malformed"
+        )
+        assertTrue(message.contains("invalid scope"))
+    }
+
+    @Test
+    fun warnsWhenRpcScopesAreMissing() {
+        assertEquals(
+            listOf("rpc", "rpc.activities.write"),
+            DiscordErrors.missingRpcScopes("identify")
+        )
+        assertEquals(
+            listOf("rpc.activities.write"),
+            DiscordErrors.missingRpcScopes("identify rpc")
+        )
+        assertEquals(
+            emptyList<String>(),
+            DiscordErrors.missingRpcScopes("identify rpc rpc.activities.write")
+        )
+
+        val warning = DiscordErrors.rpcScopeWarning("identify")
+        assertTrue(warning != null)
+        assertTrue(warning!!.contains("granted scopes: identify"))
+        assertTrue(warning.contains("rpc.activities.write"))
+
+        assertNull(DiscordErrors.rpcScopeWarning("identify rpc rpc.activities.write"))
+
+        assertTrue(DiscordErrors.containsAnyRpcScope("identify rpc.activities.write rpc"))
+        assertTrue(DiscordErrors.containsAnyRpcScope("identify rpc.activities.write"))
+        assertTrue(!DiscordErrors.containsAnyRpcScope("identify"))
     }
 
     @Test

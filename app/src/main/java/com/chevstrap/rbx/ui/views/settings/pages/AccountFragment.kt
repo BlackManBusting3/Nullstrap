@@ -85,7 +85,7 @@ class AccountFragment : Fragment() {
         val statusColor = if (user != null && !DiscordAccount.isSessionExpired) FluentTheme.SUCCESS else FluentTheme.SUBTLE
         card.addView(LauncherSampleUi.label(ctx, statusText, 13f, statusColor).apply { gravity = Gravity.CENTER }, wrap().apply { topMargin = px(2f) })
 
-        val error = RpcStatus.lastError
+        val error = RpcStatus.displayError
         if (!error.isNullOrBlank()) {
             card.addView(
                 TextView(ctx).apply {

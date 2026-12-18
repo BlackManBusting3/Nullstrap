@@ -169,7 +169,7 @@ class LauncherHomeFragment : Fragment() {
         val ctx = context ?: return
         val badge = rpcBadge ?: return
         val state = RpcStatus.current()
-        val hasError = !RpcStatus.lastError.isNullOrBlank()
+        val hasError = !RpcStatus.displayError.isNullOrBlank()
         val (text, color) = when {
             hasError && state != RpcStatus.State.CONNECTED && state != RpcStatus.State.DISABLED ->
                 "RPC error" to FluentTheme.DANGER
@@ -185,7 +185,7 @@ class LauncherHomeFragment : Fragment() {
 
     private fun renderDiscordError() {
         val row = discordErrorRow ?: return
-        val error = RpcStatus.lastError
+        val error = RpcStatus.displayError
         row.visibility = if (error.isNullOrBlank()) View.GONE else View.VISIBLE
         row.findViewWithTag<TextView>(LauncherSampleUi.SUBTITLE_TAG)?.text = error.orEmpty()
     }
@@ -364,7 +364,7 @@ class LauncherHomeFragment : Fragment() {
 
     fun addDiscordErrorRow() {
         val ctx = requireContext()
-        val error = RpcStatus.lastError
+        val error = RpcStatus.displayError
         val row = LauncherSampleUi.row(
             ctx,
             ctx.getString(R.string.menu_integrations_discord_error_title),

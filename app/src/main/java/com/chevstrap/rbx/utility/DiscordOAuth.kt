@@ -21,8 +21,14 @@ import java.security.SecureRandom
 object DiscordOAuth {
 
     sealed class Result {
-        data class Success(val user: DiscordAccount.User) : Result()
+        data class Success(
+            val user: DiscordAccount.User,
+            val warning: String? = null
+        ) : Result()
+
         data class Failure(val message: String) : Result()
+
+        data class RetryWithoutRpcScopes(val message: String) : Result()
     }
 
     private const val CLIENT_ID =
@@ -31,8 +37,17 @@ object DiscordOAuth {
     private const val REDIRECT_URI =
         "https://kohapaws.github.io/Nullstrap/callback"
 
+    // Discord restricts rpc/rpc.activities.write to approved partners and rejects
+    // them with invalid_scope during OAuth2 authorization otherwise. Request
+    // identify only so sign-in completes in a single authorization step, and
+    // surface the missing RPC scopes as a UI warning.
     private const val SCOPES =
-        "identify rpc rpc.activities.write"
+        "identify"
+
+    // Full Rich Presence scopes, only usable when Discord has approved the app
+    // for restricted RPC scopes (developer-portal tester status is not enough).
+    private const val RPC_SCOPES =
+        "identify rpc.activities.write rpc"
 
     private const val AUTHORIZE_URL =
         "https://discord.com/oauth2/authorize"
@@ -56,25 +71,35 @@ object DiscordOAuth {
         return uri.path?.startsWith("/callback") == true
     }
 
-    fun beginLogin(context: Context): String? {
+    fun beginLogin(
+        context: Context,
+        includeRpcScopes: Boolean = false
+    ): String? {
         return try {
             val verifier = randomUrlSafe(32)
             val state = randomUrlSafe(32)
+            val scopes = if (includeRpcScopes) RPC_SCOPES else SCOPES
 
             PrefsManager.setOAuthCodeVerifier(verifier)
             PrefsManager.setOAuthState(state)
+            PrefsManager.setOAuthRequestedScopes(scopes)
 
             val uri = Uri.parse(AUTHORIZE_URL)
                 .buildUpon()
                 .appendQueryParameter("response_type", "code")
                 .appendQueryParameter("client_id", CLIENT_ID)
                 .appendQueryParameter("redirect_uri", REDIRECT_URI)
-                .appendQueryParameter("scope", SCOPES)
+                .appendQueryParameter("scope", scopes)
                 .appendQueryParameter("state", state)
                 .appendQueryParameter("code_challenge", challenge(verifier))
                 .appendQueryParameter("code_challenge_method", "S256")
                 .appendQueryParameter("prompt", "consent")
                 .build()
+
+            App.logger.writeLine(
+                "DiscordOAuth::beginLogin",
+                "Opening Discord authorization with scopes='$scopes'"
+            )
 
             val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
@@ -120,7 +145,7 @@ object DiscordOAuth {
      * expire. Call from a background thread.
      */
     @Synchronized
-    fun ensureValidDiscordTokenSync(): String {
+    fun ensureValidDiscordTokenSync(forceRefresh: Boolean = false): String {
         if (!PrefsManager.isOAuth2Mode()) {
             return PrefsManager.getToken()
         }
@@ -132,7 +157,7 @@ object DiscordOAuth {
         val stillValid = currentToken.isNotBlank() &&
                 (expiresAt <= 0L || now < expiresAt)
 
-        if (currentToken.isNotBlank() && !expiresSoon) {
+        if (currentToken.isNotBlank() && !expiresSoon && !forceRefresh) {
             return currentToken
         }
 
@@ -208,6 +233,7 @@ object DiscordOAuth {
             }
 
             val tokens = JSONObject(body)
+            logTokenResponse("DiscordOAuth::refresh", tokens)
             val newToken = tokens.optString("access_token").orEmpty()
             if (newToken.isBlank()) {
                 RpcStatus.setErrorMessage(
@@ -233,14 +259,10 @@ object DiscordOAuth {
             PrefsManager.setOAuthTokenExpiresAt(newExpiresAt)
             PrefsManager.setOAuthScopes(scopes)
 
-            val missingScopes = if (returnedScope.isNotBlank()) {
-                DiscordErrors.missingRequiredScopes(scopes)
-            } else {
-                emptyList()
-            }
+            val missingScopes = DiscordErrors.missingRequiredScopes(scopes)
             if (missingScopes.isNotEmpty()) {
                 RpcStatus.setErrorMessage(
-                    "Discord sign-in is missing required Rich Presence permissions " +
+                    "Discord sign-in is missing required permissions " +
                             "(missing ${missingScopes.joinToString(", ")}). " +
                             "Disconnect and sign in again with Discord OAuth2."
                 )
@@ -268,14 +290,35 @@ object DiscordOAuth {
     private fun completeCallback(uri: Uri): Result {
         val error = uri.getQueryParameter("error")
         if (!error.isNullOrBlank()) {
+            val requestedScopes = PrefsManager.getOAuthRequestedScopes()
             PrefsManager.clearOAuthPendingFlow()
+            val description = uri.getQueryParameter("error_description").orEmpty()
+            App.logger.writeLine(
+                "DiscordOAuth::completeCallback",
+                "Authorization error='$error' description='$description' requestedScopes='$requestedScopes'"
+            )
+            if (
+                error.equals("invalid_scope", ignoreCase = true) &&
+                DiscordErrors.containsAnyRpcScope(requestedScopes)
+            ) {
+                App.logger.writeLine(
+                    "DiscordOAuth::completeCallback",
+                    "Discord rejected restricted RPC scopes; retrying with fallback scopes"
+                )
+                return Result.RetryWithoutRpcScopes(
+                    "Discord rejected the restricted Rich Presence permissions " +
+                            "(rpc, rpc.activities.write) for this app. Discord only grants " +
+                            "those to approved apps and tester accounts. Use Basic sign-in " +
+                            "to continue with username, avatar, and banner access only."
+                )
+            }
             return Result.Failure(
                 if (error.equals("access_denied", ignoreCase = true)) {
                     "Discord sign-in was canceled."
+                } else if (description.isBlank()) {
+                    DiscordErrors.friendly(error)
                 } else {
-                    uri.getQueryParameter("error_description")
-                        ?.takeIf { it.isNotBlank() }
-                        ?: "Discord could not complete sign-in ($error)."
+                    DiscordErrors.friendly("$error: $description")
                 }
             )
         }
@@ -329,6 +372,7 @@ object DiscordOAuth {
         }
 
         val tokens = JSONObject(tokenBody)
+        logTokenResponse("DiscordOAuth::completeCallback", tokens)
         val accessToken = tokens.optString("access_token").orEmpty()
         if (accessToken.isBlank()) {
             return Result.Failure("Discord did not return an access token.")
@@ -342,7 +386,7 @@ object DiscordOAuth {
                 "Missing required scopes: ${missingScopes.joinToString(", ")}"
             )
             return Result.Failure(
-                "Discord did not grant required Rich Presence permissions " +
+                "Discord did not grant required permissions " +
                         "(missing ${missingScopes.joinToString(", ")}). " +
                         "Try again and approve all requested permissions."
             )
@@ -382,8 +426,35 @@ object DiscordOAuth {
             PrefsManager.setOAuthScopes(grantedScopes)
             RpcStatus.resetSessionState()
             val user = DiscordAccount.applyOAuthProfile(profile)
-            return Result.Success(user)
+            val warning = DiscordErrors.rpcScopeWarning(grantedScopes)
+            if (warning != null) {
+                App.logger.writeLine("DiscordOAuth::completeCallback", warning)
+            }
+            return Result.Success(user, warning)
         }
+    }
+
+    private fun logTokenResponse(
+        tag: String,
+        tokens: JSONObject
+    ) {
+        if (tokens.has("scope")) {
+            App.logger.writeLine(
+                tag,
+                "Token API granted scope: '${tokens.optString("scope")}'"
+            )
+        } else {
+            App.logger.writeLine(tag, "Token API response has no scope field")
+        }
+
+        val redacted = JSONObject(tokens.toString())
+        if (redacted.has("access_token")) {
+            redacted.put("access_token", "<redacted>")
+        }
+        if (redacted.has("refresh_token")) {
+            redacted.put("refresh_token", "<redacted>")
+        }
+        App.logger.writeLine(tag, "Token API response: $redacted")
     }
 
     private fun post(
