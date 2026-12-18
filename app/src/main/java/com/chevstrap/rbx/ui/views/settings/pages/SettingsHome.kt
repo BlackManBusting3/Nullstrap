@@ -114,12 +114,6 @@ object SettingsHome {
         fragment.addSection(parent, "Monitor")
         fragment.addMonitor()
 
-        fragment.addSection(parent, "Game loading overlay")
-        fragment.addButton("Usage access", "Allow Nullstrap to detect when Roblox is in the foreground.", parent,
-            MethodAction { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)) }, R.drawable.lucide_activity)
-        fragment.addButton("Display over other apps", "Allow the loading screen to appear over Roblox.", parent,
-            MethodAction { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${context.packageName}"))) }, R.drawable.lucide_layers)
-
         if (com.chevstrap.rbx.ui.components.FluentTheme.compactGuiEnabled) {
             val integrations = NullUiRows.integrationsViewModel
             fragment.addSection(parent, context.getString(R.string.menu_integrations_section_rovalra))
