@@ -59,16 +59,7 @@ class SettingsActivity : AppCompatActivity() {
     private var overlayPermissionRequested = false
     private var updateCheckGeneration = 0
     private var updateWarningPending = false
-    private var unfinishedReleaseAwaitingLogin: String? = null
     private var unfinishedCheckGeneration = 0
-    private val unfinishedAccountListener: () -> Unit = {
-        unfinishedReleaseAwaitingLogin?.let { release ->
-            if (DiscordAccount.isSignedIn) {
-                unfinishedReleaseAwaitingLogin = null
-                checkUnfinishedBuild(release)
-            }
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,7 +93,6 @@ class SettingsActivity : AppCompatActivity() {
         registerImagePicker()
         setupBackButton()
         updateWarningPending = savedInstanceState == null
-        DiscordAccount.addListener(unfinishedAccountListener)
         refreshUpdateIndicator()
     }
 
@@ -139,7 +129,7 @@ class SettingsActivity : AppCompatActivity() {
         val generation = ++unfinishedCheckGeneration
         val token = chevstrap.preference.PrefsManager.getToken()
         if (token.isBlank()) {
-            showUnfinishedReleaseWarning(release, allowLogin = true)
+            showUnfinishedReleaseWarning(release, allowIgnore = true)
             return
         }
         lifecycleScope.launch {
@@ -161,7 +151,7 @@ class SettingsActivity : AppCompatActivity() {
             when {
                 id == null -> showUnfinishedVerificationError()
                 NullstrapUpdateChecker.isPreviewTester(id) -> showUnfinishedTesterWarning(id)
-                else -> showUnfinishedReleaseWarning(release, allowLogin = false)
+                else -> showUnfinishedReleaseWarning(release, allowIgnore = false)
             }
         }
     }
@@ -173,18 +163,15 @@ class SettingsActivity : AppCompatActivity() {
         setPadding(24.dp(), 0, 24.dp(), 20.dp())
     }
 
-    private fun showUnfinishedReleaseWarning(release: String, allowLogin: Boolean) {
+    private fun showUnfinishedReleaseWarning(release: String, allowIgnore: Boolean) {
         FluentDialog.showContent(
             activity = this,
             title = "Unfinished build",
-            body = warningBody("This version (${BuildConfig.VERSION_NAME}) is newer than the latest release ($release). Get the latest release${if (allowLogin) " or sign in to verify your Discord account" else ""}."),
+            body = warningBody("This version (${BuildConfig.VERSION_NAME}) is newer than the latest release ($release). Get the latest release${if (allowIgnore) " or ignore this warning" else ""}."),
             primaryText = "Get latest release",
-            secondaryText = if (allowLogin) "Log in with Discord" else null,
+            secondaryText = if (allowIgnore) "Ignore" else null,
             onPrimary = { openLatestRelease() },
-            onSecondary = {
-                unfinishedReleaseAwaitingLogin = release
-                movePage(SettingsScreenViewModel.PAGE_LOGIN_WEB)
-            }
+            onSecondary = {}
         ).apply { setCancelable(false); setCanceledOnTouchOutside(false) }
     }
 
@@ -1051,7 +1038,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        DiscordAccount.removeListener(unfinishedAccountListener)
 
         if (App.savedSettingsActivity === this) {
             App.savedSettingsActivity = null
