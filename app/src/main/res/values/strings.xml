@@ -147,7 +147,7 @@
     <string name="enums_presets_integrations_discord_online_status_idle">Idle</string>
     <string name="enums_presets_integrations_discord_online_status_online">Online</string>
     <string name="enum_discord_auth_mode_webview">Account Login (WebView)</string>
-    <string name="enum_discord_auth_mode_oauth2">Discord OAuth2</string>
+    <string name="enum_discord_auth_mode_sdk">Discord SDK</string>
     <string name="enum_dynamic_island_position_bottom_center">Bottom center</string>
     <string name="enum_dynamic_island_position_top_center">Top center</string>
     <string name="enums_presets_integrations_overlay_position_bottom_left">Bottom left</string>

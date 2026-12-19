@@ -15,7 +15,6 @@ class SettingsScreenViewModel : ViewModel() {
         const val PAGE_ABOUT = "About"
         const val PAGE_LOGGED = "Logged"
         const val PAGE_LOGIN_WEB = "LoginWeb"
-        const val PAGE_OAUTH_CALLBACK = "OAuthCallback"
         const val PAGE_LOGS = "Logs"
         const val PAGE_LOG_VIEWER = "LogViewer"
         const val PAGE_GAMES_HISTORY = "GamesHistory"
@@ -65,7 +64,6 @@ class SettingsScreenViewModel : ViewModel() {
             PAGE_ABOUT,
             PAGE_LOGGED,
             PAGE_LOGIN_WEB,
-            PAGE_OAUTH_CALLBACK,
             PAGE_LOGS,
             PAGE_LOG_VIEWER,
             PAGE_GAMES_HISTORY,
@@ -123,8 +121,6 @@ class SettingsScreenViewModel : ViewModel() {
                     R.string.menu_discord_login_title
                 )
             }
-
-            PAGE_OAUTH_CALLBACK -> "Discord sign-in"
 
             PAGE_LOGS, PAGE_LOG_VIEWER -> {
                 ResourceManagerEx.getStringOrEmpty(

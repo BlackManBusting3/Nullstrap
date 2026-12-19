@@ -67,10 +67,6 @@ object NullUiRows {
         }
         if (PrefsManager.isSdkMode()) return Pair(loginTitle, "Using Discord app")
 
-        if (DiscordAccount.isSessionExpired) {
-            return Pair(loginTitle, "Session expired")
-        }
-
         val parts = App.userData.split("#", limit = 3)
         val username = parts.getOrNull(0).orEmpty().trim()
 

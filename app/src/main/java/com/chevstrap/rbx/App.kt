@@ -33,8 +33,6 @@ class App : Application() {
 
         onStartup()
 
-        runCatching { com.chevstrap.rbx.utility.DiscordOAuth.resetSessionIfClientChanged() }
-
         PlaytimeRecorder.install()
         AfkRejoinManager.install()
         SessionActionsNotifier.install()

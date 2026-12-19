@@ -86,7 +86,7 @@ class GamesHistoryFragment : Fragment() {
             if (ordered.isEmpty()) results.addView(LauncherSampleUi.label(ctx, "No matching games", 13f, FluentTheme.MUTED))
             else {
                 if (ordered.size > 100) results.addView(LauncherSampleUi.label(ctx, "Showing 100 of ${ordered.size} games; search to narrow results", 12f, FluentTheme.MUTED).apply { maxLines = 2 })
-                results.addView(RecentGamesGrid.create(ctx, ordered.take(100), dense = true) { refreshResults() })
+                results.addView(RecentGamesGrid.create(ctx, ordered.take(100), dense = true, totals = totals) { refreshResults() })
             }
         }
         root.addView(LauncherSampleUi.searchField(ctx, "Search games") { query = it.trim(); refreshResults() })

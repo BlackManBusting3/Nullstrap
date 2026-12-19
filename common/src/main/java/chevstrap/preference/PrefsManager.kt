@@ -15,38 +15,36 @@ object PrefsManager {
             kv = FLKVManager.defaultFLKV(
                 context.applicationContext
             )
-            migrateLegacyOAuthSession()
-            if (isOAuth2Mode()) setDiscordAuthMode(AUTH_MODE_SDK)
+            rescueRemovedOAuth2Session()
         }
     }
 
-    private fun migrateLegacyOAuthSession() {
+    /**
+     * The OAuth2 auth mode was removed. Restore a WebView session that older
+     * builds moved into the OAuth2 slots and convert stored OAuth2 mode back
+     * to the WebView login, which is the only token-based mode left.
+     */
+    private fun rescueRemovedOAuth2Session() {
         runCatching {
             val mode = get(DISCORD_AUTH_MODE, "")
             val oauthToken = getEncrypted(OAUTH_ACCESS_TOKEN)
+            val hasOAuthData = oauthToken.isNotBlank() ||
+                getEncrypted(OAUTH_REFRESH_TOKEN).isNotBlank()
+            if (mode != AUTH_MODE_OAUTH2 && !(mode == AUTH_MODE_SDK && hasOAuthData)) return
+
             val legacyToken = getEncrypted(TOKEN)
-            val refreshToken = getEncrypted(OAUTH_REFRESH_TOKEN)
-
-            if (mode.isBlank()) {
-                if (legacyToken.isBlank() || refreshToken.isBlank()) return
-                if (oauthToken.isBlank()) {
-                    setEncrypted(OAUTH_ACCESS_TOKEN, legacyToken)
-                }
-                remove(TOKEN)
-                set(DISCORD_AUTH_MODE, AUTH_MODE_OAUTH2)
-                return
+            if (legacyToken.isBlank() && oauthToken.isNotBlank()) {
+                setEncrypted(TOKEN, oauthToken)
             }
-
-            // Older OAuth2 builds left the bearer token in the WebView TOKEN slot.
-            if (
-                mode == AUTH_MODE_OAUTH2 &&
-                oauthToken.isBlank() &&
-                legacyToken.isNotBlank() &&
-                refreshToken.isNotBlank()
-            ) {
-                setEncrypted(OAUTH_ACCESS_TOKEN, legacyToken)
-                remove(TOKEN)
-            }
+            remove(OAUTH_ACCESS_TOKEN)
+            remove(OAUTH_REFRESH_TOKEN)
+            remove(OAUTH_TOKEN_EXPIRY)
+            remove(OAUTH_SCOPES)
+            remove(OAUTH_STATE)
+            remove(OAUTH_CODE_VERIFIER)
+            remove(OAUTH_REQUESTED_SCOPES)
+            remove(OAUTH_CLIENT_ID)
+            set(DISCORD_AUTH_MODE, AUTH_MODE_WEBVIEW)
         }
     }
 
@@ -75,22 +73,16 @@ object PrefsManager {
     fun setDiscordAuthMode(mode: String) {
         set(
             DISCORD_AUTH_MODE,
-            when (mode) {
-                AUTH_MODE_OAUTH2 -> AUTH_MODE_OAUTH2
-                AUTH_MODE_SDK -> AUTH_MODE_SDK
-                else -> AUTH_MODE_WEBVIEW
-            }
+            if (mode == AUTH_MODE_SDK) AUTH_MODE_SDK else AUTH_MODE_WEBVIEW
         )
     }
 
     fun getDiscordAuthMode(): String =
-        get(
-            DISCORD_AUTH_MODE,
+        if (get(DISCORD_AUTH_MODE, AUTH_MODE_WEBVIEW) == AUTH_MODE_SDK) {
+            AUTH_MODE_SDK
+        } else {
             AUTH_MODE_WEBVIEW
-        )
-
-    fun isOAuth2Mode(): Boolean =
-        getDiscordAuthMode() == AUTH_MODE_OAUTH2
+        }
 
     fun isSdkMode(): Boolean = getDiscordAuthMode() == AUTH_MODE_SDK
 
@@ -98,155 +90,26 @@ object PrefsManager {
 
     fun isSdkInstalled(): Boolean = get(DISCORD_SDK_INSTALLED, false)
 
-    fun setOAuthAccessToken(token: String) {
-        if (token.isEmpty()) {
-            remove(OAUTH_ACCESS_TOKEN)
-        } else {
-            setEncrypted(
-                OAUTH_ACCESS_TOKEN,
-                token
-            )
-        }
-    }
-
-    fun getOAuthAccessToken(): String =
-        getEncrypted(
-            OAUTH_ACCESS_TOKEN
-        )
-
-    fun setOAuthClientId(clientId: String) {
-        set(
-            OAUTH_CLIENT_ID,
-            clientId
-        )
-    }
-
-    fun getOAuthClientId(): String =
-        get(
-            OAUTH_CLIENT_ID,
-            ""
-        )
-
-    fun setOAuthScopes(scopes: String) {
-        set(
-            OAUTH_SCOPES,
-            scopes
-        )
-    }
-
-    fun getOAuthScopes(): String =
-        get(
-            OAUTH_SCOPES,
-            ""
-        )
-
     fun getActiveDiscordToken(): String =
-        when {
-            isSdkMode() -> ""
-            isOAuth2Mode() -> getOAuthAccessToken()
-            else -> getToken()
-        }
+        if (isSdkMode()) "" else getToken()
 
     fun hasDiscordSession(): Boolean =
-        (isSdkMode() && isSdkInstalled()) ||
-                (!isSdkMode() && getActiveDiscordToken().isNotBlank()) ||
-                (isOAuth2Mode() && getOAuthRefreshToken().isNotBlank())
+        if (isSdkMode()) isSdkInstalled() else getToken().isNotBlank()
 
     fun getDiscordAuthorizationHeader(): String {
-        if (isSdkMode()) return ""
-        if (!hasDiscordSession()) return ""
-        return if (isOAuth2Mode()) {
-            val token = getOAuthAccessToken()
-            if (token.isBlank()) "" else "Bearer $token"
-        } else {
-            getToken()
-        }
+        if (isSdkMode() || !hasDiscordSession()) return ""
+        return getToken()
     }
 
-    fun setOAuthState(state: String) {
-        set(
-            OAUTH_STATE,
-            state
-        )
-    }
-
-    fun getOAuthState(): String =
-        get(
-            OAUTH_STATE,
-            ""
-        )
-
-    fun setOAuthCodeVerifier(verifier: String) {
-        set(
-            OAUTH_CODE_VERIFIER,
-            verifier
-        )
-    }
-
-    fun getOAuthCodeVerifier(): String =
-        get(
-            OAUTH_CODE_VERIFIER,
-            ""
-        )
-
-    fun setOAuthRefreshToken(token: String) {
-        if (token.isEmpty()) {
-            remove(OAUTH_REFRESH_TOKEN)
-        } else {
-            setEncrypted(
-                OAUTH_REFRESH_TOKEN,
-                token
-            )
-        }
-    }
-
-    fun getOAuthRefreshToken(): String =
-        getEncrypted(
-            OAUTH_REFRESH_TOKEN
-        )
-
-    fun setOAuthTokenExpiresAt(expiresAt: Long) {
-        set(
-            OAUTH_TOKEN_EXPIRY,
-            expiresAt
-        )
-    }
-
-    fun getOAuthTokenExpiresAt(): Long =
-        get(
-            OAUTH_TOKEN_EXPIRY,
-            0L
-        )
-
-    fun setOAuthRequestedScopes(scopes: String) {
-        set(
-            OAUTH_REQUESTED_SCOPES,
-            scopes
-        )
-    }
-
-    fun getOAuthRequestedScopes(): String =
-        get(
-            OAUTH_REQUESTED_SCOPES,
-            ""
-        )
-
-    fun clearOAuthPendingFlow() {
-        remove(OAUTH_STATE)
-        remove(OAUTH_CODE_VERIFIER)
-        remove(OAUTH_REQUESTED_SCOPES)
-    }
-
-    fun clearOAuthSession() {
+    fun clearDiscordSession() {
         remove(OAUTH_ACCESS_TOKEN)
         remove(OAUTH_REFRESH_TOKEN)
         remove(OAUTH_TOKEN_EXPIRY)
         remove(OAUTH_SCOPES)
-        clearOAuthPendingFlow()
-    }
-
-    fun clearDiscordSession() {
-        clearOAuthSession()
+        remove(OAUTH_STATE)
+        remove(OAUTH_CODE_VERIFIER)
+        remove(OAUTH_REQUESTED_SCOPES)
+        remove(OAUTH_CLIENT_ID)
         clearToken()
         clearDiscordProfileCache()
     }
@@ -443,16 +306,19 @@ object PrefsManager {
     const val STATUS = "status"
     const val DISCORD_AUTH_MODE = "discord_auth_mode"
     const val AUTH_MODE_WEBVIEW = "webview"
-    const val AUTH_MODE_OAUTH2 = "oauth2"
     const val AUTH_MODE_SDK = "sdk"
     const val DISCORD_SDK_INSTALLED = "discord_sdk_installed"
     const val DISCORD_PROFILE_CACHE = "discord_profile_cache"
-    const val OAUTH_ACCESS_TOKEN = "oauth_access_token"
-    const val OAUTH_CLIENT_ID = "oauth_client_id"
-    const val OAUTH_SCOPES = "oauth_scopes"
-    const val OAUTH_STATE = "oauth_state"
-    const val OAUTH_CODE_VERIFIER = "oauth_code_verifier"
-    const val OAUTH_REQUESTED_SCOPES = "oauth_requested_scopes"
-    const val OAUTH_REFRESH_TOKEN = "oauth_refresh_token"
-    const val OAUTH_TOKEN_EXPIRY = "oauth_token_expiry"
+
+    // Slots left behind by the removed OAuth2 auth mode. They are only read
+    // once during startup to rescue a migrated WebView token, then deleted.
+    private const val AUTH_MODE_OAUTH2 = "oauth2"
+    private const val OAUTH_ACCESS_TOKEN = "oauth_access_token"
+    private const val OAUTH_CLIENT_ID = "oauth_client_id"
+    private const val OAUTH_SCOPES = "oauth_scopes"
+    private const val OAUTH_STATE = "oauth_state"
+    private const val OAUTH_CODE_VERIFIER = "oauth_code_verifier"
+    private const val OAUTH_REQUESTED_SCOPES = "oauth_requested_scopes"
+    private const val OAUTH_REFRESH_TOKEN = "oauth_refresh_token"
+    private const val OAUTH_TOKEN_EXPIRY = "oauth_token_expiry"
 }

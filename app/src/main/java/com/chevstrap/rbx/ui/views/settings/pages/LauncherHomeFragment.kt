@@ -339,14 +339,17 @@ class LauncherHomeFragment : Fragment() {
         val container = recentGamesContainer ?: return
         val generation = ++recentGamesGeneration
         viewLifecycleOwner.lifecycleScope.launch {
-            val entries = withContext(Dispatchers.IO) { com.chevstrap.rbx.utility.GamesHistoryStore.recentGames(6) }
+            val (entries, totals) = withContext(Dispatchers.IO) {
+                com.chevstrap.rbx.utility.GamesHistoryStore.recentGames(6) to
+                    com.chevstrap.rbx.utility.playtime.PlaytimeStore.summary().experiences.associate { it.key to it.totalMillis }
+            }
             val ctx = context ?: return@launch
             if (generation != recentGamesGeneration || recentGamesContainer !== container) return@launch
             container.removeAllViews()
             if (entries.isEmpty()) {
                 container.addView(LauncherSampleUi.row(ctx, NullUiRows.label(ctx, "nullstrap_recent_activity_empty", "No recent games yet"), if (FluentTheme.compactGuiEnabled) ctx.getString(R.string.compact_recent_empty_description) else null, R.drawable.lucide_gamepad_2, null))
             } else {
-                container.addView(RecentGamesGrid.create(ctx, entries, dense = false) { refreshRecentGames() })
+                container.addView(RecentGamesGrid.create(ctx, entries, dense = false, totals = totals) { refreshRecentGames() })
             }
         }
     }

@@ -22,6 +22,7 @@ import com.chevstrap.rbx.ui.components.FluentTheme
 import com.chevstrap.rbx.ui.views.customDialogs.FluentDialog
 import com.chevstrap.rbx.utility.GameShortcuts
 import com.chevstrap.rbx.utility.GamesHistoryStore
+import com.chevstrap.rbx.utility.playtime.PlaytimeCalculator
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -37,7 +38,7 @@ object RecentGamesGrid {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
-    fun create(context: Context, entries: List<GamesHistoryStore.Entry>, dense: Boolean, onFavoritesChanged: (() -> Unit)? = null): View {
+    fun create(context: Context, entries: List<GamesHistoryStore.Entry>, dense: Boolean, totals: Map<String, Long> = emptyMap(), onFavoritesChanged: (() -> Unit)? = null): View {
         val density = context.resources.displayMetrics.density
         fun px(dp: Float) = (dp * density + 0.5f).toInt()
         val availableDp = context.resources.configuration.screenWidthDp.coerceAtLeast(240) - 48
@@ -53,7 +54,7 @@ object RecentGamesGrid {
             entries.chunked(columns).forEach { line ->
                 val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
                 line.forEach { entry ->
-                    row.addView(tile(context, entry, entry.key == activeKey, dense, onFavoritesChanged),
+                    row.addView(tile(context, entry, entry.key == activeKey, dense, totals, onFavoritesChanged),
                         LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                             setMargins(px(4f), px(6f), px(4f), px(6f))
                         })
@@ -74,13 +75,13 @@ object RecentGamesGrid {
     private fun favoriteKey(entry: GamesHistoryStore.Entry) =
         if (entry.universeId != 0L) "universe:${entry.universeId}" else "place:${entry.placeId}"
 
-    private fun tile(context: Context, entry: GamesHistoryStore.Entry, active: Boolean, dense: Boolean, onFavoritesChanged: (() -> Unit)?): View {
+    private fun tile(context: Context, entry: GamesHistoryStore.Entry, active: Boolean, dense: Boolean, totals: Map<String, Long>, onFavoritesChanged: (() -> Unit)?): View {
         fun px(dp: Float) = LauncherSampleUi.px(context, dp)
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             isClickable = true
             isFocusable = true
-            contentDescription = "${entry.name.ifBlank { "Place ${entry.placeId}" }}${if (isFavorite(context, entry)) ", favorite" else ""}, ${sessionText(entry, active)}, ${lastPlayed(entry)}. Tap for game actions."
+            contentDescription = "${entry.name.ifBlank { "Place ${entry.placeId}" }}${if (isFavorite(context, entry)) ", favorite" else ""}, ${sessionText(entry, active, totals)}, ${lastPlayed(entry)}. Tap for game actions."
             setOnClickListener { showActions(context, entry, onFavoritesChanged) }
             setOnLongClickListener {
                 GameShortcuts.pinAsync(context, entry) { pinned ->
@@ -101,7 +102,7 @@ object RecentGamesGrid {
                 maxLines = 2
                 if (FluentTheme.compactGuiEnabled) minLines = 2
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(6f) })
-            addView(LauncherSampleUi.label(context, sessionText(entry, active), if (dense) 10f else 11f, FluentTheme.MUTED).apply { maxLines = 2; if (FluentTheme.compactGuiEnabled) minLines = 2 },
+            addView(LauncherSampleUi.label(context, sessionText(entry, active, totals), if (dense) 10f else 11f, FluentTheme.MUTED).apply { maxLines = 2; if (FluentTheme.compactGuiEnabled) minLines = 2 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(3f) })
             addView(LauncherSampleUi.label(context, lastPlayed(entry), if (dense) 10f else 11f, FluentTheme.SUBTLE).apply { maxLines = 2; if (FluentTheme.compactGuiEnabled) minLines = 2 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(2f) })
@@ -148,10 +149,13 @@ object RecentGamesGrid {
         FluentDialog.showList(activity, entry.name.ifBlank { "Place ${entry.placeId}" }, actions, context.getString(android.R.string.cancel))
     }
 
-    private fun sessionText(entry: GamesHistoryStore.Entry, active: Boolean): String {
-        if (entry.timeJoined <= 0) return "Playtime unavailable"
+    private fun sessionText(entry: GamesHistoryStore.Entry, active: Boolean, totals: Map<String, Long>): String {
+        val total = totals[if (entry.universeId != 0L) "u:${entry.universeId}" else "p:${entry.placeId}"]
+            ?.takeIf { it > 0L }
+            ?.let { "${PlaytimeCalculator.formatDuration(it)} total" }
+        if (entry.timeJoined <= 0) return total ?: "Playtime unavailable"
         val end = if (active) System.currentTimeMillis() else entry.timeLeft
-        if (end < entry.timeJoined) return "Playtime unavailable"
+        if (end < entry.timeJoined) return total ?: "Playtime unavailable"
         val minutes = (end - entry.timeJoined) / 60_000L
         return if (minutes < 1) "<1 min${if (active) " · playing" else " last session"}"
         else "$minutes min${if (active) " · playing" else " last session"}"
