@@ -34,6 +34,7 @@ import com.chevstrap.rbx.ui.views.settings.pages.IntegrationsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LogViewerFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LogsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.LoginWebFragment
+import com.chevstrap.rbx.ui.views.settings.pages.DiscordOAuthCallbackFragment
 import com.chevstrap.rbx.ui.views.settings.pages.GamesHistoryFragment
 import com.chevstrap.rbx.ui.views.settings.pages.PlaytimeStatsFragment
 import com.chevstrap.rbx.ui.views.settings.pages.SettingsHomeFragment
@@ -42,6 +43,7 @@ import com.chevstrap.rbx.ui.views.settings.SettingsScreen
 import com.chevstrap.rbx.ui.viewModels.settings.SettingsScreenViewModel
 import com.chevstrap.rbx.utility.AppPermissions
 import com.chevstrap.rbx.utility.DiscordAccount
+import com.chevstrap.rbx.utility.DiscordOAuth
 import com.chevstrap.rbx.utility.NullstrapUpdateChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,6 +62,7 @@ class SettingsActivity : AppCompatActivity() {
     private var updateCheckGeneration = 0
     private var updateWarningPending = false
     private var unfinishedCheckGeneration = 0
+    private var handledOAuthCallback: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,6 +98,30 @@ class SettingsActivity : AppCompatActivity() {
         setupBackButton()
         updateWarningPending = savedInstanceState == null
         refreshUpdateIndicator()
+        handleOAuthCallbackIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOAuthCallbackIntent(intent)
+    }
+
+    private fun handleOAuthCallbackIntent(intent: Intent?) {
+        val uri = intent?.data
+        if (!DiscordOAuth.isOAuthCallback(uri)) return
+
+        val callback = uri.toString()
+        if (callback == handledOAuthCallback) return
+        handledOAuthCallback = callback
+
+        window.decorView.post {
+            if (isFinishing || isDestroyed) return@post
+            if (viewModel.currentPage == SettingsScreenViewModel.PAGE_OAUTH_CALLBACK) {
+                viewModel.setPage(SettingsScreenViewModel.PAGE_LAUNCHER, null)
+            }
+            movePage(SettingsScreenViewModel.PAGE_OAUTH_CALLBACK, callback)
+        }
     }
 
     fun refreshUpdateIndicator() {
@@ -135,7 +162,16 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
         lifecycleScope.launch {
-            val header = chevstrap.preference.PrefsManager.getToken()
+            val header = withContext(Dispatchers.IO) {
+                val token = runCatching { DiscordOAuth.ensureValidDiscordTokenSync() }.getOrDefault("")
+                if (token.isBlank()) {
+                    ""
+                } else if (chevstrap.preference.PrefsManager.isOAuth2Mode()) {
+                    "Bearer $token"
+                } else {
+                    token
+                }
+            }
             if (isFinishing || isDestroyed || generation != unfinishedCheckGeneration) return@launch
             if (header.isBlank()) {
                 showUnfinishedVerificationError()
@@ -172,8 +208,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showUnfinishedReleaseWarning(release: String, allowIgnore: Boolean) {
-        val preferences = getSharedPreferences("unfinished_build_warning", MODE_PRIVATE)
-        if (allowIgnore && preferences.getString("ignored_release", null) == release) return
         FluentDialog.showContent(
             activity = this,
             title = "Unfinished build",
@@ -181,9 +215,7 @@ class SettingsActivity : AppCompatActivity() {
             primaryText = "Get latest release",
             secondaryText = if (allowIgnore) "Ignore" else null,
             onPrimary = { openLatestRelease() },
-            onSecondary = {
-                preferences.edit().putString("ignored_release", release).apply()
-            }
+            onSecondary = {}
         ).apply { setCancelable(false); setCanceledOnTouchOutside(false) }
     }
 
@@ -707,6 +739,9 @@ class SettingsActivity : AppCompatActivity() {
             SettingsScreenViewModel.PAGE_LOGIN_WEB ->
                 LoginWebFragment()
 
+            SettingsScreenViewModel.PAGE_OAUTH_CALLBACK ->
+                DiscordOAuthCallbackFragment.newInstance(text.orEmpty())
+
             SettingsScreenViewModel.PAGE_GAMES_HISTORY ->
                 GamesHistoryFragment()
 
@@ -922,6 +957,7 @@ class SettingsActivity : AppCompatActivity() {
                         SettingsScreenViewModel.PAGE_LOGS -> movePage(SettingsScreenViewModel.PAGE_SETTINGS)
 
                         SettingsScreenViewModel.PAGE_LOGIN_WEB,
+                        SettingsScreenViewModel.PAGE_OAUTH_CALLBACK,
                         SettingsScreenViewModel.PAGE_GAMES_HISTORY -> movePage(SettingsScreenViewModel.PAGE_LAUNCHER)
                         SettingsScreenViewModel.PAGE_PLAYTIME -> movePage(SettingsScreenViewModel.PAGE_GAMES_HISTORY)
 

@@ -16,7 +16,7 @@ enum class DiscordAuthMode(
     ),
     SDK(
         PrefsManager.AUTH_MODE_SDK,
-        R.string.enum_discord_auth_mode_sdk
+        R.string.enum_discord_auth_mode_oauth2
     );
 
     fun label(context: Context?): String =

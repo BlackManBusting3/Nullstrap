@@ -39,11 +39,10 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
         setListener(object : DiscordWsImplementation.DiscordWsListener {
             override fun onReady(user: JSONObject?) {
                 App.logger.writeLine("RobloxDiscordRPC::gateway", "Gateway ready")
-                if (!PrefsManager.isSdkMode() && user != null) {
+                if (!PrefsManager.isSdkMode() && !PrefsManager.isOAuth2Mode() && user != null) {
                     com.chevstrap.rbx.utility.DiscordAccount.applyGatewayProfile(user)
                 }
                 RpcStatus.setLive(RpcStatus.State.CONNECTED)
-                updatePresence()
             }
             override fun onDiagnostic(message: String) {
                 App.logger.writeLine("RobloxDiscordRPC::gateway", message)
@@ -167,7 +166,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
         isVisible
 
     private fun presenceApplicationId(): String =
-        if (PrefsManager.isSdkMode()) APPLICATION_ID
+        if (PrefsManager.isSdkMode() || PrefsManager.isOAuth2Mode()) APPLICATION_ID
         else GATEWAY_APPLICATION_ID
 
     fun setCurrentGame() {
@@ -557,7 +556,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
             buttons += "Join Server"
 
             val deeplink = activityData.getInviteDeeplink("")
-            urls += if (PrefsManager.isSdkMode()) {
+            urls += if (PrefsManager.isSdkMode() || PrefsManager.isOAuth2Mode()) {
                 deeplink.replaceFirst("roblox://experiences/start", "https://www.roblox.com/games/start")
             } else deeplink
         }
@@ -800,11 +799,18 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
 
         currentCoroutineContext().ensureActive()
 
-        val result = if (PrefsManager.isSdkMode()) {
-            DiscordExternalAssets.publicHttpsUrl(url) ?: if (
-                url.startsWith("http://", ignoreCase = true) ||
-                url.startsWith("https://", ignoreCase = true)
-            ) null else url
+        val externalUrl = DiscordExternalAssets.publicHttpsUrl(url)
+        val result = if (externalUrl != null) {
+            // Discord accepts external image URLs directly and proxies them.
+            // This avoids the separate external-assets endpoint, which can
+            // reject an otherwise working WebView session.
+            externalUrl
+        } else if (url.startsWith("http://", ignoreCase = true) ||
+            url.startsWith("https://", ignoreCase = true)
+        ) {
+            null
+        } else if (PrefsManager.isSdkMode() || PrefsManager.isOAuth2Mode()) {
+            url
         } else {
             externalAssetFetcher.fetchMPOfUrl(presenceApplicationId(), url)
         }
@@ -901,7 +907,7 @@ class RobloxDiscordRPC(private val activityWatcher: ActivityWatcher) {
         if (!PrefsManager.hasDiscordSession()) {
             return
         }
-        if (PrefsManager.isSdkMode()) {
+        if (PrefsManager.isSdkMode() || PrefsManager.isOAuth2Mode()) {
             DiscordSocialPresence.update(presence)
         } else {
             gateway.setSession(PrefsManager.getToken(), PrefsManager.getStatus())

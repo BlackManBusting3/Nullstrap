@@ -78,12 +78,13 @@ class AccountFragment : Fragment() {
         val user = DiscordAccount.current()
         card.addView(LauncherSampleUi.label(ctx, user?.displayName ?: if (DiscordAccount.profileLoadFailed) "Profile unavailable" else "Loading account...", 20f, FluentTheme.TEXT, true).apply { gravity = Gravity.CENTER }, wrap().apply { topMargin = px(14f) })
         val statusText = when {
+            DiscordAccount.isSessionExpired -> "Discord session expired — sign in again"
             DiscordAccount.profileLoadFailed -> "Could not load your profile. Tap Refresh to retry."
             DiscordAccount.profileFromCache -> "Saved profile · connection not checked"
             user != null -> "Connected to Discord"
             else -> "Fetching your Discord profile"
         }
-        val statusColor = if (user != null) FluentTheme.SUCCESS else FluentTheme.SUBTLE
+        val statusColor = if (user != null && !DiscordAccount.isSessionExpired) FluentTheme.SUCCESS else FluentTheme.SUBTLE
         card.addView(LauncherSampleUi.label(ctx, statusText, 13f, statusColor).apply { gravity = Gravity.CENTER }, wrap().apply { topMargin = px(2f) })
 
         val error = RpcStatus.displayError
